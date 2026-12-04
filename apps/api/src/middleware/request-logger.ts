@@ -26,7 +26,7 @@ export function createRequestLogger(logger: Logger): RequestHandler {
       const payload = {
         requestId: req.id,
         method: req.method,
-        path: req.originalUrl.split('?')[0],
+        path: req.path,
         status: res.statusCode,
         durationMs: Math.round(durationMs),
       }

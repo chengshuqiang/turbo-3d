@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import request from 'supertest'
-import { API_PREFIX } from '@3d-studio/shared'
+import type request from 'supertest'
+import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody, Project, ProjectListResponse, SceneObject } from '@3d-studio/shared'
-import { createTestContext } from './helpers/create-test-context.js'
+import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.js'
 import type { TestContext } from './helpers/create-test-context.js'
 
 const PROJECTS_URL = `${API_PREFIX}/projects`
@@ -29,11 +29,25 @@ function buildObject(overrides: Partial<SceneObject> = {}): SceneObject {
   }
 }
 
+type TestAgent = ReturnType<typeof request.agent>
+
+function createProjectRequest(agent: TestAgent, csrfToken: string) {
+  return {
+    get: (path: string) => agent.get(path),
+    post: (path: string) => agent.post(path).set(AUTH_CSRF_HEADER_NAME, csrfToken),
+    put: (path: string) => agent.put(path).set(AUTH_CSRF_HEADER_NAME, csrfToken),
+    delete: (path: string) => agent.delete(path).set(AUTH_CSRF_HEADER_NAME, csrfToken),
+  }
+}
+
 describe('projects API', () => {
   let context: TestContext
+  let client: ReturnType<typeof createProjectRequest>
 
-  beforeEach(() => {
+  beforeEach(async () => {
     context = createTestContext()
+    const authenticated = await createAuthenticatedAgent(context.app)
+    client = createProjectRequest(authenticated.agent, authenticated.csrfToken)
   })
 
   afterEach(() => {
@@ -42,7 +56,7 @@ describe('projects API', () => {
 
   it('创建项目并返回完整对象', async () => {
     const objects = [buildObject()]
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: '我的场景', description: '第一个项目', objects })
       .expect(HTTP_STATUS_CREATED)
@@ -57,7 +71,7 @@ describe('projects API', () => {
   })
 
   it('缺省字段使用默认值（空场景、空描述）', async () => {
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: '空项目' })
       .expect(HTTP_STATUS_CREATED)
@@ -69,16 +83,10 @@ describe('projects API', () => {
   })
 
   it('列表返回分页信息并按更新时间倒序', async () => {
-    await request(context.app)
-      .post(PROJECTS_URL)
-      .send({ name: '项目 A' })
-      .expect(HTTP_STATUS_CREATED)
-    await request(context.app)
-      .post(PROJECTS_URL)
-      .send({ name: '项目 B' })
-      .expect(HTTP_STATUS_CREATED)
+    await client.post(PROJECTS_URL).send({ name: '项目 A' }).expect(HTTP_STATUS_CREATED)
+    await client.post(PROJECTS_URL).send({ name: '项目 B' }).expect(HTTP_STATUS_CREATED)
 
-    const response = await request(context.app)
+    const response = await client
       .get(PROJECTS_URL)
       .query({ limit: 20, offset: 0 })
       .expect(HTTP_STATUS_OK)
@@ -92,7 +100,7 @@ describe('projects API', () => {
   })
 
   it('limit 超出允许范围时返回校验错误', async () => {
-    const response = await request(context.app)
+    const response = await client
       .get(PROJECTS_URL)
       .query({ limit: 500 })
       .expect(HTTP_STATUS_BAD_REQUEST)
@@ -103,20 +111,18 @@ describe('projects API', () => {
   })
 
   it('按 ID 读取项目', async () => {
-    const created = await request(context.app)
+    const created = await client
       .post(PROJECTS_URL)
       .send({ name: '读取测试', objects: [buildObject({ type: 'sphere' })] })
       .expect(HTTP_STATUS_CREATED)
 
     const project = created.body as Project
-    const response = await request(context.app)
-      .get(`${PROJECTS_URL}/${project.id}`)
-      .expect(HTTP_STATUS_OK)
+    const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
     expect((response.body as Project).objects[0]?.type).toBe('sphere')
   })
 
   it('更新项目时整体替换对象并保留未提供字段', async () => {
-    const created = await request(context.app)
+    const created = await client
       .post(PROJECTS_URL)
       .send({ name: '原名', description: '原描述', objects: [buildObject()] })
       .expect(HTTP_STATUS_CREATED)
@@ -124,7 +130,7 @@ describe('projects API', () => {
     const id = (created.body as Project).id
     const renamed = buildObject({ name: '改名后的球', type: 'cylinder' })
 
-    const response = await request(context.app)
+    const response = await client
       .put(`${PROJECTS_URL}/${id}`)
       .send({ name: '新名字', objects: [renamed] })
       .expect(HTTP_STATUS_OK)
@@ -138,27 +144,23 @@ describe('projects API', () => {
   })
 
   it('删除项目后再次读取返回 404', async () => {
-    const created = await request(context.app)
+    const created = await client
       .post(PROJECTS_URL)
       .send({ name: '待删除' })
       .expect(HTTP_STATUS_CREATED)
     const id = (created.body as Project).id
 
-    await request(context.app).delete(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_NO_CONTENT)
-    const response = await request(context.app)
-      .get(`${PROJECTS_URL}/${id}`)
-      .expect(HTTP_STATUS_NOT_FOUND)
+    await client.delete(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_NO_CONTENT)
+    const response = await client.get(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_NOT_FOUND)
     expect((response.body as ApiErrorBody).error.code).toBe('NOT_FOUND')
   })
 
   it('重复删除返回 404', async () => {
-    await request(context.app)
-      .delete(`${PROJECTS_URL}/${crypto.randomUUID()}`)
-      .expect(HTTP_STATUS_NOT_FOUND)
+    await client.delete(`${PROJECTS_URL}/${crypto.randomUUID()}`).expect(HTTP_STATUS_NOT_FOUND)
   })
 
   it('项目名为空时返回字段级校验明细', async () => {
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: '   ' })
       .expect(HTTP_STATUS_BAD_REQUEST)
@@ -169,7 +171,7 @@ describe('projects API', () => {
   })
 
   it('对象颜色格式非法时被拒绝', async () => {
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: '颜色测试', objects: [buildObject({ color: 'red' })] })
       .expect(HTTP_STATUS_BAD_REQUEST)
@@ -180,7 +182,7 @@ describe('projects API', () => {
 
   it('对象类型非法时被拒绝', async () => {
     const invalidObject = { ...buildObject(), type: 'torus' }
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: '类型测试', objects: [invalidObject] })
       .expect(HTTP_STATUS_BAD_REQUEST)
@@ -189,14 +191,14 @@ describe('projects API', () => {
   })
 
   it('未知字段被拒绝（严格对象校验）', async () => {
-    await request(context.app)
+    await client
       .post(PROJECTS_URL)
       .send({ name: '多余字段', unexpected: true })
       .expect(HTTP_STATUS_BAD_REQUEST)
   })
 
   it('请求体不是合法 JSON 时返回 MALFORMED_JSON', async () => {
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .set('Content-Type', 'application/json')
       .send('{"name": ')
@@ -206,14 +208,12 @@ describe('projects API', () => {
   })
 
   it('未知路由返回统一 404 结构', async () => {
-    const response = await request(context.app)
-      .get(`${API_PREFIX}/unknown`)
-      .expect(HTTP_STATUS_NOT_FOUND)
+    const response = await client.get(`${API_PREFIX}/unknown`).expect(HTTP_STATUS_NOT_FOUND)
     expect((response.body as ApiErrorBody).error.code).toBe('NOT_FOUND')
   })
 
   it('错误响应携带请求 ID', async () => {
-    const response = await request(context.app)
+    const response = await client
       .get(`${PROJECTS_URL}/${crypto.randomUUID()}`)
       .set('x-request-id', 'test-request-id-0001')
       .expect(HTTP_STATUS_NOT_FOUND)
@@ -222,7 +222,7 @@ describe('projects API', () => {
   })
 
   it('更新不存在的项目返回 404', async () => {
-    const response = await request(context.app)
+    const response = await client
       .put(`${PROJECTS_URL}/${crypto.randomUUID()}`)
       .send({ name: '不存在' })
       .expect(HTTP_STATUS_NOT_FOUND)
@@ -235,7 +235,7 @@ describe('projects API', () => {
       position: { x: 4, y: 5, z: 6 },
       target: { x: 1, y: 0.5, z: 0 },
     }
-    const created = await request(context.app)
+    const created = await client
       .post(PROJECTS_URL)
       .send({ name: '相机测试', camera })
       .expect(HTTP_STATUS_CREATED)
@@ -243,12 +243,12 @@ describe('projects API', () => {
     const id = (created.body as Project).id
     expect((created.body as Project).camera).toEqual(camera)
 
-    const fetched = await request(context.app).get(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_OK)
+    const fetched = await client.get(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_OK)
     expect((fetched.body as Project).camera).toEqual(camera)
   })
 
   it('未知查询参数被拒绝', async () => {
-    const response = await request(context.app)
+    const response = await client
       .get(PROJECTS_URL)
       .query({ unexpected: 'value' })
       .expect(HTTP_STATUS_BAD_REQUEST)
@@ -258,7 +258,7 @@ describe('projects API', () => {
 
   it('请求体超过上限时返回 413', async () => {
     const oversizedName = 'x'.repeat(1_200_000)
-    const response = await request(context.app)
+    const response = await client
       .post(PROJECTS_URL)
       .send({ name: oversizedName })
       .expect(HTTP_STATUS_PAYLOAD_TOO_LARGE)

@@ -4,10 +4,19 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Express } from 'express'
 import type { DatabaseSync } from 'node:sqlite'
+import request from 'supertest'
+import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import { createApp } from '../../src/app.js'
-import { loadConfig } from '../../src/config.js'
+import { loadConfig } from '../../src/config/app-config.js'
 import { openDatabase } from '../../src/db/database.js'
-import { ProjectRepository } from '../../src/repositories/project-repository.js'
+import { ProjectRepository } from '../../src/modules/projects/repositories/project-repository.js'
+import { ProjectController } from '../../src/modules/projects/controllers/project-controller.js'
+import { ProjectService } from '../../src/modules/projects/services/project-service.js'
+import { AuthController } from '../../src/modules/auth/controllers/auth-controller.js'
+import { createAuthRateLimiter } from '../../src/modules/auth/middleware/auth-rate-limit.js'
+import { UserRepository } from '../../src/modules/auth/repositories/user-repository.js'
+import { SqliteSessionStore } from '../../src/modules/auth/repositories/sqlite-session-store.js'
+import { AuthService } from '../../src/modules/auth/services/auth-service.js'
 import { createSilentLogger } from '../../src/logger.js'
 
 export interface TestContext {
@@ -18,20 +27,44 @@ export interface TestContext {
 }
 
 /** 每个用例使用独立的临时数据目录，避免用例之间互相污染。 */
-export function createTestContext(): TestContext {
+export function createTestContext(
+  options: {
+    nodeEnv?: 'test' | 'production'
+    trustProxyHops?: number
+  } = {},
+): TestContext {
   const dataDir = path.join(os.tmpdir(), `3d-studio-test-${randomUUID()}`)
-  const config = loadConfig({
+  const nodeEnv = options.nodeEnv ?? 'test'
+  const env: NodeJS.ProcessEnv = {
     DATA_DIR: dataDir,
-    NODE_ENV: 'test',
+    NODE_ENV: nodeEnv,
+    TRUST_PROXY_HOPS: String(options.trustProxyHops ?? 0),
     LOG_TO_FILE: 'false',
     LOG_LEVEL: 'silent',
-  })
+  }
+  if (nodeEnv === 'production') {
+    env.SESSION_SECRET = 'production-test-secret-with-at-least-32-bytes'
+  }
+  const config = loadConfig(env)
   const db = openDatabase(config)
+  const projectRepository = new ProjectRepository(db)
+  const users = new UserRepository(db)
+  const authService = new AuthService(users)
+  const logger = createSilentLogger()
   const app = createApp({
     config,
-    logger: createSilentLogger(),
+    logger,
     db,
-    repository: new ProjectRepository(db),
+    authController: new AuthController({
+      service: authService,
+      secureCookies: config.nodeEnv === 'production',
+    }),
+    authRateLimiter: createAuthRateLimiter(),
+    projectController: new ProjectController({
+      service: new ProjectService(projectRepository),
+      logger,
+    }),
+    sessionStore: new SqliteSessionStore(db),
   })
 
   return {
@@ -42,5 +75,24 @@ export function createTestContext(): TestContext {
       db.close()
       fs.rmSync(dataDir, { recursive: true, force: true })
     },
+  }
+}
+
+export async function createAuthenticatedAgent(
+  app: Express,
+  email = 'modeler@example.test',
+): Promise<{ agent: ReturnType<typeof request.agent>; csrfToken: string }> {
+  const agent = request.agent(app)
+  const csrfResponse = await agent.get(`${API_PREFIX}/auth/csrf`).expect(200)
+  const csrfToken = (csrfResponse.body as { csrfToken: string }).csrfToken
+  const registration = await agent
+    .post(`${API_PREFIX}/auth/register`)
+    .set(AUTH_CSRF_HEADER_NAME, csrfToken)
+    .send({ email, password: 'test-password-1234' })
+    .expect(201)
+
+  return {
+    agent,
+    csrfToken: (registration.body as { csrfToken: string }).csrfToken,
   }
 }

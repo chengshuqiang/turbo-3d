@@ -13,7 +13,9 @@
     "LOG_LEVEL",
     "LOG_TO_FILE",
     "REQUEST_BODY_LIMIT",
-    "REQUEST_TIMEOUT_MS"
+    "REQUEST_TIMEOUT_MS",
+    "SESSION_SECRET",
+    "TRUST_PROXY_HOPS"
   ],
   "tasks": {
     "build": {

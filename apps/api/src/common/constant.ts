@@ -13,6 +13,7 @@ export const DEFAULT_LOG_DIR = './logs'
 export const DEFAULT_LOG_LEVEL = 'info'
 export const DEFAULT_BODY_LIMIT = '1mb'
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
+export const DEFAULT_TRUST_PROXY_HOPS = 0
 
 /** 日志文件名与脱敏字段。 */
 export const LOG_FILE_NAME = 'api.log'
@@ -32,9 +33,14 @@ export const HTTP_STATUS_CLIENT_ERROR = 400
 export const HTTP_STATUS_SERVER_ERROR = 500
 
 /** 数据库结构与调优参数。 */
-export const DB_SCHEMA_VERSION = 1
+export const DB_SCHEMA_VERSION = 2
 export const DB_BUSY_TIMEOUT_MS = 5_000
 export const DB_FILE_SUFFIX = '.db'
+export const AUTH_SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
+export const AUTH_SESSION_COOKIE_NAME = '3d-studio.sid'
+export const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
+export const AUTH_RATE_LIMIT_MAX_REQUESTS = 10
+export const BCRYPT_SALT_ROUNDS = 12
 
 /** 进程与网络相关常量。 */
 export const SHUTDOWN_TIMEOUT_MS = 10_000
@@ -47,4 +53,5 @@ export const HTTP_STATUS_NO_CONTENT = 204
 
 /** 路由片段，与 shared 的 API_PREFIX 拼接成最终路径。 */
 export const HEALTH_ROUTE = '/health'
+export const AUTH_ROUTE = '/auth'
 export const PROJECTS_ROUTE = '/projects'

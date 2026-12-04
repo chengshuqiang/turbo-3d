@@ -1,6 +1,6 @@
 # 3D Studio · 浏览器端 3D 建模工作区
 
-一个可直接在本地运行的 3D 建模网站 MVP：在浏览器里添加基础几何体，选中后调整位置/旋转/缩放/颜色，把场景保存到本机并随时重新载入。前端 Vue 3 + Element Plus + Three.js，后端 Express + SQLite，Monorepo 由 Turborepo 管理。
+一个可直接在本地运行的 3D 建模网站 MVP：用户注册并登录后，可在浏览器里添加基础几何体，选中后调整位置/旋转/缩放/颜色，并将项目保存在本机 SQLite 数据库。前端 Vue 3 + Element Plus + Three.js，后端 Express + TypeScript，Monorepo 由 Turborepo 管理。
 
 ## 功能范围
 
@@ -10,10 +10,12 @@
 - 属性面板编辑位置、旋转（角度）、缩放、颜色，UI 与 3D 场景保持同步。
 - 相机旋转/缩放/平移（OrbitControls）、网格与坐标轴开关、一键重置视角。
 - 项目保存/读取/删除，列表分页 20/50/100/200（默认 20），保存时记录相机视角。
+- 用户注册、登录、登出和会话恢复；服务端 HttpOnly 会话 Cookie、CSRF 校验和登录限流。
+- 项目由后端强制按所属用户隔离；未登录无法访问工作区或项目 API。
 - 加载态、空场景提示、空选中提示、错误提示，以及 WebGL 不可用时的降级说明。
 - 后端统一校验、统一错误结构、结构化请求/错误日志、健康检查。
 
-明确未实现（不作为“已完成”展示）：导入/导出模型文件、撤销重做、多选、材质/贴图、登录与云同步。
+明确未实现（不作为“已完成”展示）：导入/导出模型文件、撤销重做、多选、材质/贴图与云同步。
 
 ## 环境要求
 
@@ -24,11 +26,18 @@
 ## 快速开始
 
 ```bash
-pnpm install      # 安装全部 workspace 依赖
-pnpm dev          # 同时启动 API(端口 4000) 与 Web(端口 5173)
+pnpm install
+Copy-Item .env.example apps/api/.env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-打开 http://localhost:5173 即可开始建模。前端默认请求 `http://localhost:4000`，接口路径由共享常量 `API_PREFIX` 拼成 `/api/v1/projects`。
+将生成的随机值填入 `apps/api/.env` 的 `SESSION_SECRET`，然后启动：
+
+```bash
+pnpm dev
+```
+
+打开 http://localhost:5173，先注册本地账户再进入建模工作区。前端默认请求 `http://localhost:4000`；接口版本前缀由共享常量 `API_PREFIX` 管理。
 
 单独启动：
 
@@ -55,7 +64,7 @@ pnpm --filter @3d-studio/web dev     # 仅前端（vite）
 
 ```
 apps/
-  api/                 Express API（routes / controllers / services / dto / models / repositories / db / middleware / common / config）
+  api/                 Express API（modules/auth 与 modules/projects 分层，另含 middleware / common / config / db）
   web/                 Vue 3 工作区（api / components / composables / stores / three / types / utils）
 packages/
   shared/              前后端共享的 API 类型与边界常量（唯一契约来源）
@@ -66,16 +75,37 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 
 ## API
 
-基础路径 `/api/v1`：
+基础路径 `/api/v1`。除健康检查和 CSRF 引导接口外，其他端点需按下列会话约定调用：
 
-| 方法   | 路径                     | 说明                       |
-| ------ | ------------------------ | -------------------------- |
-| GET    | `/health`                | 健康检查（含数据库连通性） |
-| GET    | `/projects?limit&offset` | 项目列表（按更新时间倒序） |
-| POST   | `/projects`              | 创建项目，返回 201         |
-| GET    | `/projects/:id`          | 读取完整项目               |
-| PUT    | `/projects/:id`          | 部分更新（只覆盖传入字段） |
-| DELETE | `/projects/:id`          | 删除，返回 204             |
+- 先请求 `GET /auth/csrf`；响应会创建匿名服务端会话并返回 CSRF token。
+- 注册、登录、登出及项目写入请求必须在 `x-csrf-token` header 中提交当前 token。
+- 登录/注册响应及 `GET /auth/me` 返回新的 CSRF token；令牌仅保存在前端内存中。
+- 项目 API 需要登录，数据按会话用户 ID 限定。其他用户的项目统一表现为 404。
+
+| 方法   | 路径                     | 说明                                         |
+| ------ | ------------------------ | -------------------------------------------- |
+| GET    | `/health`                | 健康检查（含数据库连通性）                   |
+| GET    | `/auth/csrf`             | 初始化匿名会话并获取 CSRF token              |
+| POST   | `/auth/register`         | 注册并创建登录会话（邮箱、至少 12 字符密码） |
+| POST   | `/auth/login`            | 登录；失败不泄露账号是否存在                 |
+| POST   | `/auth/logout`           | 销毁服务端会话并清除 Cookie                  |
+| GET    | `/auth/me`               | 恢复当前登录用户                             |
+| GET    | `/projects?limit&offset` | 登录后列出当前用户项目                       |
+| POST   | `/projects`              | 登录后创建项目，返回 201                     |
+| GET    | `/projects/:id`          | 读取当前用户的完整项目                       |
+| PUT    | `/projects/:id`          | 更新当前用户项目（只覆盖传入字段）           |
+| DELETE | `/projects/:id`          | 删除当前用户项目，返回 204                   |
+
+注册/登录请求体示例：
+
+```json
+{
+  "email": "modeler@example.test",
+  "password": "a-long-local-password"
+}
+```
+
+取得 `GET /auth/csrf` 返回的 token 后，写入请求须携带 `x-csrf-token: <token>`。注册和登录响应返回 `{ "user": { "id", "email", "createdAt" }, "csrfToken": "..." }`；成功登录后浏览器仅保存 HttpOnly 会话 Cookie。匿名访问项目返回 401，CSRF 校验失败返回 403，重复邮箱返回 409，超出认证频率限制返回 429，跨用户项目访问返回 404。
 
 错误统一结构（4xx/5xx）：
 
@@ -95,8 +125,10 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 ## 数据与日志位置
 
 - 数据库：`apps/api/data/3d-studio.db`（WAL 模式，首次启动自动建表并写入 `PRAGMA user_version`）
+- 会话：存储在同一 SQLite 文件中，生产环境不使用 Express MemoryStore。
 - 日志：`apps/api/logs/api.log`（开发环境同时以 `pino-pretty` 输出到终端）
 - 两者都已被 `.gitignore` 忽略，**不会进入版本控制**
+- 旧版本已有的无主项目会由升级后的第一个注册账户认领，迁移不会删除场景数据。
 
 修改位置（复制 `.env.example` 到 `apps/api/.env` 后调整）：
 
@@ -108,9 +140,13 @@ LOG_LEVEL=info
 LOG_TO_FILE=true
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
+SESSION_SECRET=<至少 32 个随机字节>
+TRUST_PROXY_HOPS=0
 REQUEST_BODY_LIMIT=1mb
 REQUEST_TIMEOUT_MS=15000
 ```
+
+`SESSION_SECRET` 必须设置为至少 32 个随机字节；不要复用示例占位值或提交真实密钥。通过可信反向代理部署 HTTPS 时，可将 `TRUST_PROXY_HOPS` 设为实际代理跳数（常见为 `1`），不要在直连公网场景盲目信任转发头。
 
 前端接口地址通过 `apps/web/.env` 的 `VITE_API_BASE_URL` 覆盖（只填服务地址，不要带 `/api/v1`；默认已指向本地 4000 端口）。
 
@@ -120,12 +156,13 @@ REQUEST_TIMEOUT_MS=15000
 2. **持久化使用 Node 内置 `node:sqlite`**：`better-sqlite3` 在本机缺少预编译产物且没有 Visual Studio C++ 工具链，安装直接失败。内置模块是同一 SQLite 引擎、零原生编译、无需额外依赖；代价是 API 仍标记为实验特性（启动时会打印 `ExperimentalWarning`），升级 Node 前需回归一次数据库相关测试。
 3. **共享契约集中到 `packages/shared`**：避免前端与后端各自维护一份 `Project` 类型导致字段漂移；该包先构建再被两个应用消费（Turbo 的 `dependsOn: ["^build"]` 保证顺序）。
 4. **Element Plus 全量引入**：MVP 阶段优先保证稳定与可调试性，暂不引入按需加载插件；构建产物因此偏大（gzip 约 500 kB），后续可改为按需引入。
-5. **日志双写**：`pino.multistream` 同时写终端与文件，`redact` 屏蔽 `authorization`/`cookie`，并在错误中间件里只记录摘要，不落请求体。
+5. **本地身份认证**：密码使用 bcrypt 哈希；会话由 SQLite Store 持久化，Cookie 使用 HttpOnly/SameSite，生产环境启用 Secure；写操作校验会话绑定的 CSRF token。登录和注册共享 IP 限流，项目查询始终按用户 ID 授权。
+6. **日志双写**：`pino.multistream` 同时写终端与文件，`redact` 屏蔽 `authorization`/`cookie`，并在错误中间件里只记录摘要，不落请求体、密码、Cookie、令牌或会话 ID。
 
 ## 项目专属 Skill
 
 - 路径：`skills/browser-3d-studio/SKILL.md`（YAML frontmatter + Markdown 正文，可直接被 AI 编码任务读取）
-- 用途：固化技术栈约束、目录边界、组件/API/状态约定、3D 生命周期、持久化与日志规范、无障碍与样式规则、测试要求与禁止事项。
+- 用途：固化技术栈约束、Vue 与 API 契约、Express Java 风格模块分层、认证/会话安全、项目所有权、3D 生命周期、持久化与日志规范、无障碍与样式规则、测试要求与禁止事项。
 - 使用方式：
   - 人工：改动前先读该文件，作为代码评审基线。
   - AI 助手：从 `AGENTS.md` 进入，或在会话中显式引用该路径；WorkBuddy 可将其放入项目级技能目录供自动加载。
@@ -137,12 +174,13 @@ REQUEST_TIMEOUT_MS=15000
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-后端使用 supertest 覆盖创建/列表/读取/更新/删除、字段校验、未知字段、非法 JSON、分页越界与 404 分支；前端覆盖向量与变换工具、Pinia store 行为、Axios 错误归一化。
+后端使用 supertest 覆盖认证/CSRF/限流/会话 Cookie、跨用户项目隔离、旧数据库迁移及项目 CRUD 和输入验证；前端覆盖认证状态、CSRF 请求头、场景 store、向量与变换工具和 Axios 错误归一化。
 
 ## 已知限制
 
 - 单个场景最多 200 个对象（前后端同时限制），超出时前端给出提示。
 - 保存为整体覆盖式更新，没有冲突检测与版本历史；多人同时编辑同一项目会以最后写入为准。
+- 用户账户仅在本机运行的 API 数据库中管理；没有密码重置、多因素认证或云同步功能。
 - 旋转以欧拉角（角度）存储，未做万向锁处理，适合基础摆放而非精确建模。
 - 移动端可基本操作，但属性面板与对象列表在窄屏下改为纵向堆叠，未做触屏手势优化。
 - `node:sqlite` 为实验 API，Node 大版本升级后需重新验证迁移与读写。

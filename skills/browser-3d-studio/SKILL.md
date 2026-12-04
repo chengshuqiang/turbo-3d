@@ -15,28 +15,28 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 - 排查 Three.js 渲染、拾取、资源释放、窗口尺寸变化问题。
 - 补充单元测试、调整 lint/format/typecheck 配置。
 
-不适用：与建模无关的营销页、登录体系、云端同步（当前明确不在范围内）。
+不适用：与建模无关的营销页、云端同步。
 
 ## 2. 技术栈约束（不可擅自替换）
 
-| 层       | 选型                                     | 约束                                                                                                                                                                  |
-| -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo | Turborepo 2 + pnpm workspace             | 只允许一个锁文件 `pnpm-lock.yaml`，禁止 npm/yarn 混用                                                                                                                 |
-| 前端     | Vue 3.5 + TypeScript + Vite              | 组合式 API + `<script setup>`，禁止 Options API 新代码                                                                                                                |
-| UI       | Element Plus + `@element-plus/icons-vue` | 全量引入已配置，组件按需在 SFC 中局部引入图标                                                                                                                         |
-| 状态     | Pinia（setup store）                     | 一个领域一个 store，禁止在组件里用 `reactive` 复制业务状态                                                                                                            |
-| 工具库   | `@vueuse/core`                           | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                               |
-| 3D       | three + OrbitControls                    | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                         |
-| 后端     | Express 5 + TypeScript                   | 开发 `tsx`，构建用 `tsc`（**不用 tsup**：它会丢失 `node:` 前缀）；分层 app / routes / controllers / services / dto / models / repositories / db / middleware / common |
-| 持久化   | Node 内置 `node:sqlite`                  | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                   |
-| 日志     | pino + pino-pretty                       | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                         |
-| 校验     | zod                                      | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                   |
+| 层       | 选型                                     | 约束                                                                                                                                                                              |
+| -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo | Turborepo 2 + pnpm workspace             | 只允许一个锁文件 `pnpm-lock.yaml`，禁止 npm/yarn 混用                                                                                                                             |
+| 前端     | Vue 3.5 + TypeScript + Vite              | 组合式 API + `<script setup>`，禁止 Options API 新代码                                                                                                                            |
+| UI       | Element Plus + `@element-plus/icons-vue` | 全量引入已配置，组件按需在 SFC 中局部引入图标                                                                                                                                     |
+| 状态     | Pinia（setup store）                     | 一个领域一个 store，禁止在组件里用 `reactive` 复制业务状态                                                                                                                        |
+| 工具库   | `@vueuse/core`                           | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                                           |
+| 3D       | three + OrbitControls                    | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                                     |
+| 后端     | Express 5 + TypeScript                   | 保持 Node.js 技术栈；按 `modules/<module>` 划分 routes / controllers / services / repositories / dto / models，并共享 middleware / common / config / db；开发 `tsx`，构建用 `tsc` |
+| 持久化   | Node 内置 `node:sqlite`                  | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                               |
+| 日志     | pino + pino-pretty                       | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                                     |
+| 校验     | zod                                      | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
 
 ## 3. 项目结构
 
 ```
 apps/web                  Vue 前端（唯一 UI 入口）
-  src/api                 Axios 实例、项目接口、错误归一化
+  src/api                 Axios 实例、认证/项目接口、错误归一化
   src/components          纯展示/交互组件（不直接调用 API）
   src/composables         异步流程与 Three.js 生命周期（“hooks”层）
   src/stores              Pinia 领域状态
@@ -45,16 +45,20 @@ apps/web                  Vue 前端（唯一 UI 入口）
   src/utils               纯函数工具（可单测）
   src/constant.ts         前端常量（禁止硬编码魔法数字）
 apps/api                  Express API
-  src/routes              HTTP 路由映射
-  src/controllers         DTO 校验与 HTTP 响应映射
-  src/services            业务用例与业务错误
-  src/dto                 Zod 请求 DTO 与校验 schema
-  src/models              SQLite Entity
-  src/repositories        项目持久化实现
+  src/modules/auth        用户、会话与认证分层模块
+  src/modules/projects    项目所有权与场景 CRUD 分层模块
+    routes                仅声明 URL、Controller 与中间件顺序
+    controllers           HTTP 边界转换与响应，不写数据库查询
+    services              业务流程与授权，不依赖 Express Request/Response
+    repositories          SQLite 查询与持久化
+    dto                   输入校验与响应字段控制
+    models                持久化 Entity，不作为 API DTO 返回
+  src/routes              API 版本路由汇总
   src/db                  连接、迁移与行映射
-  src/middleware          错误与 404 处理
+  src/middleware          会话身份、CSRF、错误与 404 处理
   src/common              常量、业务错误、校验公共工具
-  src/config.ts           环境变量解析（带默认值）
+  src/config              环境变量解析与校验
+  src/app.ts / server.ts  应用装配与服务启动/关闭
   test/                   supertest 接口测试
 packages/shared           **API 契约唯一来源**（类型 + 边界常量）
 skills/                   项目专属规范（本文件）
@@ -75,19 +79,37 @@ skills/                   项目专属规范（本文件）
 - 前缀固定 `/api/v1`（`API_PREFIX`），资源为 `/projects`。
 - 端点：
   - `GET /health` → `HealthResponse`
+  - `GET /auth/csrf`、`GET /auth/me` → 会话状态与 CSRF token
+  - `POST /auth/register`、`POST /auth/login`、`POST /auth/logout`
   - `GET /projects?limit&offset` → `ProjectListResponse`
   - `POST /projects` → 201 + `Project`
   - `GET /projects/:id` → `Project`
   - `PUT /projects/:id` → `Project`（部分更新语义：只覆盖传入字段）
   - `DELETE /projects/:id` → 204
+- 除健康检查和 CSRF 引导外，项目端点均须经过服务端会话认证；项目查询和变更必须限定 `authenticatedUserId`。
+- 非安全 HTTP 方法校验会话绑定的 `x-csrf-token`；前端只在内存保存 CSRF token。
+- 登录失败文案不得区分不存在的邮箱和错误密码；注册/登录均应用合理 IP 限流。
 - 错误响应统一为 `ApiErrorBody`：`{ error: { code, message, details?, requestId? } }`。
 - 校验失败返回 400 + `VALIDATION_ERROR` + 最多 10 条 `details`；未知字段按严格对象拒绝。
 - 分页：`limit` 取值 1–200，默认 20；列表按 `updated_at` 倒序。
 - 新增端点时必须同步：shared 类型 → DTO/schema → route → controller → service → repository → 前端 `project-api.ts` → 测试。
+- Routes 仅映射路径和中间件；Controller 不查数据库；Service 不接收 Express 对象；Repository 集中所有 SQL。
+- DTO 必须显式选择公开字段；严禁将 User Entity、密码哈希、Session 或内部数据库字段直接返回。
+
+### 认证与会话
+
+- 密码使用 bcrypt 安全哈希；密码不得明文持久化或出现在日志/错误中。
+- 使用服务端 SQLite Session Store；禁止生产环境 MemoryStore，登出必须销毁服务端会话。
+- Cookie 使用 HttpOnly、SameSite=Lax；生产环境 Secure。反向代理仅通过明确配置的 `TRUST_PROXY_HOPS` 信任。
+- Cookie/会话 ID、CSRF token、密码及密码哈希不得写入日志；认证凭据及 CSRF token 不得写入 localStorage/sessionStorage。
+- Session secret 必须从环境变量加载，至少 32 个随机字节；不提供可部署的默认密钥。
+- 用户项目访问控制由后端强制执行；其他用户的项目不得通过响应区分其是否存在。
+- SQLite v2 迁移保留既有项目；若旧项目没有 owner，由首个注册用户认领，迁移不得静默删除数据。
 
 ## 6. 状态管理约定
 
 - `useProjectStore` 是场景状态的**唯一来源**：`objects / selectedId / projectId / projectName / camera / isDirty`。
+- `useAuthStore` 持有当前用户、认证状态和内存 CSRF token；不得持久化认证状态，页面启动必须先恢复服务端会话再挂载建模工作区。
 - 数据流单向：`store → props → SceneViewport watcher → SceneManager`。
   3D 层只上报“点击选中了谁”，**绝不**反向修改对象变换，避免双向写造成漂移。
 - 所有会改变持久化结果的操作（增删改、变换、颜色、可见性）必须置 `isDirty = true`。
@@ -112,18 +134,18 @@ skills/                   项目专属规范（本文件）
 
 ## 8. 持久化与日志规范
 
-- SQLite 文件位于 `DATA_DIR`（默认 `apps/api/data/3d-studio.db`），库名可配；WAL 模式 + `busy_timeout`。
+- SQLite 文件位于 `DATA_DIR`（默认 `apps/api/data/3d-studio.db`），库名可配；项目、用户与服务端会话共用该库；WAL 模式 + `busy_timeout`。
 - 结构变更通过 `MIGRATIONS` 追加版本并写 `PRAGMA user_version`；**禁止修改历史迁移条目**。
 - `data` 列损坏时降级为空场景，不允许让列表接口整体失败。
 - 日志输出：开发环境 `pino-pretty` 可读 + 文件 `LOG_DIR/api.log`；生产环境单行 JSON。
 - 请求日志由 `middleware/request-logger.ts` 自写中间件产出（不依赖 pino-http），必须带 `requestId`；4xx 记 `warn`，5xx 记 `error`。
-- **禁止记录**：请求体、密码、令牌、Cookie、Authorization（已配置 `redact`）。
+- **禁止记录**：请求体、密码、密码哈希、CSRF token、会话 ID、Cookie、Authorization（已配置 `redact`）。
 - `data/`、`logs/`、`*.db`、`.env` 必须在 `.gitignore` 中，禁止提交用户作品。
 
 ## 9. 错误处理
 
 - 后端：业务错误抛 `ApiError`；zod 失败由中间件转 400；未知异常转 500 并记录堆栈。
-- 前端：Axios 拦截器把任何失败归一化为 `ApiRequestError`，UI 只用 `describeError()` 取文案。
+- 前端：Axios 拦截器把任何失败归一化为 `ApiRequestError`，UI 只用 `describeError()` 取文案；项目 API 的 401 必须清理当前内存认证状态并提示重新登录。
 - 每个异步入口必须覆盖：加载态、成功反馈、失败提示（`ElMessage`），不得静默失败。
 - 危险操作（删除项目、丢弃未保存修改）必须二次确认。
 
@@ -140,7 +162,8 @@ skills/                   项目专属规范（本文件）
 ## 11. 测试要求
 
 - 纯逻辑（`utils/*`）、store、错误归一化必须有单元测试（vitest，node 环境）。
-- API 每个端点的成功与失败路径都要覆盖：校验失败、404、分页越界、非法 JSON。
+- API 每个端点的成功与失败路径都要覆盖：校验失败、404、分页越界、非法 JSON、匿名访问、CSRF、认证限流和跨用户项目隔离。
+- 认证测试必须验证密码哈希、服务端登出、会话 Cookie 属性和旧 SQLite 数据迁移保留。
 - 测试使用独立临时数据目录，结束后删除；禁止依赖开发者本机数据。
 - 提交前 `lint-staged` 只检查暂存文件；完整校验用 `pnpm lint && pnpm typecheck && pnpm test && pnpm build`。
 
@@ -163,6 +186,8 @@ pnpm format:check     # Prettier 校验
 - 禁止在组件内硬编码 API 地址、颜色、尺寸、分页大小。
 - 禁止绕过 `SceneManager` 直接在组件操作 Three.js 对象。
 - 禁止把 `objects` 的变换同时写进 3D 层与 store（双向写）。
+- 禁止在前端路由/组件中代替后端授权；禁止将 Session/认证 JWT/CSRF token 写入 Web Storage。
+- 禁止生产环境使用 Express MemoryStore 或把密码哈希、会话字段作为响应 DTO 返回。
 - 禁止只做外观、没有实际行为的按钮/表单。
 - 禁止提交 `.env`、数据库、日志、`node_modules`、`dist`。
 - 禁止删除或改写既有迁移、`packages/shared` 的契约字段而不做前后端同步。

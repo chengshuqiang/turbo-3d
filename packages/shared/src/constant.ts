@@ -2,6 +2,8 @@ import type { PrimitiveType } from './types.js'
 
 /** API 版本前缀，前后端共用，避免任一侧硬编码。 */
 export const API_PREFIX = '/api/v1'
+/** 会话接口与前端请求拦截器共用的 CSRF header 名称。 */
+export const AUTH_CSRF_HEADER_NAME = 'x-csrf-token'
 
 /** 分页默认值与可选值，遵循项目统一约定：20/50/100/200，默认 20。 */
 export const DEFAULT_PAGE_SIZE = 20

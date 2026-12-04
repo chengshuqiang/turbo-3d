@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { AxiosError, AxiosInstance } from 'axios'
-import { API_PREFIX } from '@3d-studio/shared'
+import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody } from '@3d-studio/shared'
 import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '../constant'
 import { ApiRequestError } from './errors'
@@ -25,9 +25,36 @@ export const httpClient: AxiosInstance = axios.create({
   baseURL: normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL),
   timeout: REQUEST_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+})
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+let csrfToken: string | null = null
+
+export const AUTH_SESSION_EXPIRED_EVENT = '3d-studio:session-expired'
+
+/** CSRF token is held only in JavaScript memory and never persisted by the browser. */
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token
+}
+
+httpClient.interceptors.request.use((config) => {
+  if (!SAFE_METHODS.has((config.method ?? 'get').toUpperCase()) && csrfToken) {
+    config.headers.set(AUTH_CSRF_HEADER_NAME, csrfToken)
+  }
+  return config
 })
 
 httpClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorBody>) => Promise.reject(ApiRequestError.fromAxios(error)),
+  (error: AxiosError<ApiErrorBody>) => {
+    if (
+      error.response?.status === 401 &&
+      !error.config?.url?.includes(`${API_PREFIX}/auth/`) &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT))
+    }
+    return Promise.reject(ApiRequestError.fromAxios(error))
+  },
 )

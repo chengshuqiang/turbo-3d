@@ -1,16 +1,22 @@
 import cors from 'cors'
 import express from 'express'
 import type { Express } from 'express'
+import session from 'express-session'
 import helmet from 'helmet'
 import type { Logger } from 'pino'
 import type { DatabaseSync } from 'node:sqlite'
-import { API_PREFIX } from '@3d-studio/shared'
+import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
+import { AUTH_SESSION_COOKIE_NAME } from './common/constant.js'
 import { createErrorHandler, createNotFoundHandler } from './middleware/error-handler.js'
 import { createRequestContext } from './middleware/request-context.js'
 import { createRequestLogger } from './middleware/request-logger.js'
+import { requireCsrfToken } from './middleware/require-csrf-token.js'
 import { createApiRouter } from './routes/index.js'
-import type { ProjectRepository } from './repositories/project-repository.js'
+import type { SqliteSessionStore } from './modules/auth/repositories/sqlite-session-store.js'
+import type { AuthController } from './modules/auth/controllers/auth-controller.js'
+import type { ProjectController } from './modules/projects/controllers/project-controller.js'
 import type { AppConfig } from './types/index.js'
+import type { RequestHandler } from 'express'
 
 /** CORS 预检结果缓存时间（秒）。 */
 const CORS_MAX_AGE_SECONDS = 600
@@ -19,14 +25,30 @@ export interface AppDependencies {
   config: AppConfig
   logger: Logger
   db: DatabaseSync
-  repository: ProjectRepository
+  authController: AuthController
+  authRateLimiter: RequestHandler
+  projectController: ProjectController
+  sessionStore: SqliteSessionStore
 }
 
 /** 组装 Express 应用。与进程启动解耦，便于测试直接注入依赖。 */
-export function createApp({ config, logger, db, repository }: AppDependencies): Express {
+export function createApp({
+  config,
+  logger,
+  db,
+  authController,
+  authRateLimiter,
+  projectController,
+  sessionStore,
+}: AppDependencies): Express {
   const app = express()
   const allowedOrigins = new Set(config.corsOrigins)
 
+  sessionStore.on('error', (error: unknown) => {
+    logger.error({ err: error }, 'session.store.error')
+  })
+
+  app.set('trust proxy', config.trustProxyHops)
   app.disable('x-powered-by')
   app.use(helmet())
   app.use(
@@ -37,7 +59,8 @@ export function createApp({ config, logger, db, repository }: AppDependencies): 
         callback(null, !origin || allowedOrigins.has(origin))
       },
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'x-request-id'],
+      credentials: true,
+      allowedHeaders: ['Content-Type', 'x-request-id', AUTH_CSRF_HEADER_NAME],
       exposedHeaders: ['x-request-id'],
       maxAge: CORS_MAX_AGE_SECONDS,
     }),
@@ -47,8 +70,33 @@ export function createApp({ config, logger, db, repository }: AppDependencies): 
 
   // 请求上下文必须在 body 解析之前，保证解析失败（400/413）也有 requestId 与访问日志
   app.use(express.json({ limit: config.requestBodyLimit }))
+  app.use(
+    session({
+      name: AUTH_SESSION_COOKIE_NAME,
+      secret: config.sessionSecret,
+      store: sessionStore,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: config.nodeEnv === 'production',
+        maxAge: config.sessionMaxAgeMs,
+        path: '/',
+      },
+    }),
+  )
+  app.use(requireCsrfToken)
 
-  app.use(API_PREFIX, createApiRouter({ db, repository, logger }))
+  app.use(
+    API_PREFIX,
+    createApiRouter({
+      db,
+      authController,
+      authRateLimiter,
+      projectController,
+    }),
+  )
   app.use(createNotFoundHandler())
   app.use(createErrorHandler(logger))
 

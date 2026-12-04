@@ -22,6 +22,26 @@ const MIGRATIONS: ReadonlyArray<{ version: number; statements: readonly string[]
       `CREATE INDEX IF NOT EXISTS idx_projects_updated_at ON projects (updated_at DESC)`,
     ],
   },
+  {
+    version: 2,
+    statements: [
+      `CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`,
+      'ALTER TABLE projects ADD COLUMN user_id TEXT REFERENCES users(id)',
+      `CREATE INDEX idx_projects_user_updated
+        ON projects (user_id, updated_at DESC, id ASC)`,
+      `CREATE TABLE sessions (
+        sid TEXT PRIMARY KEY,
+        sess TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      )`,
+      'CREATE INDEX idx_sessions_expires_at ON sessions (expires_at)',
+    ],
+  },
 ]
 
 function readSchemaVersion(db: DatabaseSync): number {

@@ -104,6 +104,6 @@ export function createNotFoundHandler(): RequestHandler {
     const requestId = typeof req.id === 'string' ? req.id : undefined
     res
       .status(HTTP_STATUS_NOT_FOUND)
-      .json(buildErrorBody('NOT_FOUND', `接口不存在：${req.method} ${req.originalUrl}`, requestId))
+      .json(buildErrorBody('NOT_FOUND', `接口不存在：${req.method} ${req.path}`, requestId))
   }
 }

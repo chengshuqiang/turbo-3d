@@ -1,5 +1,5 @@
 import type { CameraState, SceneObject } from '@3d-studio/shared'
-import type { ProjectEntity } from '../models/project-entity.js'
+import type { ProjectEntity } from '../modules/projects/models/project-entity.js'
 import type { ProjectDataPayload } from '../types/index.js'
 
 /** 将内存中的场景数据序列化为 `data` 列内容。 */

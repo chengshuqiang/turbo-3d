@@ -1,7 +1,7 @@
 import type { CreateProjectDto, UpdateProjectDto } from '../dto/project-dto.js'
-import { ApiError } from '../common/api-error.js'
+import { ApiError } from '../../../common/api-error.js'
 import type { ProjectRepository } from '../repositories/project-repository.js'
-import type { ProjectListQuery, ProjectListResult } from '../types/index.js'
+import type { ProjectListQuery, ProjectListResult } from '../../../types/index.js'
 import type { Project } from '@3d-studio/shared'
 
 /** 项目用例与业务错误语义；持久化细节留给 Repository。 */
@@ -12,32 +12,32 @@ export class ProjectService {
     this.repository = repository
   }
 
-  list(query: ProjectListQuery): ProjectListResult {
-    return this.repository.list(query)
+  list(userId: string, query: ProjectListQuery): ProjectListResult {
+    return this.repository.list(userId, query)
   }
 
-  create(input: CreateProjectDto): Project {
-    return this.repository.create(input)
+  create(userId: string, input: CreateProjectDto): Project {
+    return this.repository.create(userId, input)
   }
 
-  findById(id: string): Project {
-    const project = this.repository.findById(id)
+  findById(id: string, userId: string): Project {
+    const project = this.repository.findById(id, userId)
     if (!project) {
       throw ApiError.notFound('项目不存在或已被删除')
     }
     return project
   }
 
-  update(id: string, input: UpdateProjectDto): Project {
-    const project = this.repository.update(id, input)
+  update(id: string, userId: string, input: UpdateProjectDto): Project {
+    const project = this.repository.update(id, userId, input)
     if (!project) {
       throw ApiError.notFound('项目不存在或已被删除')
     }
     return project
   }
 
-  remove(id: string): void {
-    if (!this.repository.remove(id)) {
+  remove(id: string, userId: string): void {
+    if (!this.repository.remove(id, userId)) {
       throw ApiError.notFound('项目不存在或已被删除')
     }
   }

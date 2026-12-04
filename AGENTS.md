@@ -11,6 +11,8 @@
 - 3D 只通过 `apps/web/src/three/*` 与 `use-scene-viewport` 访问；组件内不出现 `new THREE.*`。
 - 状态单向流动：`store → props → SceneManager`；3D 层只上报选中结果。
 - 持久化用 Node 内置 `node:sqlite`，禁止引入需本地编译的原生数据库驱动。
+- Express API 按 `modules/<module>` 分层；Routes/Controllers 不写 SQL，Services 不依赖 Express 请求对象，Repositories 集中持久化。
+- 认证使用 SQLite 服务端会话、HttpOnly Cookie、CSRF 校验和 bcrypt 密码哈希；禁止将认证信息写入 Web Storage 或日志，项目必须按用户 ID 隔离。
 - 日志用 pino，禁止记录请求体、令牌与 Cookie。
 - 提交前必须通过 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`。
 - 不要自动执行 `git commit`，改动完成后交由人工确认。

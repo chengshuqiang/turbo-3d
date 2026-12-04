@@ -82,7 +82,15 @@ export interface UpdateProjectInput {
 
 /** 统一的错误码，前端可据此做差异化提示。 */
 export type ApiErrorCode =
-  'VALIDATION_ERROR' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'MALFORMED_JSON' | 'INTERNAL_ERROR'
+  | 'VALIDATION_ERROR'
+  | 'NOT_FOUND'
+  | 'PAYLOAD_TOO_LARGE'
+  | 'MALFORMED_JSON'
+  | 'INTERNAL_ERROR'
+  | 'UNAUTHORIZED'
+  | 'CONFLICT'
+  | 'CSRF_INVALID'
+  | 'RATE_LIMITED'
 
 /** 字段级校验错误明细。 */
 export interface ApiErrorDetail {
@@ -107,4 +115,28 @@ export interface HealthResponse {
   uptimeSeconds: number
   timestamp: string
   database: 'ok' | 'error'
+}
+
+/** 登录后可向客户端公开的用户信息；不包含密码哈希或会话字段。 */
+export interface AuthUser {
+  id: string
+  email: string
+  createdAt: string
+}
+
+/** 注册和登录请求 DTO。 */
+export interface AuthCredentials {
+  email: string
+  password: string
+}
+
+/** 已认证会话响应；CSRF token 仅由客户端保存在内存中。 */
+export interface AuthSessionResponse {
+  user: AuthUser
+  csrfToken: string
+}
+
+/** 创建匿名/登录前会话的响应。 */
+export interface CsrfTokenResponse {
+  csrfToken: string
 }

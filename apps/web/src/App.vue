@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
+import { Loading } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { PrimitiveType, ProjectSummary } from '@3d-studio/shared'
+import AuthView from './components/AuthView.vue'
 import AppHeader from './components/AppHeader.vue'
 import EditorToolbar from './components/EditorToolbar.vue'
 import ObjectListPanel from './components/ObjectListPanel.vue'
@@ -10,12 +12,15 @@ import PropertiesPanel from './components/PropertiesPanel.vue'
 import ParentSceneViewport from './components/SceneViewport.vue'
 import ProjectLibraryDrawer from './components/ProjectLibraryDrawer.vue'
 import { useProjectStore } from './stores/use-project-store'
+import { useAuthStore } from './stores/use-auth-store'
 import { useProjectLibrary } from './composables/use-project-library'
 import { useUnsavedChangesGuard } from './composables/use-unsaved-changes-guard'
 import { MESSAGE_DISMISS_MS, MESSAGE_OBJECT_LIMIT_REACHED } from './constant'
 import type { AxisKey, SceneViewportExposed, TransformGroup } from './types'
 
 const store = useProjectStore()
+const authStore = useAuthStore()
+const { status: authStatus } = storeToRefs(authStore)
 const { projectName, objects, selectedId, selectedObject, isDirty, canAddObject, lastSavedAt } =
   storeToRefs(store)
 
@@ -23,6 +28,10 @@ const viewportRef = ref<SceneViewportExposed | null>(null)
 const showGrid = ref(true)
 const showAxes = ref(true)
 const isLibraryOpen = ref(false)
+
+onMounted(() => {
+  void authStore.restoreSession()
+})
 
 const {
   projects,
@@ -118,6 +127,16 @@ async function handleSave(): Promise<void> {
   await saveProject()
 }
 
+async function handleLogout(): Promise<void> {
+  if (!(await confirmDiscardChanges('退出登录'))) {
+    return
+  }
+  await authStore.signOut()
+  if (authStore.errorMessage) {
+    ElMessage.error(authStore.errorMessage)
+  }
+}
+
 /** 有未保存修改时先确认，避免新建/载入导致数据丢失。 */
 async function confirmDiscardChanges(actionLabel: string): Promise<boolean> {
   if (!store.isDirty) {
@@ -178,16 +197,23 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
 </script>
 
 <template>
-  <div class="app-shell">
+  <main v-if="authStatus === 'initializing'" class="auth-startup" role="status" aria-live="polite">
+    <el-icon class="auth-startup__spinner" aria-hidden="true"><Loading /></el-icon>
+    <p>正在恢复登录状态…</p>
+  </main>
+  <AuthView v-else-if="authStatus === 'anonymous' || authStatus === 'error'" />
+  <div v-else class="app-shell">
     <AppHeader
       :project-name="projectName"
       :is-dirty="isDirty"
       :is-saving="isSaving"
       :last-saved-at="lastSavedAt"
+      :user-email="authStore.user?.email ?? ''"
       @update:project-name="(name) => store.setProjectName(name)"
       @save="handleSave"
       @new-project="handleNewProject"
       @open-library="handleOpenLibrary"
+      @logout="handleLogout"
     />
 
     <div v-loading="isOpening" element-loading-text="正在载入项目…" class="app-body">
@@ -252,3 +278,19 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
     />
   </div>
 </template>
+
+<style scoped>
+.auth-startup {
+  display: grid;
+  min-height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--text-color-secondary);
+}
+
+.auth-startup__spinner {
+  color: var(--primary-color);
+  font-size: 26px;
+}
+</style>

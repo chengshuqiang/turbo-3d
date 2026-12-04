@@ -17,6 +17,9 @@ export interface AppConfig {
   logToFile: boolean
   requestBodyLimit: string
   requestTimeoutMs: number
+  trustProxyHops: number
+  sessionSecret: string
+  sessionMaxAgeMs: number
 }
 
 /** `data` 列反序列化后的项目内容。 */

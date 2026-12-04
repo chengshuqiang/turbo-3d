@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderOpened, Plus, Upload } from '@element-plus/icons-vue'
+import { FolderOpened, Plus, SwitchButton, Upload } from '@element-plus/icons-vue'
 import { APP_SUBTITLE, APP_TITLE } from '@/constant'
 import { formatDateTime } from '@/utils/format'
 
@@ -8,6 +8,7 @@ defineProps<{
   isDirty: boolean
   isSaving: boolean
   lastSavedAt: string | null
+  userEmail: string
 }>()
 
 const emit = defineEmits<{
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   save: []
   'new-project': []
   'open-library': []
+  logout: []
 }>()
 </script>
 
@@ -45,6 +47,7 @@ const emit = defineEmits<{
     </div>
 
     <div class="app-header__actions">
+      <span class="app-header__user" :title="userEmail">{{ userEmail }}</span>
       <el-button :icon="Plus" size="small" plain @click="emit('new-project')">新建</el-button>
       <el-button :icon="FolderOpened" size="small" plain @click="emit('open-library')">
         项目库
@@ -57,6 +60,15 @@ const emit = defineEmits<{
         @click="emit('save')"
       >
         保存到本地
+      </el-button>
+      <el-button
+        :icon="SwitchButton"
+        size="small"
+        plain
+        aria-label="退出登录"
+        @click="emit('logout')"
+      >
+        退出
       </el-button>
     </div>
   </header>
@@ -142,5 +154,20 @@ const emit = defineEmits<{
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
+}
+
+.app-header__user {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--app-text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .app-header__user {
+    display: none;
+  }
 }
 </style>

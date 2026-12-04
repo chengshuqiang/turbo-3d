@@ -18,6 +18,22 @@ export class ApiError extends Error {
     return new ApiError(404, 'NOT_FOUND', message)
   }
 
+  static unauthorized(message = '请先登录后再访问'): ApiError {
+    return new ApiError(401, 'UNAUTHORIZED', message)
+  }
+
+  static conflict(message = '该邮箱已注册'): ApiError {
+    return new ApiError(409, 'CONFLICT', message)
+  }
+
+  static csrfInvalid(): ApiError {
+    return new ApiError(403, 'CSRF_INVALID', '安全校验失败，请刷新页面后重试')
+  }
+
+  static rateLimited(): ApiError {
+    return new ApiError(429, 'RATE_LIMITED', '尝试次数过多，请稍后重试')
+  }
+
   static validation(message: string, details: ApiErrorDetail[] = []): ApiError {
     return new ApiError(400, 'VALIDATION_ERROR', message, details)
   }
