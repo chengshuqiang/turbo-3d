@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { CameraState, SceneObject } from '@3d-studio/shared'
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
+import { withGeometryDefaults } from '@3d-studio/shared'
+import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
+import type { TransformMode } from '@/types'
 import {
   AXES_OFFSET_Y,
   AXES_SIZE,
@@ -42,6 +45,7 @@ interface ManagedObject {
   group: THREE.Group
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
   geometry: THREE.BufferGeometry
+  geometrySignature: string
   material: THREE.MeshStandardMaterial
 }
 
@@ -52,6 +56,8 @@ export interface SceneManagerOptions {
   onSelect: (id: string | null) => void
   /** 用户结束一次视角操作后回调，用于把相机状态写回业务层。 */
   onCameraChange?: (state: CameraState) => void
+  /** 视口 Gizmo 拖动结束时回传业务变换。 */
+  onTransformChange?: (id: string, transform: Transform) => void
 }
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
@@ -79,6 +85,10 @@ function disposeNodeResources(node: THREE.Object3D): void {
   })
 }
 
+function getGeometrySignature(object: SceneObject): string {
+  return JSON.stringify(withGeometryDefaults(object.type, object.geometry))
+}
+
 /**
  * Three.js 场景封装。
  *
@@ -96,6 +106,7 @@ export class SceneManager {
   private readonly camera: THREE.PerspectiveCamera
   private readonly renderer: THREE.WebGLRenderer
   private readonly controls: OrbitControls
+  private readonly transformControls: TransformControls
   private readonly grid: THREE.GridHelper
   private readonly axes: THREE.AxesHelper
   private readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial>
@@ -103,6 +114,7 @@ export class SceneManager {
   private readonly pointer = new THREE.Vector2()
   private readonly objects = new Map<string, ManagedObject>()
   private readonly resizeObserver: ResizeObserver
+  private readonly onTransformChange: ((id: string, transform: Transform) => void) | undefined
 
   private selectionHelper: THREE.BoxHelper | null = null
   private selectedId: string | null = null
@@ -115,6 +127,7 @@ export class SceneManager {
     this.canvas = options.canvas
     this.onSelect = options.onSelect
     this.onCameraChange = options.onCameraChange
+    this.onTransformChange = options.onTransformChange
 
     this.scene = new THREE.Scene()
     this.scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR)
@@ -133,6 +146,10 @@ export class SceneManager {
     this.controls.maxDistance = ORBIT_MAX_DISTANCE
     this.controls.maxPolarAngle = ORBIT_MAX_POLAR_ANGLE
     this.controls.screenSpacePanning = true
+
+    this.transformControls = new TransformControls(this.camera, this.canvas)
+    this.transformControls.setSpace('local')
+    this.scene.add(this.transformControls.getHelper())
 
     this.grid = new THREE.GridHelper(GRID_SIZE, GRID_DIVISIONS, GRID_COLOR_CENTER, GRID_COLOR_LINES)
     this.axes = new THREE.AxesHelper(AXES_SIZE)
@@ -157,6 +174,7 @@ export class SceneManager {
     this.canvas.addEventListener('pointerdown', this.handlePointerDown)
     this.canvas.addEventListener('pointerup', this.handlePointerUp)
     this.controls.addEventListener('end', this.handleControlsEnd)
+    this.transformControls.addEventListener('dragging-changed', this.handleTransformDraggingChange)
 
     this.startRenderLoop()
   }
@@ -210,6 +228,35 @@ export class SceneManager {
   /** 视角操作结束时上报相机状态（旋转/平移/缩放都会触发 end）。 */
   private handleControlsEnd = (): void => {
     this.onCameraChange?.(this.getCameraState())
+  }
+
+  private handleTransformDraggingChange = (event: { value: unknown }): void => {
+    const isDragging = Boolean(event.value)
+    this.controls.enabled = !isDragging
+    if (!isDragging) {
+      this.commitSelectedTransform()
+    }
+  }
+
+  private commitSelectedTransform(): void {
+    if (!this.selectedId || !this.onTransformChange) {
+      return
+    }
+    const managed = this.objects.get(this.selectedId)
+    if (!managed) {
+      return
+    }
+    const { position, rotation, scale } = managed.group
+    const radiansToDegrees = 180 / Math.PI
+    this.onTransformChange(this.selectedId, {
+      position: { x: position.x, y: position.y, z: position.z },
+      rotation: {
+        x: rotation.x * radiansToDegrees,
+        y: rotation.y * radiansToDegrees,
+        z: rotation.z * radiansToDegrees,
+      },
+      scale: { x: scale.x, y: scale.y, z: scale.z },
+    })
   }
 
   private handlePointerUp = (event: PointerEvent): void => {
@@ -283,7 +330,8 @@ export class SceneManager {
   }
 
   private createManagedObject(object: SceneObject): ManagedObject {
-    const geometry = createGeometry(object.type)
+    const geometry = createGeometry(object.type, object.geometry)
+    const geometrySignature = getGeometrySignature(object)
     const material = new THREE.MeshStandardMaterial({
       color: object.color,
       roughness: MATERIAL_ROUGHNESS,
@@ -301,10 +349,19 @@ export class SceneManager {
     group.name = `object-${object.id}`
     group.add(mesh)
 
-    return { group, mesh, geometry, material }
+    return { group, mesh, geometry, geometrySignature, material }
   }
 
   private applyObjectState(managed: ManagedObject, object: SceneObject): void {
+    const geometrySignature = getGeometrySignature(object)
+    if (managed.geometrySignature !== geometrySignature) {
+      const nextGeometry = createGeometry(object.type, object.geometry)
+      managed.geometry.dispose()
+      managed.geometry = nextGeometry
+      managed.geometrySignature = geometrySignature
+      managed.mesh.geometry = nextGeometry
+    }
+
     const { position, rotation, scale } = object.transform
     managed.group.position.set(position.x, position.y, position.z)
     managed.group.rotation.set(
@@ -327,12 +384,15 @@ export class SceneManager {
     this.disposeSelectionHelper()
 
     if (!id) {
+      this.transformControls.detach()
       return
     }
     const managed = this.objects.get(id)
     if (!managed || !managed.group.visible) {
+      this.transformControls.detach()
       return
     }
+    this.transformControls.attach(managed.group)
     const helper = new THREE.BoxHelper(managed.mesh, SELECTION_BOX_COLOR)
     const material = helper.material as THREE.LineBasicMaterial
     material.depthTest = false
@@ -356,6 +416,10 @@ export class SceneManager {
 
   setAxesVisible(visible: boolean): void {
     this.axes.visible = visible
+  }
+
+  setTransformMode(mode: TransformMode): void {
+    this.transformControls.setMode(mode)
   }
 
   /** 读取当前相机状态用于保存项目。 */
@@ -394,6 +458,10 @@ export class SceneManager {
     this.canvas.removeEventListener('pointerdown', this.handlePointerDown)
     this.canvas.removeEventListener('pointerup', this.handlePointerUp)
     this.controls.removeEventListener('end', this.handleControlsEnd)
+    this.transformControls.removeEventListener(
+      'dragging-changed',
+      this.handleTransformDraggingChange,
+    )
 
     this.disposeSelectionHelper()
     for (const managed of this.objects.values()) {
@@ -403,6 +471,9 @@ export class SceneManager {
     this.objects.clear()
 
     this.controls.dispose()
+    this.transformControls.dispose()
+    const transformHelper = this.transformControls.getHelper()
+    this.scene.remove(transformHelper)
     this.scene.remove(this.grid, this.axes, this.ground)
     disposeNodeResources(this.grid)
     disposeNodeResources(this.axes)

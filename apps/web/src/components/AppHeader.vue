@@ -40,8 +40,19 @@ const emit = defineEmits<{
         class="app-header__name-input"
         @update:model-value="(value: string) => emit('update:projectName', value)"
       />
-      <el-tag v-if="isDirty" type="warning" size="small" effect="light" round>未保存</el-tag>
-      <span v-else-if="lastSavedAt" class="app-header__saved-at">
+      <el-tag
+        v-if="isDirty"
+        class="app-header__dirty"
+        type="warning"
+        size="small"
+        effect="light"
+        round
+        role="status"
+        aria-live="polite"
+      >
+        未保存
+      </el-tag>
+      <span v-else-if="lastSavedAt" class="app-header__saved-at" role="status" aria-live="polite">
         已保存于 {{ formatDateTime(lastSavedAt) }}
       </span>
     </div>
@@ -80,7 +91,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 16px;
   min-height: var(--app-header-height);
-  padding: 8px 16px;
+  padding: 8px 18px;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
   flex-wrap: wrap;
@@ -100,12 +111,8 @@ const emit = defineEmits<{
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(
-    135deg,
-    var(--primary-color),
-    color-mix(in srgb, var(--primary-color) 75%, black)
-  );
+  border-radius: 10px;
+  background: var(--primary-color);
   color: var(--bg-color-container);
   font-size: 13px;
   font-weight: 700;
@@ -120,14 +127,14 @@ const emit = defineEmits<{
 
 .app-header__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--app-text-primary);
 }
 
 .app-header__subtitle {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 
@@ -143,8 +150,12 @@ const emit = defineEmits<{
   max-width: 280px;
 }
 
+.app-header__dirty {
+  font-size: 12px;
+}
+
 .app-header__saved-at {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--app-text-secondary);
   white-space: nowrap;
 }
@@ -160,12 +171,33 @@ const emit = defineEmits<{
   max-width: 180px;
   overflow: hidden;
   color: var(--app-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (max-width: 760px) {
+  .app-header {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .app-header__brand {
+    flex: 1 1 auto;
+  }
+
+  .app-header__project {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .app-header__actions {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .app-header__user {
     display: none;
   }

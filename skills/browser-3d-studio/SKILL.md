@@ -19,18 +19,18 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 
 ## 2. 技术栈约束（不可擅自替换）
 
-| 层       | 选型                                     | 约束                                                                                                                                                                              |
-| -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo | Turborepo 2 + pnpm workspace             | 只允许一个锁文件 `pnpm-lock.yaml`，禁止 npm/yarn 混用                                                                                                                             |
-| 前端     | Vue 3.5 + TypeScript + Vite              | 组合式 API + `<script setup>`，禁止 Options API 新代码                                                                                                                            |
-| UI       | Element Plus + `@element-plus/icons-vue` | 全量引入已配置，组件按需在 SFC 中局部引入图标                                                                                                                                     |
-| 状态     | Pinia（setup store）                     | 一个领域一个 store，禁止在组件里用 `reactive` 复制业务状态                                                                                                                        |
-| 工具库   | `@vueuse/core`                           | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                                           |
-| 3D       | three + OrbitControls                    | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                                     |
-| 后端     | Express 5 + TypeScript                   | 保持 Node.js 技术栈；按 `modules/<module>` 划分 routes / controllers / services / repositories / dto / models，并共享 middleware / common / config / db；开发 `tsx`，构建用 `tsc` |
-| 持久化   | Node 内置 `node:sqlite`                  | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                               |
-| 日志     | pino + pino-pretty                       | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                                     |
-| 校验     | zod                                      | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
+| 层       | 选型                                      | 约束                                                                                                                                                                              |
+| -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo | Turborepo 2 + pnpm workspace              | 只允许一个锁文件 `pnpm-lock.yaml`，禁止 npm/yarn 混用                                                                                                                             |
+| 前端     | Vue 3.5 + TypeScript + Vite               | 组合式 API + `<script setup>`，禁止 Options API 新代码                                                                                                                            |
+| UI       | Element Plus + `@element-plus/icons-vue`  | 全量引入已配置，组件按需在 SFC 中局部引入图标                                                                                                                                     |
+| 状态     | Pinia（setup store）                      | 一个领域一个 store，禁止在组件里用 `reactive` 复制业务状态                                                                                                                        |
+| 工具库   | `@vueuse/core`                            | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                                           |
+| 3D       | three + OrbitControls + TransformControls | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                                     |
+| 后端     | Express 5 + TypeScript                    | 保持 Node.js 技术栈；按 `modules/<module>` 划分 routes / controllers / services / repositories / dto / models，并共享 middleware / common / config / db；开发 `tsx`，构建用 `tsc` |
+| 持久化   | Node 内置 `node:sqlite`                   | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                               |
+| 日志     | pino + pino-pretty                        | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                                     |
+| 校验     | zod                                       | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
 
 ## 3. 项目结构
 
@@ -40,7 +40,7 @@ apps/web                  Vue 前端（唯一 UI 入口）
   src/components          纯展示/交互组件（不直接调用 API）
   src/composables         异步流程与 Three.js 生命周期（“hooks”层）
   src/stores              Pinia 领域状态
-  src/three               Three.js 封装（几何体工厂、SceneManager）
+  src/three               Three.js 封装（参数化几何体工厂、SceneManager、TransformControls）
   src/types               所有共享/复用 TS 类型
   src/utils               纯函数工具（可单测）
   src/constant.ts         前端常量（禁止硬编码魔法数字）
@@ -111,7 +111,8 @@ skills/                   项目专属规范（本文件）
 - `useProjectStore` 是场景状态的**唯一来源**：`objects / selectedId / projectId / projectName / camera / isDirty`。
 - `useAuthStore` 持有当前用户、认证状态和内存 CSRF token；不得持久化认证状态，页面启动必须先恢复服务端会话再挂载建模工作区。
 - 数据流单向：`store → props → SceneViewport watcher → SceneManager`。
-  3D 层只上报“点击选中了谁”，**绝不**反向修改对象变换，避免双向写造成漂移。
+  3D 层上报对象选择与 Gizmo 拖动结束后的完整变换；数值面板和 Gizmo 最终都经由 Pinia 更新场景状态。
+  拖动期间由 Three.js 管理临时变换，结束后一次性提交，避免每帧同步造成 Gizmo 抖动。
 - 所有会改变持久化结果的操作（增删改、变换、颜色、可见性）必须置 `isDirty = true`。
 - **相机脏判定以“默认视角”为基准**：`camera === null` 表示仍在默认视角，`setCameraState` 用
   `utils/camera.ts` 的 `createDefaultCameraState()` 兜底比较，并按 `CAMERA_STATE_PRECISION` 收敛浮点长尾。
@@ -129,8 +130,12 @@ skills/                   项目专属规范（本文件）
 4. 资源释放清单：对象几何体/材质、选中 `BoxHelper`、网格/坐标轴、`controls`、`renderer`（含 `forceContextLoss()`）。
 5. 对象同步用**按 ID 增量对齐**（`syncObjects`），禁止每次变更清空重建场景。
 6. 旋转在数据层是**角度**，渲染层乘 `DEGREES_TO_RADIANS`；平面几何体基础旋转单独存在于网格上，不写入业务数据。
-7. WebGL 不可用时必须走降级 UI（`useWebglSupport`），不得抛白屏。
-8. 指针拾取需区分“点击”和“拖拽旋转”（`CLICK_DRAG_THRESHOLD_PX`）。
+7. 几何体类型、参数默认值和 UI 边界定义在 `packages/shared`；DTO 必须校验参数范围和形状兼容性。
+   新增形状时同步类型、共享目录、工厂、API 校验与测试。限制细分等级，避免单个模型消耗过多资源。
+8. 网格参数变化时替换并释放旧 `BufferGeometry`；不得在每帧或每次场景同步时无条件重建所有网格。
+9. `TransformControls` 通过工具模式驱动，不在 Vue 组件中直接操作 Three.js 对象；卸载时释放控制器与 Gizmo helper。
+10. WebGL 不可用时必须走降级 UI（`useWebglSupport`），不得抛白屏。
+11. 指针拾取需区分“点击”和“拖拽旋转”（`CLICK_DRAG_THRESHOLD_PX`）。
 
 ## 8. 持久化与日志规范
 
@@ -185,7 +190,7 @@ pnpm format:check     # Prettier 校验
 - 禁止引入需要本地 C++ 编译的原生依赖（含 `better-sqlite3`），会破坏安装可复现性。
 - 禁止在组件内硬编码 API 地址、颜色、尺寸、分页大小。
 - 禁止绕过 `SceneManager` 直接在组件操作 Three.js 对象。
-- 禁止把 `objects` 的变换同时写进 3D 层与 store（双向写）。
+- 禁止在 Gizmo 拖动过程中每帧把临时 Three.js 状态写入 store；只在拖动结束时提交一次完整变换。
 - 禁止在前端路由/组件中代替后端授权；禁止将 Session/认证 JWT/CSRF token 写入 Web Storage。
 - 禁止生产环境使用 Express MemoryStore 或把密码哈希、会话字段作为响应 DTO 返回。
 - 禁止只做外观、没有实际行为的按钮/表单。

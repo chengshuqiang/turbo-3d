@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Loading } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { PrimitiveType, ProjectSummary } from '@3d-studio/shared'
+import type {
+  GeometryParameterKey,
+  PrimitiveType,
+  ProjectSummary,
+  Transform,
+} from '@3d-studio/shared'
 import AuthView from './components/AuthView.vue'
 import AppHeader from './components/AppHeader.vue'
 import EditorToolbar from './components/EditorToolbar.vue'
@@ -16,7 +21,7 @@ import { useAuthStore } from './stores/use-auth-store'
 import { useProjectLibrary } from './composables/use-project-library'
 import { useUnsavedChangesGuard } from './composables/use-unsaved-changes-guard'
 import { MESSAGE_DISMISS_MS, MESSAGE_OBJECT_LIMIT_REACHED } from './constant'
-import type { AxisKey, SceneViewportExposed, TransformGroup } from './types'
+import type { AxisKey, SceneViewportExposed, TransformGroup, TransformMode } from './types'
 
 const store = useProjectStore()
 const authStore = useAuthStore()
@@ -27,11 +32,47 @@ const { projectName, objects, selectedId, selectedObject, isDirty, canAddObject,
 const viewportRef = ref<SceneViewportExposed | null>(null)
 const showGrid = ref(true)
 const showAxes = ref(true)
+const transformMode = ref<TransformMode>('translate')
 const isLibraryOpen = ref(false)
 
 onMounted(() => {
   void authStore.restoreSession()
+  window.addEventListener('keydown', handleTransformShortcut)
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleTransformShortcut)
+})
+
+function handleTransformShortcut(event: KeyboardEvent): void {
+  if (
+    authStore.status !== 'authenticated' ||
+    !store.selectedId ||
+    !store.selectedObject?.visible ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  ) {
+    return
+  }
+  const target = event.target
+  if (
+    target instanceof HTMLElement &&
+    target.closest('input, textarea, select, [contenteditable="true"]')
+  ) {
+    return
+  }
+  const modes: Record<string, TransformMode> = {
+    g: 'translate',
+    r: 'rotate',
+    s: 'scale',
+  }
+  const mode = modes[event.key.toLowerCase()]
+  if (mode) {
+    event.preventDefault()
+    transformMode.value = mode
+  }
+}
 
 const {
   projects,
@@ -96,6 +137,14 @@ function handleTransform(id: string, group: TransformGroup, axis: AxisKey, value
 
 function handleColor(id: string, color: string): void {
   store.setObjectColor(id, color)
+}
+
+function handleGeometryParameter(id: string, key: GeometryParameterKey, value: number): void {
+  store.setGeometryParameter(id, key, value)
+}
+
+function handleGizmoTransform(id: string, transform: Transform): void {
+  store.setObjectTransform(id, transform)
 }
 
 function handleVisibleChange(id: string, visible: boolean): void {
@@ -233,10 +282,13 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
           :show-grid="showGrid"
           :show-axes="showAxes"
           :disabled="!canAddObject"
+          :has-selection="Boolean(selectedId)"
+          :transform-mode="transformMode"
           @add="handleAddObject"
           @toggle-grid="handleToggleGrid"
           @toggle-axes="handleToggleAxes"
           @reset-view="handleResetView"
+          @transform-mode="(mode) => (transformMode = mode)"
         />
         <ParentSceneViewport
           ref="viewportRef"
@@ -244,8 +296,10 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
           :selected-id="selectedId"
           :show-grid="showGrid"
           :show-axes="showAxes"
+          :transform-mode="transformMode"
           @select="handleSelect"
           @camera-change="(state) => store.setCameraState(state)"
+          @transform-change="handleGizmoTransform"
         />
       </main>
 
@@ -255,6 +309,7 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
           @rename="handleRename"
           @transform="handleTransform"
           @color="handleColor"
+          @geometry-parameter="handleGeometryParameter"
           @visible="handleVisibleChange"
           @remove="handleRemoveObject"
         />

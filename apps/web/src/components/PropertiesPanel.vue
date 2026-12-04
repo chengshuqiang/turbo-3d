@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Delete } from '@element-plus/icons-vue'
 import {
   COORDINATE_ABS_MAX,
+  GEOMETRY_PARAMETERS_BY_TYPE,
   PRIMITIVE_LABELS,
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
 } from '@3d-studio/shared'
-import type { SceneObject, Vec3 } from '@3d-studio/shared'
+import type { GeometryParameterKey, SceneObject, Vec3 } from '@3d-studio/shared'
 import Vector3Field from './Vector3Field.vue'
 import {
   COLOR_PRESET,
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   rename: [id: string, name: string]
   transform: [id: string, group: TransformGroup, axis: AxisKey, value: number]
   color: [id: string, color: string]
+  'geometry-parameter': [id: string, key: GeometryParameterKey, value: number]
   visible: [id: string, visible: boolean]
   remove: [id: string]
 }>()
@@ -33,6 +35,9 @@ const emit = defineEmits<{
 const AXES: readonly AxisKey[] = ['x', 'y', 'z']
 
 const nameDraft = ref('')
+const geometryParameters = computed(() =>
+  props.object ? GEOMETRY_PARAMETERS_BY_TYPE[props.object.type] : [],
+)
 
 watch(
   () => props.object?.name ?? '',
@@ -59,6 +64,17 @@ function handleColorChange(value: string | null): void {
     return
   }
   emit('color', props.object.id, value ?? props.object.color)
+}
+
+function getGeometryValue(key: GeometryParameterKey, defaultValue: number): number {
+  return props.object?.geometry?.[key] ?? defaultValue
+}
+
+function handleGeometryChange(key: GeometryParameterKey, value: number | undefined): void {
+  if (!props.object || typeof value !== 'number' || !Number.isFinite(value)) {
+    return
+  }
+  emit('geometry-parameter', props.object.id, key, value)
 }
 
 function handleVisibleChange(value: string | number | boolean): void {
@@ -125,6 +141,26 @@ function handleRemove(): void {
               @change="handleVisibleChange"
             />
           </el-form-item>
+
+          <el-form-item label="几何参数" class="properties__geometry-heading" />
+          <el-form-item
+            v-for="parameter in geometryParameters"
+            :key="parameter.key"
+            :label="parameter.label"
+          >
+            <el-input-number
+              :model-value="getGeometryValue(parameter.key, parameter.defaultValue)"
+              :min="parameter.min"
+              :max="parameter.max"
+              :step="parameter.step"
+              :precision="parameter.precision"
+              size="small"
+              controls-position="right"
+              @update:model-value="
+                (value: number | undefined) => handleGeometryChange(parameter.key, value)
+              "
+            />
+          </el-form-item>
         </el-form>
 
         <div class="properties__divider" role="separator">变换</div>
@@ -179,20 +215,21 @@ function handleRemove(): void {
   height: 100%;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--app-panel-radius);
+  box-shadow: var(--app-panel-shadow);
 }
 
 .panel__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--app-border);
 }
 
 .panel__title {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--app-text-primary);
 }
@@ -200,7 +237,7 @@ function handleRemove(): void {
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px;
+  padding: 14px;
 }
 
 .properties {
@@ -235,7 +272,16 @@ function handleRemove(): void {
 
 :deep(.el-form-item__label) {
   padding-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--app-text-secondary);
+}
+
+:deep(.properties__geometry-heading) {
+  margin: 4px 0 0;
+}
+
+:deep(.properties__geometry-heading .el-form-item__label) {
+  font-weight: 600;
+  color: var(--app-text-primary);
 }
 </style>

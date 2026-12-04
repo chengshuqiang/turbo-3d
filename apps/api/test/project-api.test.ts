@@ -181,13 +181,54 @@ describe('projects API', () => {
   })
 
   it('对象类型非法时被拒绝', async () => {
-    const invalidObject = { ...buildObject(), type: 'torus' }
+    const invalidObject = { ...buildObject(), type: 'mesh' }
     const response = await client
       .post(PROJECTS_URL)
       .send({ name: '类型测试', objects: [invalidObject] })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
     expect((response.body as ApiErrorBody).error.code).toBe('VALIDATION_ERROR')
+  })
+
+  it('保存新增网格类型的可编辑几何参数', async () => {
+    const object = buildObject({
+      name: '自定义环面结',
+      type: 'torusKnot',
+      geometry: { radius: 0.8, tube: 0.18, p: 3, q: 5, tubularSegments: 48 },
+    })
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({ name: '参数化模型', objects: [object] })
+      .expect(HTTP_STATUS_CREATED)
+
+    const savedObject = (response.body as Project).objects[0]
+    expect(savedObject?.type).toBe('torusKnot')
+    expect(savedObject?.geometry).toEqual(object.geometry)
+  })
+
+  it('拒绝不属于网格类型的参数与过高细分', async () => {
+    const unsupportedParameter = buildObject({
+      type: 'box',
+      geometry: { radius: 0.5 },
+    })
+    const unsupportedResponse = await client
+      .post(PROJECTS_URL)
+      .send({ name: '错误参数', objects: [unsupportedParameter] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+    expect(
+      (unsupportedResponse.body as ApiErrorBody).error.details?.some((detail) =>
+        detail.path.endsWith('geometry.radius'),
+      ),
+    ).toBe(true)
+
+    const excessiveSegments = buildObject({
+      type: 'sphere',
+      geometry: { widthSegments: 1000 },
+    })
+    await client
+      .post(PROJECTS_URL)
+      .send({ name: '过高细分', objects: [excessiveSegments] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
   })
 
   it('未知字段被拒绝（严格对象校验）', async () => {

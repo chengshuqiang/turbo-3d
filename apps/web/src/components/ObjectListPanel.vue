@@ -125,20 +125,21 @@ function cancelRename(): void {
   height: 100%;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--app-panel-radius);
+  box-shadow: var(--app-panel-shadow);
 }
 
 .panel__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--app-border);
 }
 
 .panel__title {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--app-text-primary);
 }
@@ -146,7 +147,7 @@ function cancelRename(): void {
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 8px;
+  padding: 10px;
 }
 
 .object-list {
@@ -161,7 +162,7 @@ function cancelRename(): void {
 .object-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -223,7 +224,7 @@ function cancelRename(): void {
 
 .object-item__type {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 
@@ -231,8 +232,8 @@ function cancelRename(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -253,5 +254,11 @@ function cancelRename(): void {
 
 .object-item__icon-button--danger:hover {
   color: var(--el-color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .object-item {
+    transition: none;
+  }
 }
 </style>

@@ -1,8 +1,15 @@
 import type { Ref } from 'vue'
-import type { CameraState, Project, ProjectSummary, SceneObject } from '@3d-studio/shared'
+import type {
+  CameraState,
+  Project,
+  ProjectSummary,
+  SceneObject,
+  Transform,
+} from '@3d-studio/shared'
 
 /** 变换面板中的三个分组。 */
 export type TransformGroup = 'position' | 'rotation' | 'scale'
+export type TransformMode = 'translate' | 'rotate' | 'scale'
 
 /** 三维向量的轴键。 */
 export type AxisKey = 'x' | 'y' | 'z'
@@ -43,6 +50,7 @@ export interface SceneViewportApi {
   setSelected: (id: string | null) => void
   setGridVisible: (visible: boolean) => void
   setAxesVisible: (visible: boolean) => void
+  setTransformMode: (mode: TransformMode) => void
   resetView: () => void
   getCameraState: () => CameraState | null
   applyCameraState: (state: CameraState | null) => void
@@ -60,6 +68,7 @@ export interface SceneViewportOptions {
   canvasRef: Ref<HTMLCanvasElement | null>
   onSelect: (id: string | null) => void
   onCameraChange?: (state: CameraState) => void
+  onTransformChange?: (id: string, transform: Transform) => void
 }
 
 /** 项目库钩子的回调约定，避免钩子直接依赖 store。 */

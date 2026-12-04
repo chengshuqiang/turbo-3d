@@ -140,23 +140,17 @@ function toggleMode(): void {
   display: grid;
   min-height: 100%;
   place-items: center;
-  padding: 28px 16px;
-  background:
-    radial-gradient(
-      circle at 15% 15%,
-      color-mix(in srgb, var(--primary-color) 8%, transparent),
-      transparent 34%
-    ),
-    var(--bg-color);
+  padding: 32px 16px;
+  background: var(--app-bg);
 }
 
 .auth-card {
   width: min(100%, 420px);
-  padding: 32px;
+  padding: 34px;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--app-panel-radius);
   background: var(--bg-color-container);
-  box-shadow: 0 18px 48px rgb(22 42 35 / 8%);
+  box-shadow: var(--app-panel-shadow);
 }
 
 .auth-card__brand {
@@ -187,7 +181,7 @@ function toggleMode(): void {
 .auth-card__heading p,
 .auth-card__privacy {
   color: var(--text-color-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .auth-card__heading {
@@ -197,7 +191,8 @@ function toggleMode(): void {
 .auth-card__heading h1 {
   margin: 0 0 8px;
   color: var(--text-color);
-  font-size: 22px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
 }
 
 .auth-card__alert,

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   COORDINATE_ABS_MAX,
   HEX_COLOR_PATTERN,
+  GEOMETRY_PARAMETERS_BY_TYPE,
   MAX_PAGE_SIZE,
   OBJECT_NAME_MAX_LENGTH,
   PRIMITIVE_TYPES,
@@ -12,7 +13,7 @@ import {
   SCALE_MIN,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
-import type { PrimitiveType } from '@3d-studio/shared'
+import type { GeometryParameterKey, PrimitiveType } from '@3d-studio/shared'
 
 const primitiveTypeSchema = z.enum([...PRIMITIVE_TYPES] as [PrimitiveType, ...PrimitiveType[]], {
   message: '不支持的几何体类型',
@@ -56,20 +57,58 @@ const transformSchema = z.strictObject({
   }),
 })
 
-const sceneObjectSchema = z.strictObject({
-  id: z.uuid('对象 ID 必须是合法 UUID'),
-  name: z
-    .string({ message: '对象名称必须是字符串' })
-    .trim()
-    .min(1, '对象名称不能为空')
-    .max(OBJECT_NAME_MAX_LENGTH, `对象名称不能超过 ${OBJECT_NAME_MAX_LENGTH} 个字符`),
-  type: primitiveTypeSchema,
-  visible: z.boolean({ message: 'visible 必须是布尔值' }),
-  color: z
-    .string({ message: '颜色必须是字符串' })
-    .regex(HEX_COLOR_PATTERN, '颜色必须是 #RRGGBB 格式'),
-  transform: transformSchema,
+const geometryParameterSchema = z.strictObject({
+  width: z.number().finite().min(0.05).max(100).optional(),
+  height: z.number().finite().min(0.05).max(100).optional(),
+  depth: z.number().finite().min(0.05).max(100).optional(),
+  radius: z.number().finite().min(0.05).max(100).optional(),
+  radiusTop: z.number().finite().min(0.05).max(100).optional(),
+  radiusBottom: z.number().finite().min(0.05).max(100).optional(),
+  tube: z.number().finite().min(0.05).max(100).optional(),
+  radialSegments: z.number().int().min(3).max(64).optional(),
+  widthSegments: z.number().int().min(3).max(64).optional(),
+  heightSegments: z.number().int().min(2).max(64).optional(),
+  tubularSegments: z.number().int().min(3).max(64).optional(),
+  capSegments: z.number().int().min(1).max(64).optional(),
+  detail: z.number().int().min(0).max(5).optional(),
+  length: z.number().finite().min(0.05).max(100).optional(),
+  p: z.number().int().min(1).max(10).optional(),
+  q: z.number().int().min(1).max(10).optional(),
 })
+
+const sceneObjectSchema = z
+  .strictObject({
+    id: z.uuid('对象 ID 必须是合法 UUID'),
+    name: z
+      .string({ message: '对象名称必须是字符串' })
+      .trim()
+      .min(1, '对象名称不能为空')
+      .max(OBJECT_NAME_MAX_LENGTH, `对象名称不能超过 ${OBJECT_NAME_MAX_LENGTH} 个字符`),
+    type: primitiveTypeSchema,
+    visible: z.boolean({ message: 'visible 必须是布尔值' }),
+    color: z
+      .string({ message: '颜色必须是字符串' })
+      .regex(HEX_COLOR_PATTERN, '颜色必须是 #RRGGBB 格式'),
+    geometry: geometryParameterSchema.optional(),
+    transform: transformSchema,
+  })
+  .superRefine((object, context) => {
+    if (!Object.hasOwn(GEOMETRY_PARAMETERS_BY_TYPE, object.type)) {
+      return
+    }
+    const supportedParameters = new Set(
+      GEOMETRY_PARAMETERS_BY_TYPE[object.type].map((parameter) => parameter.key),
+    )
+    for (const key of Object.keys(object.geometry ?? {}) as GeometryParameterKey[]) {
+      if (!supportedParameters.has(key)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['geometry', key],
+          message: `该几何体不支持参数 ${key}`,
+        })
+      }
+    }
+  })
 
 const cameraSchema = z.strictObject({
   position: vec3Schema,

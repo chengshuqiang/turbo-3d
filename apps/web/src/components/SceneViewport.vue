@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { CameraState, SceneObject } from '@3d-studio/shared'
+import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
 import { useSceneViewport } from '@/composables/use-scene-viewport'
 import { useWebglSupport } from '@/composables/use-webgl-support'
 import { EMPTY_SCENE_HINT, WEBGL_UNSUPPORTED_MESSAGE, WEBGL_UNSUPPORTED_TITLE } from '@/constant'
-import type { SceneViewportExposed } from '@/types'
+import type { SceneViewportExposed, TransformMode } from '@/types'
 
 const props = defineProps<{
   objects: SceneObject[]
   selectedId: string | null
   showGrid: boolean
   showAxes: boolean
+  transformMode: TransformMode
 }>()
 
 const emit = defineEmits<{
   select: [id: string | null]
   'camera-change': [state: CameraState]
+  'transform-change': [id: string, transform: Transform]
 }>()
 
 const { isSupported } = useWebglSupport()
@@ -30,6 +32,7 @@ const {
   setSelected,
   setGridVisible,
   setAxesVisible,
+  setTransformMode,
   resetView,
   getCameraState,
   applyCameraState,
@@ -38,6 +41,7 @@ const {
   canvasRef,
   onSelect: (id) => emit('select', id),
   onCameraChange: (state) => emit('camera-change', state),
+  onTransformChange: (id, transform) => emit('transform-change', id, transform),
 })
 
 // 每个 watcher 都把 isReady 作为触发源之一：SceneManager 尚未创建时先跳过，
@@ -82,6 +86,16 @@ watch(
   { immediate: true },
 )
 
+watch(
+  [() => props.transformMode, isReady],
+  () => {
+    if (isReady.value) {
+      setTransformMode(props.transformMode)
+    }
+  },
+  { immediate: true },
+)
+
 defineExpose<SceneViewportExposed>({ resetView, getCameraState, applyCameraState })
 </script>
 
@@ -116,7 +130,7 @@ defineExpose<SceneViewportExposed>({ resetView, getCameraState, applyCameraState
   position: relative;
   flex: 1 1 auto;
   min-height: 320px;
-  border-radius: 10px;
+  border-radius: var(--app-panel-radius);
   overflow: hidden;
   background: var(--app-viewport-bg);
   border: 1px solid var(--app-border);
@@ -159,7 +173,7 @@ defineExpose<SceneViewportExposed>({ resetView, getCameraState, applyCameraState
   bottom: 10px;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--app-text-secondary);
   background: color-mix(in srgb, var(--app-surface) 80%, transparent);
   pointer-events: none;

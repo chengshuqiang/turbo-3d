@@ -1,7 +1,20 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { DEFAULT_OBJECT_COLOR, PRIMITIVE_LABELS, SCENE_MAX_OBJECTS } from '@3d-studio/shared'
-import type { CameraState, PrimitiveType, Project, SceneObject } from '@3d-studio/shared'
+import {
+  DEFAULT_OBJECT_COLOR,
+  GEOMETRY_PARAMETERS_BY_TYPE,
+  PRIMITIVE_LABELS,
+  SCENE_MAX_OBJECTS,
+  withGeometryDefaults,
+} from '@3d-studio/shared'
+import type {
+  CameraState,
+  GeometryParameterKey,
+  PrimitiveType,
+  Project,
+  SceneObject,
+  Transform,
+} from '@3d-studio/shared'
 import {
   DEFAULT_PROJECT_DESCRIPTION,
   DEFAULT_PROJECT_NAME,
@@ -49,13 +62,15 @@ export const useProjectStore = defineStore('project', () => {
     if (!canAddObject.value) {
       return null
     }
+    const geometry = withGeometryDefaults(type)
     const object: SceneObject = {
       id: createSceneObjectId(),
       name: buildObjectName(type),
       type,
       visible: true,
       color: DEFAULT_OBJECT_COLOR,
-      transform: createDefaultTransform(type, objects.value.length),
+      geometry,
+      transform: createDefaultTransform(type, objects.value.length, geometry),
     }
     objects.value = [...objects.value, object]
     selectedId.value = object.id
@@ -108,6 +123,65 @@ export const useProjectStore = defineStore('project', () => {
       return
     }
     object.color = color
+    isDirty.value = true
+  }
+
+  function setGeometryParameter(id: string, key: GeometryParameterKey, value: number): void {
+    const object = findObject(id)
+    if (!object || !Number.isFinite(value)) {
+      return
+    }
+    const definition = GEOMETRY_PARAMETERS_BY_TYPE[object.type].find(
+      (parameter) => parameter.key === key,
+    )
+    if (!definition) {
+      return
+    }
+    const boundedValue = Math.min(definition.max, Math.max(definition.min, value))
+    const nextValue =
+      definition.precision === 0
+        ? Math.round(boundedValue)
+        : Number(boundedValue.toFixed(definition.precision))
+    const currentGeometry = withGeometryDefaults(object.type, object.geometry)
+    if (currentGeometry[key] === nextValue) {
+      return
+    }
+    object.geometry = { ...currentGeometry, [key]: nextValue }
+    isDirty.value = true
+  }
+
+  function setObjectTransform(id: string, transform: Transform): void {
+    const object = findObject(id)
+    if (!object) {
+      return
+    }
+    const nextTransform: Transform = {
+      position: {
+        x: clampTransformValue('position', transform.position.x),
+        y: clampTransformValue('position', transform.position.y),
+        z: clampTransformValue('position', transform.position.z),
+      },
+      rotation: {
+        x: clampTransformValue('rotation', transform.rotation.x),
+        y: clampTransformValue('rotation', transform.rotation.y),
+        z: clampTransformValue('rotation', transform.rotation.z),
+      },
+      scale: {
+        x: clampTransformValue('scale', transform.scale.x),
+        y: clampTransformValue('scale', transform.scale.y),
+        z: clampTransformValue('scale', transform.scale.z),
+      },
+    }
+    if (
+      (['position', 'rotation', 'scale'] as const).every((group) =>
+        (['x', 'y', 'z'] as const).every(
+          (axis) => object.transform[group][axis] === nextTransform[group][axis],
+        ),
+      )
+    ) {
+      return
+    }
+    object.transform = nextTransform
     isDirty.value = true
   }
 
@@ -227,6 +301,8 @@ export const useProjectStore = defineStore('project', () => {
     setObjectVisible,
     toggleObjectVisible,
     setObjectColor,
+    setGeometryParameter,
+    setObjectTransform,
     updateTransformAxis,
     removeObject,
     removeSelectedObject,

@@ -1,4 +1,4 @@
-import type { PrimitiveType } from './types.js'
+import type { GeometryParameterDefinition, GeometryParameterKey, PrimitiveType } from './types.js'
 
 /** API 版本前缀，前后端共用，避免任一侧硬编码。 */
 export const API_PREFIX = '/api/v1'
@@ -23,8 +23,19 @@ export const SCALE_MAX = 100
 /** 新对象默认颜色。 */
 export const DEFAULT_OBJECT_COLOR = '#009b62'
 
-/** 支持的基础几何体类型顺序，决定工具栏按钮顺序。 */
-export const PRIMITIVE_TYPES: readonly PrimitiveType[] = ['box', 'sphere', 'cylinder', 'plane']
+/** 支持的基础网格顺序，决定工具栏按钮顺序。 */
+export const PRIMITIVE_TYPES: readonly PrimitiveType[] = [
+  'box',
+  'sphere',
+  'cylinder',
+  'plane',
+  'cone',
+  'torus',
+  'capsule',
+  'icosphere',
+  'dodecahedron',
+  'torusKnot',
+]
 
 /** 类型的中文展示名，API 校验错误与前端 UI 共用同一套文案。 */
 export const PRIMITIVE_LABELS: Record<PrimitiveType, string> = {
@@ -32,6 +43,106 @@ export const PRIMITIVE_LABELS: Record<PrimitiveType, string> = {
   sphere: '球体',
   cylinder: '圆柱体',
   plane: '平面',
+  cone: '圆锥体',
+  torus: '圆环',
+  capsule: '胶囊体',
+  icosphere: '二十面体',
+  dodecahedron: '十二面体',
+  torusKnot: '环面结',
+}
+
+const dimension = (
+  key: GeometryParameterKey,
+  label: string,
+  defaultValue: number,
+): GeometryParameterDefinition => ({
+  key,
+  label,
+  defaultValue,
+  min: 0.05,
+  max: 100,
+  step: 0.1,
+  precision: 2,
+})
+
+const segments = (
+  key: GeometryParameterKey,
+  label: string,
+  defaultValue: number,
+  min = 3,
+  max = 64,
+): GeometryParameterDefinition => ({
+  key,
+  label,
+  defaultValue,
+  min,
+  max,
+  step: 1,
+  precision: 0,
+})
+
+/** 各网格可编辑参数的默认值和 UI 边界，前后端共同使用。 */
+export const GEOMETRY_PARAMETERS_BY_TYPE: Record<
+  PrimitiveType,
+  readonly GeometryParameterDefinition[]
+> = {
+  box: [
+    dimension('width', '宽度', 1),
+    dimension('height', '高度', 1),
+    dimension('depth', '深度', 1),
+  ],
+  sphere: [
+    dimension('radius', '半径', 0.5),
+    segments('widthSegments', '横向细分', 32),
+    segments('heightSegments', '纵向细分', 24, 2, 64),
+  ],
+  cylinder: [
+    dimension('radiusTop', '顶部半径', 0.5),
+    dimension('radiusBottom', '底部半径', 0.5),
+    dimension('height', '高度', 1),
+    segments('radialSegments', '径向细分', 32),
+  ],
+  plane: [dimension('width', '宽度', 1), dimension('height', '高度', 1)],
+  cone: [
+    dimension('radius', '底部半径', 0.5),
+    dimension('height', '高度', 1),
+    segments('radialSegments', '径向细分', 32),
+  ],
+  torus: [
+    dimension('radius', '环半径', 0.5),
+    dimension('tube', '管半径', 0.15),
+    segments('radialSegments', '径向细分', 16),
+    segments('tubularSegments', '管体细分', 64),
+  ],
+  capsule: [
+    dimension('radius', '半径', 0.35),
+    dimension('length', '柱体长度', 0.8),
+    segments('capSegments', '端部细分', 4, 1),
+    segments('radialSegments', '径向细分', 12),
+  ],
+  icosphere: [dimension('radius', '半径', 0.5), segments('detail', '细分等级', 1, 0, 5)],
+  dodecahedron: [dimension('radius', '半径', 0.5), segments('detail', '细分等级', 0, 0, 5)],
+  torusKnot: [
+    dimension('radius', '环半径', 0.5),
+    dimension('tube', '管半径', 0.12),
+    segments('tubularSegments', '管体细分', 64),
+    segments('radialSegments', '径向细分', 8),
+    segments('p', '路径 P', 2, 1, 10),
+    segments('q', '路径 Q', 3, 1, 10),
+  ],
+}
+
+/** 参数缺失或来自旧项目时，按类型补齐稳定的默认值。 */
+export function withGeometryDefaults(
+  type: PrimitiveType,
+  parameters: Partial<Record<GeometryParameterKey, number>> = {},
+): Partial<Record<GeometryParameterKey, number>> {
+  return Object.fromEntries(
+    GEOMETRY_PARAMETERS_BY_TYPE[type].map(({ key, defaultValue }) => [
+      key,
+      parameters[key] ?? defaultValue,
+    ]),
+  )
 }
 
 /** 颜色格式校验规则（不含透明通道）。 */

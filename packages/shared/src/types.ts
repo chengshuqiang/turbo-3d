@@ -13,8 +13,49 @@ export interface Vec3 {
   z: number
 }
 
-/** 基础几何体类型。新增类型时必须同步 `PRIMITIVE_TYPES` 与前端几何体工厂。 */
-export type PrimitiveType = 'box' | 'sphere' | 'cylinder' | 'plane'
+/** 可编辑的基础网格类型。新增类型时必须同步几何体定义与前端工厂。 */
+export type PrimitiveType =
+  | 'box'
+  | 'sphere'
+  | 'cylinder'
+  | 'plane'
+  | 'cone'
+  | 'torus'
+  | 'capsule'
+  | 'icosphere'
+  | 'dodecahedron'
+  | 'torusKnot'
+
+export type GeometryParameterKey =
+  | 'width'
+  | 'height'
+  | 'depth'
+  | 'radius'
+  | 'radiusTop'
+  | 'radiusBottom'
+  | 'tube'
+  | 'radialSegments'
+  | 'widthSegments'
+  | 'heightSegments'
+  | 'tubularSegments'
+  | 'capSegments'
+  | 'detail'
+  | 'length'
+  | 'p'
+  | 'q'
+
+/** 几何体参数按对象保存，旧项目缺少该字段时由前端补默认值。 */
+export type GeometryParameters = Partial<Record<GeometryParameterKey, number>>
+
+export interface GeometryParameterDefinition {
+  key: GeometryParameterKey
+  label: string
+  defaultValue: number
+  min: number
+  max: number
+  step: number
+  precision: number
+}
 
 /** 对象的变换。旋转以**角度**存储，便于属性面板直接展示，渲染层再转弧度。 */
 export interface Transform {
@@ -31,6 +72,7 @@ export interface SceneObject {
   visible: boolean
   /** 十六进制颜色，形如 `#009b62`。 */
   color: string
+  geometry?: GeometryParameters
   transform: Transform
 }
 

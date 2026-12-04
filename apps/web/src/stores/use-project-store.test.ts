@@ -48,6 +48,42 @@ describe('useProjectStore', () => {
     expect(store.selectedId).toBe(second?.id)
     expect(store.isDirty).toBe(true)
     expect(first?.color).toBe(DEFAULT_OBJECT_COLOR)
+    expect(first?.geometry?.width).toBe(1)
+  })
+
+  it('参数编辑受网格定义限制并标记项目未保存', () => {
+    const store = useProjectStore()
+    const cone = store.addObject('cone')
+    if (!cone) {
+      throw new Error('对象创建失败')
+    }
+
+    store.setGeometryParameter(cone.id, 'radius', 0.8)
+    store.setGeometryParameter(cone.id, 'radialSegments', 100)
+    store.setGeometryParameter(cone.id, 'tube', 0.3)
+
+    expect(store.objects[0]?.geometry?.radius).toBe(0.8)
+    expect(store.objects[0]?.geometry?.radialSegments).toBe(64)
+    expect(store.objects[0]?.geometry?.tube).toBeUndefined()
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('视口 Gizmo 回传的变换会被收敛到 API 合法范围', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    if (!object) {
+      throw new Error('对象创建失败')
+    }
+
+    store.setObjectTransform(object.id, {
+      position: { x: 1, y: 2, z: 3 },
+      rotation: { x: 0, y: 0, z: 7200 },
+      scale: { x: 0, y: 2, z: 3 },
+    })
+
+    expect(store.objects[0]?.transform.rotation.z).toBe(3600)
+    expect(store.objects[0]?.transform.scale.x).toBe(SCALE_MIN)
+    expect(store.isDirty).toBe(true)
   })
 
   it('达到对象上限后不再新增', () => {
@@ -110,7 +146,9 @@ describe('useProjectStore', () => {
 
   it('载入项目后重置脏标记并深拷贝对象', () => {
     const store = useProjectStore()
-    const project = createProject()
+    const project = createProject({
+      objects: [{ ...createProject().objects[0]!, geometry: { width: 2 } }],
+    })
     store.loadProject(project)
 
     expect(store.projectId).toBe('project-1')
@@ -120,6 +158,7 @@ describe('useProjectStore', () => {
     expect(store.selectedId).toBeNull()
     expect(store.lastSavedAt).toBe('2026-01-02T00:00:00.000Z')
     expect(store.objects[0]).not.toBe(project.objects[0])
+    expect(store.objects[0]?.geometry).not.toBe(project.objects[0]?.geometry)
   })
 
   it('保存成功后同步 ID 与时间戳', () => {

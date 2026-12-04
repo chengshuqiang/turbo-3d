@@ -1,13 +1,15 @@
 # 3D Studio · 浏览器端 3D 建模工作区
 
-一个可直接在本地运行的 3D 建模网站 MVP：用户注册并登录后，可在浏览器里添加基础几何体，选中后调整位置/旋转/缩放/颜色，并将项目保存在本机 SQLite 数据库。前端 Vue 3 + Element Plus + Three.js，后端 Express + TypeScript，Monorepo 由 Turborepo 管理。
+一个可直接在本地运行的 3D 建模网站：用户注册并登录后，可在浏览器里组合参数化网格、调整对象和材质外观，并将项目保存在本机 SQLite 数据库。前端 Vue 3 + Element Plus + Three.js，后端 Express + TypeScript，Monorepo 由 Turborepo 管理。
 
 ## 功能范围
 
 已实现：
 
-- 添加立方体、球体、圆柱体、平面；点击选中、双击重命名、隐藏/显示、删除。
-- 属性面板编辑位置、旋转（角度）、缩放、颜色，UI 与 3D 场景保持同步。
+- 添加立方体、球体、圆柱体、平面、圆锥体、圆环、胶囊体、二十面体、十二面体、环面结。
+- 参数面板调整形体尺寸、半径、路径与网格细分；参数随对象一起本地保存，旧项目自动使用默认值。
+- 通过视口 Gizmo 移动/旋转/缩放对象，也可在属性面板输入精确数值；G/R/S 切换工具模式。
+- 点击选中、双击重命名、隐藏/显示、删除；属性面板调整位置、旋转、缩放和颜色。
 - 相机旋转/缩放/平移（OrbitControls）、网格与坐标轴开关、一键重置视角。
 - 项目保存/读取/删除，列表分页 20/50/100/200（默认 20），保存时记录相机视角。
 - 用户注册、登录、登出和会话恢复；服务端 HttpOnly 会话 Cookie、CSRF 校验和登录限流。
@@ -15,7 +17,7 @@
 - 加载态、空场景提示、空选中提示、错误提示，以及 WebGL 不可用时的降级说明。
 - 后端统一校验、统一错误结构、结构化请求/错误日志、健康检查。
 
-明确未实现（不作为“已完成”展示）：导入/导出模型文件、撤销重做、多选、材质/贴图与云同步。
+明确未实现（不作为“已完成”展示）：导入/导出模型文件、撤销重做、多选、雕刻/布尔/网格编辑工具、贴图与云同步。
 
 ## 环境要求
 
@@ -70,8 +72,14 @@ packages/
   shared/              前后端共享的 API 类型与边界常量（唯一契约来源）
 skills/
   browser-3d-studio/   项目专属开发规范（SKILL.md）
+  apple-design/        基于 Apple HIG 原则整理的 UI/UX 设计 Skill（SKILL.md）
 AGENTS.md              AI 编码助手入口，指向上述规范
 ```
+
+## 项目 Skills
+
+- [`skills/browser-3d-studio/SKILL.md`](./skills/browser-3d-studio/SKILL.md)：所有代码改动前阅读，约束项目架构、API、3D 生命周期与测试。
+- [`skills/apple-design/SKILL.md`](./skills/apple-design/SKILL.md)：涉及工作区、控件、布局、色彩、字体或无障碍体验时一并阅读。该文件是依据 Apple 公开 Human Interface Guidelines 独立整理的项目参考，不是 Apple 官方规范；保留本项目主题与 Element Plus 约定，不复制 Apple 专有 UI 或资源。
 
 ## API
 
