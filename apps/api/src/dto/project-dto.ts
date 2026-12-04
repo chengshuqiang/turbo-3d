@@ -1,0 +1,120 @@
+import { z } from 'zod'
+import {
+  COORDINATE_ABS_MAX,
+  HEX_COLOR_PATTERN,
+  MAX_PAGE_SIZE,
+  OBJECT_NAME_MAX_LENGTH,
+  PRIMITIVE_TYPES,
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  ROTATION_ABS_MAX,
+  SCALE_MAX,
+  SCALE_MIN,
+  SCENE_MAX_OBJECTS,
+} from '@3d-studio/shared'
+import type { PrimitiveType } from '@3d-studio/shared'
+
+const primitiveTypeSchema = z.enum([...PRIMITIVE_TYPES] as [PrimitiveType, ...PrimitiveType[]], {
+  message: '不支持的几何体类型',
+})
+
+const coordinateSchema = z
+  .number({ message: '坐标必须是数字' })
+  .finite('坐标必须是有限数字')
+  .min(-COORDINATE_ABS_MAX, `坐标不能小于 ${-COORDINATE_ABS_MAX}`)
+  .max(COORDINATE_ABS_MAX, `坐标不能大于 ${COORDINATE_ABS_MAX}`)
+
+const rotationValueSchema = z
+  .number({ message: '旋转必须是数字' })
+  .finite('旋转必须是有限数字')
+  .min(-ROTATION_ABS_MAX, `旋转不能小于 ${-ROTATION_ABS_MAX}`)
+  .max(ROTATION_ABS_MAX, `旋转不能大于 ${ROTATION_ABS_MAX}`)
+
+const scaleValueSchema = z
+  .number({ message: '缩放必须是数字' })
+  .finite('缩放必须是有限数字')
+  .min(SCALE_MIN, `缩放不能小于 ${SCALE_MIN}`)
+  .max(SCALE_MAX, `缩放不能大于 ${SCALE_MAX}`)
+
+const vec3Schema = z.strictObject({
+  x: coordinateSchema,
+  y: coordinateSchema,
+  z: coordinateSchema,
+})
+
+const transformSchema = z.strictObject({
+  position: vec3Schema,
+  rotation: z.strictObject({
+    x: rotationValueSchema,
+    y: rotationValueSchema,
+    z: rotationValueSchema,
+  }),
+  scale: z.strictObject({
+    x: scaleValueSchema,
+    y: scaleValueSchema,
+    z: scaleValueSchema,
+  }),
+})
+
+const sceneObjectSchema = z.strictObject({
+  id: z.uuid('对象 ID 必须是合法 UUID'),
+  name: z
+    .string({ message: '对象名称必须是字符串' })
+    .trim()
+    .min(1, '对象名称不能为空')
+    .max(OBJECT_NAME_MAX_LENGTH, `对象名称不能超过 ${OBJECT_NAME_MAX_LENGTH} 个字符`),
+  type: primitiveTypeSchema,
+  visible: z.boolean({ message: 'visible 必须是布尔值' }),
+  color: z
+    .string({ message: '颜色必须是字符串' })
+    .regex(HEX_COLOR_PATTERN, '颜色必须是 #RRGGBB 格式'),
+  transform: transformSchema,
+})
+
+const cameraSchema = z.strictObject({
+  position: vec3Schema,
+  target: vec3Schema,
+})
+
+export const createProjectSchema = z.strictObject({
+  name: z
+    .string({ message: '项目名称必须是字符串' })
+    .trim()
+    .min(1, '项目名称不能为空')
+    .max(PROJECT_NAME_MAX_LENGTH, `项目名称不能超过 ${PROJECT_NAME_MAX_LENGTH} 个字符`),
+  description: z
+    .string({ message: '项目描述必须是字符串' })
+    .trim()
+    .max(
+      PROJECT_DESCRIPTION_MAX_LENGTH,
+      `项目描述不能超过 ${PROJECT_DESCRIPTION_MAX_LENGTH} 个字符`,
+    )
+    .optional(),
+  objects: z
+    .array(sceneObjectSchema, { message: 'objects 必须是数组' })
+    .max(SCENE_MAX_OBJECTS, `单个场景最多 ${SCENE_MAX_OBJECTS} 个对象`)
+    .optional(),
+  camera: cameraSchema.nullable().optional(),
+})
+
+export const updateProjectSchema = createProjectSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: '至少需要提供一个待更新字段' })
+
+export const listProjectsQuerySchema = z.strictObject({
+  limit: z.coerce
+    .number({ message: 'limit 必须是数字' })
+    .int('limit 必须是整数')
+    .min(1, 'limit 最小为 1')
+    .max(MAX_PAGE_SIZE, `limit 最大为 ${MAX_PAGE_SIZE}`)
+    .optional(),
+  offset: z.coerce
+    .number({ message: 'offset 必须是数字' })
+    .int('offset 必须是整数')
+    .min(0, 'offset 不能为负数')
+    .optional(),
+})
+
+export type CreateProjectDto = z.infer<typeof createProjectSchema>
+export type UpdateProjectDto = z.infer<typeof updateProjectSchema>
+export type ListProjectsQueryDto = z.infer<typeof listProjectsQuerySchema>

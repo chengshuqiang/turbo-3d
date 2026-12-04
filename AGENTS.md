@@ -1,0 +1,16 @@
+# AGENTS.md
+
+本仓库的工程规范集中在 [`skills/browser-3d-studio/SKILL.md`](./skills/browser-3d-studio/SKILL.md)。
+任何 AI 编码助手（含 Copilot、Claude、Codex、WorkBuddy）在改动代码前必须先阅读该文件。
+
+要点速览（完整约束以 Skill 为准）：
+
+- Monorepo：pnpm workspace + Turborepo；仅使用 `pnpm`，不要混用 npm/yarn。
+- API 契约唯一来源：`packages/shared`；前端与后端都从这里导入类型与边界常量。
+- 常量进 `constant.ts`，类型进 `types/`，异步流程进 `composables/`，禁止硬编码与魔鬼数字。
+- 3D 只通过 `apps/web/src/three/*` 与 `use-scene-viewport` 访问；组件内不出现 `new THREE.*`。
+- 状态单向流动：`store → props → SceneManager`；3D 层只上报选中结果。
+- 持久化用 Node 内置 `node:sqlite`，禁止引入需本地编译的原生数据库驱动。
+- 日志用 pino，禁止记录请求体、令牌与 Cookie。
+- 提交前必须通过 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`。
+- 不要自动执行 `git commit`，改动完成后交由人工确认。

@@ -1,0 +1,110 @@
+/**
+ * 前后端共享的数据契约。
+ *
+ * 这里是 API 请求/响应类型的唯一来源：`apps/api` 用它做校验与序列化，
+ * `apps/web` 用它标注 Axios 返回值和组件 props。任何一侧需要新增字段，
+ * 都必须先改本文件，避免两边各自维护互不一致的定义。
+ */
+
+/** 三维向量，单位由具体语义决定（长度单位/角度）。 */
+export interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+
+/** 基础几何体类型。新增类型时必须同步 `PRIMITIVE_TYPES` 与前端几何体工厂。 */
+export type PrimitiveType = 'box' | 'sphere' | 'cylinder' | 'plane'
+
+/** 对象的变换。旋转以**角度**存储，便于属性面板直接展示，渲染层再转弧度。 */
+export interface Transform {
+  position: Vec3
+  rotation: Vec3
+  scale: Vec3
+}
+
+/** 场景内的一个可编辑对象。 */
+export interface SceneObject {
+  id: string
+  name: string
+  type: PrimitiveType
+  visible: boolean
+  /** 十六进制颜色，形如 `#009b62`。 */
+  color: string
+  transform: Transform
+}
+
+/** 相机状态，用于保存/恢复视角。 */
+export interface CameraState {
+  position: Vec3
+  target: Vec3
+}
+
+/** 项目列表项（不含对象明细，避免列表接口传输大对象）。 */
+export interface ProjectSummary {
+  id: string
+  name: string
+  description: string
+  objectCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** 完整项目，`GET /api/v1/projects/:id` 的响应体。 */
+export interface Project extends ProjectSummary {
+  objects: SceneObject[]
+  camera: CameraState | null
+}
+
+/** 分页列表响应。 */
+export interface ProjectListResponse {
+  items: ProjectSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+/** 创建项目入参。所有字段由后端校验并填充默认值。 */
+export interface CreateProjectInput {
+  name: string
+  description?: string
+  objects?: SceneObject[]
+  camera?: CameraState | null
+}
+
+/** 更新项目入参，语义为“整体替换传入字段”。 */
+export interface UpdateProjectInput {
+  name?: string
+  description?: string
+  objects?: SceneObject[]
+  camera?: CameraState | null
+}
+
+/** 统一的错误码，前端可据此做差异化提示。 */
+export type ApiErrorCode =
+  'VALIDATION_ERROR' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'MALFORMED_JSON' | 'INTERNAL_ERROR'
+
+/** 字段级校验错误明细。 */
+export interface ApiErrorDetail {
+  path: string
+  message: string
+}
+
+/** 所有非 2xx 响应的统一结构。 */
+export interface ApiErrorBody {
+  error: {
+    code: ApiErrorCode
+    message: string
+    details?: ApiErrorDetail[]
+    requestId?: string
+  }
+}
+
+/** 健康检查响应。 */
+export interface HealthResponse {
+  status: 'ok' | 'degraded'
+  version: string
+  uptimeSeconds: number
+  timestamp: string
+  database: 'ok' | 'error'
+}

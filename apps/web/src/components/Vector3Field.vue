@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import type { Vec3 } from '@3d-studio/shared'
+import type { AxisKey } from '@/types'
+
+const props = withDefaults(
+  defineProps<{
+    label: string
+    modelValue: Vec3
+    step: number
+    min: number
+    max: number
+    precision?: number
+    disabled?: boolean
+  }>(),
+  { precision: 2, disabled: false },
+)
+
+const emit = defineEmits<{ 'update:modelValue': [value: Vec3] }>()
+
+const AXES: readonly AxisKey[] = ['x', 'y', 'z']
+
+function handleChange(axis: AxisKey, value: number | null | undefined): void {
+  const next = typeof value === 'number' && Number.isFinite(value) ? value : props.modelValue[axis]
+  if (next === props.modelValue[axis]) {
+    return
+  }
+  emit('update:modelValue', { ...props.modelValue, [axis]: next })
+}
+</script>
+
+<template>
+  <div class="vector-field">
+    <span class="vector-field__label">{{ label }}</span>
+    <div class="vector-field__inputs">
+      <div v-for="axis in AXES" :key="axis" class="vector-field__item">
+        <span class="vector-field__axis" :class="`vector-field__axis--${axis}`">
+          {{ axis.toUpperCase() }}
+        </span>
+        <el-input-number
+          :model-value="modelValue[axis]"
+          :step="step"
+          :min="min"
+          :max="max"
+          :precision="precision"
+          :controls="false"
+          :disabled="disabled"
+          size="small"
+          class="vector-field__number"
+          @update:model-value="(value: number | undefined) => handleChange(axis, value)"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.vector-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vector-field__label {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+
+.vector-field__inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.vector-field__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vector-field__axis {
+  flex: 0 0 auto;
+  width: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--app-text-secondary);
+}
+
+.vector-field__axis--x {
+  color: var(--error-color);
+}
+
+.vector-field__axis--y {
+  color: var(--primary-color);
+}
+
+.vector-field__axis--z {
+  color: #2f6fd0;
+}
+
+.vector-field__number {
+  width: 100%;
+}
+</style>

@@ -1,0 +1,38 @@
+import type { LevelWithSilent } from 'pino'
+import type { CameraState, ProjectSummary, SceneObject } from '@3d-studio/shared'
+
+/** 运行时环境类型，用于决定日志输出形态。 */
+export type NodeEnv = 'development' | 'production' | 'test'
+
+/** 解析后的应用配置，服务启动后只读。 */
+export interface AppConfig {
+  nodeEnv: NodeEnv
+  port: number
+  host: string
+  corsOrigins: string[]
+  dataDir: string
+  dbFilePath: string
+  logDir: string
+  logLevel: LevelWithSilent
+  logToFile: boolean
+  requestBodyLimit: string
+  requestTimeoutMs: number
+}
+
+/** `data` 列反序列化后的项目内容。 */
+export interface ProjectDataPayload {
+  objects: SceneObject[]
+  camera: CameraState | null
+}
+
+/** 分页查询参数。 */
+export interface ProjectListQuery {
+  limit: number
+  offset: number
+}
+
+/** 仓库层的列表结果。 */
+export interface ProjectListResult {
+  items: ProjectSummary[]
+  total: number
+}

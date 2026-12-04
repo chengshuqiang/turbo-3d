@@ -1,0 +1,123 @@
+/**
+ * 前端常量集中管理。禁止在组件中散落魔法数字与硬编码地址。
+ * 与后端共享的边界值（分页、长度、缩放范围）来自 @3d-studio/shared，
+ * 这里只放前端专属的展示与 3D 渲染参数。
+ */
+
+/**
+ * API 服务地址兜底值（**不含**版本前缀）。
+ * 版本前缀统一由 @3d-studio/shared 的 `API_PREFIX` 拼接，避免出现双重前缀。
+ */
+export const DEFAULT_API_BASE_URL = 'http://localhost:4000'
+
+/** 请求超时时间（毫秒）。 */
+export const REQUEST_TIMEOUT_MS = 15_000
+
+/** 项目默认信息。 */
+export const DEFAULT_PROJECT_NAME = '未命名场景'
+export const DEFAULT_PROJECT_DESCRIPTION = ''
+
+/** 新对象命名的起始序号。 */
+export const OBJECT_NAME_START_INDEX = 1
+
+/** 视图与交互文案。 */
+export const APP_TITLE = '3D Studio'
+export const APP_SUBTITLE = '浏览器端 3D 建模工作区'
+export const EMPTY_SCENE_HINT = '场景为空，使用工具栏添加基础几何体'
+export const EMPTY_SELECTION_HINT = '选中对象后可编辑位置、旋转、缩放与颜色'
+export const WEBGL_UNSUPPORTED_TITLE = '当前浏览器无法创建 3D 渲染上下文'
+export const WEBGL_UNSUPPORTED_MESSAGE =
+  '请确认浏览器已启用硬件加速或 WebGL，并尝试升级浏览器后重新打开页面。'
+
+/** 操作反馈文案。 */
+export const MESSAGE_SAVE_SUCCESS = '项目已保存到本地'
+export const MESSAGE_OPEN_SUCCESS = '项目已载入'
+export const MESSAGE_DELETE_SUCCESS = '项目已删除'
+export const MESSAGE_SAVE_REQUIRED = '请先填写场景名称'
+export const MESSAGE_OBJECT_LIMIT_REACHED = '已达到单个场景的对象数量上限'
+export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
+export const MESSAGE_DISMISS_MS = 2_600
+
+/** 3D 场景渲染参数。 */
+export const SCENE_BACKGROUND_COLOR = '#f3f5f8'
+export const SCENE_FOG_NEAR = 30
+export const SCENE_FOG_FAR = 90
+export const CAMERA_FOV = 45
+export const CAMERA_NEAR = 0.1
+export const CAMERA_FAR = 500
+export const CAMERA_DEFAULT_POSITION = { x: 7, y: 6, z: 9 }
+export const CAMERA_DEFAULT_TARGET = { x: 0, y: 0.5, z: 0 }
+/**
+ * 相机状态写入业务层时保留的小数位。
+ * OrbitControls 每帧按球坐标回算位置，会产生 7.000000000000001 这类长尾，
+ * 不收敛会让「默认视角」与「首次上报」被判为不同状态。
+ */
+export const CAMERA_STATE_PRECISION = 3
+export const ORBIT_MIN_DISTANCE = 1.5
+export const ORBIT_MAX_DISTANCE = 80
+export const ORBIT_DAMPING_FACTOR = 0.08
+/** 限制俯仰角，防止相机穿到地面以下看到“反面世界”。 */
+export const ORBIT_MAX_POLAR_ANGLE = Math.PI * 0.495
+export const MAX_PIXEL_RATIO = 2
+export const GRID_SIZE = 20
+export const GRID_DIVISIONS = 20
+export const GRID_COLOR_CENTER = '#a9b4c4'
+export const GRID_COLOR_LINES = '#d3dae4'
+export const AXES_SIZE = 3
+export const GROUND_SHADOW_OPACITY = 0.16
+export const GROUND_SHADOW_SIZE = 60
+export const MATERIAL_ROUGHNESS = 0.45
+export const MATERIAL_METALNESS = 0.05
+export const LIGHT_INTENSITY_HEMISPHERE = 1.4
+export const LIGHT_INTENSITY_DIRECTIONAL = 2.2
+export const LIGHT_POSITION = { x: 6, y: 10, z: 8 }
+export const SHADOW_MAP_SIZE = 1024
+export const SELECTION_BOX_COLOR = '#009b62'
+
+/** 几何体默认尺寸：所有基础体按 1 单位包围盒处理（球体/圆柱为直径 1）。 */
+export const PRIMITIVE_SIZE = 1
+export const SPHERE_WIDTH_SEGMENTS = 32
+export const SPHERE_HEIGHT_SEGMENTS = 24
+export const CYLINDER_RADIAL_SEGMENTS = 32
+/** 平面几何体默认竖直朝向相机，绕 X 轴旋转 -90° 后贴合地面。 */
+export const PLANE_BASE_ROTATION_X = -Math.PI / 2
+
+/** 立方体/球体/圆柱体默认贴地摆放时的高度（包围盒高度一半）。 */
+export const GROUND_SITTING_OFFSET_Y = PRIMITIVE_SIZE / 2
+
+/** 新增对象在 X 轴上的间距，避免连续添加时彼此完全重叠。 */
+export const NEW_OBJECT_SPACING_X = 1.5
+
+/** 角度转弧度系数：shared 中以角度存储旋转，渲染层转换。 */
+export const DEGREES_TO_RADIANS = Math.PI / 180
+
+/** 阴影相机与地面辅助平面的摆放参数。 */
+export const SHADOW_CAMERA_BOUNDS = 15
+export const SHADOW_CAMERA_NEAR = 0.5
+export const SHADOW_CAMERA_FAR = 60
+export const GROUND_PLANE_OFFSET_Y = -0.001
+export const AXES_OFFSET_Y = 0.002
+export const SELECTION_HELPER_RENDER_ORDER = 1
+
+/** 拾取交互：按下与抬起位移小于该阈值视为点击，避免旋转视角时误选。 */
+export const CLICK_DRAG_THRESHOLD_PX = 5
+
+/** 数值输入精度与步进（位置/旋转的取值范围来自 shared 的边界常量）。 */
+export const TRANSFORM_INPUT_STEP = 0.1
+export const ROTATION_INPUT_STEP = 1
+export const NUMBER_PRECISION = 2
+
+/** 颜色选择器预设色板。 */
+export const COLOR_PRESET = [
+  '#009b62',
+  '#22c55e',
+  '#f97316',
+  '#ef4444',
+  '#a855f7',
+  '#14b8a6',
+  '#eab308',
+  '#64748b',
+]
+
+/** 分页尺寸遵循项目统一约定：20/50/100/200，默认 20（来源 shared 常量）。 */
+export const DEFAULT_LIST_LIMIT = 20

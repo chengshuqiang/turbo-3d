@@ -1,0 +1,415 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import type { CameraState, SceneObject } from '@3d-studio/shared'
+import {
+  AXES_OFFSET_Y,
+  AXES_SIZE,
+  CAMERA_DEFAULT_POSITION,
+  CAMERA_DEFAULT_TARGET,
+  CAMERA_FAR,
+  CAMERA_FOV,
+  CAMERA_NEAR,
+  CLICK_DRAG_THRESHOLD_PX,
+  DEGREES_TO_RADIANS,
+  GRID_COLOR_CENTER,
+  GRID_COLOR_LINES,
+  GRID_DIVISIONS,
+  GRID_SIZE,
+  GROUND_PLANE_OFFSET_Y,
+  GROUND_SHADOW_OPACITY,
+  GROUND_SHADOW_SIZE,
+  LIGHT_INTENSITY_DIRECTIONAL,
+  LIGHT_INTENSITY_HEMISPHERE,
+  LIGHT_POSITION,
+  MATERIAL_METALNESS,
+  MATERIAL_ROUGHNESS,
+  MAX_PIXEL_RATIO,
+  ORBIT_DAMPING_FACTOR,
+  ORBIT_MAX_DISTANCE,
+  ORBIT_MAX_POLAR_ANGLE,
+  ORBIT_MIN_DISTANCE,
+  SCENE_BACKGROUND_COLOR,
+  SELECTION_BOX_COLOR,
+  SELECTION_HELPER_RENDER_ORDER,
+  SHADOW_CAMERA_BOUNDS,
+  SHADOW_CAMERA_FAR,
+  SHADOW_CAMERA_NEAR,
+  SHADOW_MAP_SIZE,
+} from '../constant'
+import { createGeometry, getMeshBaseRotation, isDoubleSided } from './geometry-factory'
+
+interface ManagedObject {
+  group: THREE.Group
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+  geometry: THREE.BufferGeometry
+  material: THREE.MeshStandardMaterial
+}
+
+export interface SceneManagerOptions {
+  container: HTMLElement
+  canvas: HTMLCanvasElement
+  /** 拾取结果回调；点击空白处回调 null。 */
+  onSelect: (id: string | null) => void
+  /** 用户结束一次视角操作后回调，用于把相机状态写回业务层。 */
+  onCameraChange?: (state: CameraState) => void
+}
+
+function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
+  if (Array.isArray(material)) {
+    material.forEach((item) => item.dispose())
+    return
+  }
+  material.dispose()
+}
+
+/**
+ * 释放节点及其子节点上的几何体与材质。
+ * 注意 Group 自身不带 geometry/material，必须 traverse 才能覆盖到内部网格。
+ */
+function disposeNodeResources(node: THREE.Object3D): void {
+  node.traverse((child) => {
+    const candidate = child as unknown as {
+      geometry?: THREE.BufferGeometry
+      material?: THREE.Material | THREE.Material[]
+    }
+    candidate.geometry?.dispose()
+    if (candidate.material) {
+      disposeMaterial(candidate.material)
+    }
+  })
+}
+
+/**
+ * Three.js 场景封装。
+ *
+ * 职责边界：
+ * - 只负责渲染、相机、拾取与资源生命周期，不持有业务状态；
+ * - 业务数据通过 `syncObjects` 单向流入，选中结果通过 `onSelect` 单向流出；
+ * - `dispose()` 必须被调用，否则 WebGL 上下文与几何体会泄漏。
+ */
+export class SceneManager {
+  private readonly container: HTMLElement
+  private readonly canvas: HTMLCanvasElement
+  private readonly onSelect: (id: string | null) => void
+  private readonly onCameraChange: ((state: CameraState) => void) | undefined
+  private readonly scene: THREE.Scene
+  private readonly camera: THREE.PerspectiveCamera
+  private readonly renderer: THREE.WebGLRenderer
+  private readonly controls: OrbitControls
+  private readonly grid: THREE.GridHelper
+  private readonly axes: THREE.AxesHelper
+  private readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial>
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly pointer = new THREE.Vector2()
+  private readonly objects = new Map<string, ManagedObject>()
+  private readonly resizeObserver: ResizeObserver
+
+  private selectionHelper: THREE.BoxHelper | null = null
+  private selectedId: string | null = null
+  private animationFrameId = 0
+  private pointerDownPosition: { x: number; y: number } | null = null
+  private disposed = false
+
+  constructor(options: SceneManagerOptions) {
+    this.container = options.container
+    this.canvas = options.canvas
+    this.onSelect = options.onSelect
+    this.onCameraChange = options.onCameraChange
+
+    this.scene = new THREE.Scene()
+    this.scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR)
+
+    this.camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, CAMERA_NEAR, CAMERA_FAR)
+
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true })
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+
+    this.controls = new OrbitControls(this.camera, this.canvas)
+    this.controls.enableDamping = true
+    this.controls.dampingFactor = ORBIT_DAMPING_FACTOR
+    this.controls.minDistance = ORBIT_MIN_DISTANCE
+    this.controls.maxDistance = ORBIT_MAX_DISTANCE
+    this.controls.maxPolarAngle = ORBIT_MAX_POLAR_ANGLE
+    this.controls.screenSpacePanning = true
+
+    this.grid = new THREE.GridHelper(GRID_SIZE, GRID_DIVISIONS, GRID_COLOR_CENTER, GRID_COLOR_LINES)
+    this.axes = new THREE.AxesHelper(AXES_SIZE)
+    this.axes.position.y = AXES_OFFSET_Y
+
+    this.ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(GROUND_SHADOW_SIZE, GROUND_SHADOW_SIZE),
+      new THREE.ShadowMaterial({ opacity: GROUND_SHADOW_OPACITY }),
+    )
+    this.ground.rotation.x = -Math.PI / 2
+    this.ground.position.y = GROUND_PLANE_OFFSET_Y
+    this.ground.receiveShadow = true
+
+    this.scene.add(this.grid, this.axes, this.ground)
+    this.addLights()
+    this.applyCameraState(null)
+    this.handleResize()
+
+    this.resizeObserver = new ResizeObserver(() => this.handleResize())
+    this.resizeObserver.observe(this.container)
+
+    this.canvas.addEventListener('pointerdown', this.handlePointerDown)
+    this.canvas.addEventListener('pointerup', this.handlePointerUp)
+    this.controls.addEventListener('end', this.handleControlsEnd)
+
+    this.startRenderLoop()
+  }
+
+  private addLights(): void {
+    const hemisphere = new THREE.HemisphereLight(0xffffff, 0x9aa7b8, LIGHT_INTENSITY_HEMISPHERE)
+    const directional = new THREE.DirectionalLight(0xffffff, LIGHT_INTENSITY_DIRECTIONAL)
+    directional.position.set(LIGHT_POSITION.x, LIGHT_POSITION.y, LIGHT_POSITION.z)
+    directional.castShadow = true
+    directional.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
+    directional.shadow.camera.near = SHADOW_CAMERA_NEAR
+    directional.shadow.camera.far = SHADOW_CAMERA_FAR
+    directional.shadow.camera.left = -SHADOW_CAMERA_BOUNDS
+    directional.shadow.camera.right = SHADOW_CAMERA_BOUNDS
+    directional.shadow.camera.top = SHADOW_CAMERA_BOUNDS
+    directional.shadow.camera.bottom = -SHADOW_CAMERA_BOUNDS
+    this.scene.add(hemisphere, directional)
+  }
+
+  private handleResize = (): void => {
+    const width = this.container.clientWidth
+    const height = this.container.clientHeight
+    if (width === 0 || height === 0) {
+      return
+    }
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO))
+    this.renderer.setSize(width, height, false)
+  }
+
+  private startRenderLoop(): void {
+    const render = (): void => {
+      if (this.disposed) {
+        return
+      }
+      this.animationFrameId = window.requestAnimationFrame(render)
+      this.controls.update()
+      if (this.selectionHelper?.visible) {
+        this.selectionHelper.update()
+      }
+      this.renderer.render(this.scene, this.camera)
+    }
+    this.animationFrameId = window.requestAnimationFrame(render)
+  }
+
+  private handlePointerDown = (event: PointerEvent): void => {
+    this.pointerDownPosition = { x: event.clientX, y: event.clientY }
+  }
+
+  /** 视角操作结束时上报相机状态（旋转/平移/缩放都会触发 end）。 */
+  private handleControlsEnd = (): void => {
+    this.onCameraChange?.(this.getCameraState())
+  }
+
+  private handlePointerUp = (event: PointerEvent): void => {
+    const start = this.pointerDownPosition
+    this.pointerDownPosition = null
+    if (!start) {
+      return
+    }
+    // 拖动视角时不触发选中，避免旋转操作误改选择
+    const movedDistance = Math.hypot(event.clientX - start.x, event.clientY - start.y)
+    if (movedDistance > CLICK_DRAG_THRESHOLD_PX) {
+      return
+    }
+    this.onSelect(this.pickObjectId(event))
+  }
+
+  private pickObjectId(event: PointerEvent): string | null {
+    const bounds = this.canvas.getBoundingClientRect()
+    if (bounds.width === 0 || bounds.height === 0) {
+      return null
+    }
+    this.pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1
+    this.pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+    this.raycaster.setFromCamera(this.pointer, this.camera)
+
+    const candidates = [...this.objects.values()]
+      .filter((managed) => managed.group.visible)
+      .map((managed) => managed.mesh)
+
+    const hit = this.raycaster.intersectObjects(candidates, false)[0]
+    if (!hit) {
+      return null
+    }
+    const id = hit.object.userData.objectId
+    return typeof id === 'string' ? id : null
+  }
+
+  /** 按 ID 增量同步对象：新增、更新、删除，避免整场景重建。 */
+  syncObjects(objects: SceneObject[]): void {
+    if (this.disposed) {
+      return
+    }
+
+    const incomingIds = new Set(objects.map((object) => object.id))
+
+    for (const object of objects) {
+      const existing = this.objects.get(object.id)
+      const managed = existing ?? this.createManagedObject(object)
+      const wasVisible = managed.group.visible
+      if (!existing) {
+        this.objects.set(object.id, managed)
+        this.scene.add(managed.group)
+      }
+      this.applyObjectState(managed, object)
+      if (this.selectedId === object.id && wasVisible !== managed.group.visible) {
+        this.setSelected(object.id)
+      }
+    }
+
+    for (const [id, managed] of this.objects) {
+      if (incomingIds.has(id)) {
+        continue
+      }
+      this.scene.remove(managed.group)
+      disposeNodeResources(managed.group)
+      this.objects.delete(id)
+      if (this.selectedId === id) {
+        this.setSelected(null)
+      }
+    }
+  }
+
+  private createManagedObject(object: SceneObject): ManagedObject {
+    const geometry = createGeometry(object.type)
+    const material = new THREE.MeshStandardMaterial({
+      color: object.color,
+      roughness: MATERIAL_ROUGHNESS,
+      metalness: MATERIAL_METALNESS,
+      side: isDoubleSided(object.type) ? THREE.DoubleSide : THREE.FrontSide,
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.name = object.name
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    mesh.rotation.copy(getMeshBaseRotation(object.type))
+    mesh.userData.objectId = object.id
+
+    const group = new THREE.Group()
+    group.name = `object-${object.id}`
+    group.add(mesh)
+
+    return { group, mesh, geometry, material }
+  }
+
+  private applyObjectState(managed: ManagedObject, object: SceneObject): void {
+    const { position, rotation, scale } = object.transform
+    managed.group.position.set(position.x, position.y, position.z)
+    managed.group.rotation.set(
+      rotation.x * DEGREES_TO_RADIANS,
+      rotation.y * DEGREES_TO_RADIANS,
+      rotation.z * DEGREES_TO_RADIANS,
+    )
+    managed.group.scale.set(scale.x, scale.y, scale.z)
+    managed.group.visible = object.visible
+    managed.material.color.set(object.color)
+    managed.mesh.name = object.name
+  }
+
+  /** 高亮选中对象；传 null 清除高亮。 */
+  setSelected(id: string | null): void {
+    if (this.disposed) {
+      return
+    }
+    this.selectedId = id
+    this.disposeSelectionHelper()
+
+    if (!id) {
+      return
+    }
+    const managed = this.objects.get(id)
+    if (!managed || !managed.group.visible) {
+      return
+    }
+    const helper = new THREE.BoxHelper(managed.mesh, SELECTION_BOX_COLOR)
+    const material = helper.material as THREE.LineBasicMaterial
+    material.depthTest = false
+    helper.renderOrder = SELECTION_HELPER_RENDER_ORDER
+    this.scene.add(helper)
+    this.selectionHelper = helper
+  }
+
+  private disposeSelectionHelper(): void {
+    if (!this.selectionHelper) {
+      return
+    }
+    this.scene.remove(this.selectionHelper)
+    disposeNodeResources(this.selectionHelper)
+    this.selectionHelper = null
+  }
+
+  setGridVisible(visible: boolean): void {
+    this.grid.visible = visible
+  }
+
+  setAxesVisible(visible: boolean): void {
+    this.axes.visible = visible
+  }
+
+  /** 读取当前相机状态用于保存项目。 */
+  getCameraState(): CameraState {
+    const { position } = this.camera
+    const { target } = this.controls
+    return {
+      position: { x: position.x, y: position.y, z: position.z },
+      target: { x: target.x, y: target.y, z: target.z },
+    }
+  }
+
+  /** 应用相机状态；传 null 回到默认视角。 */
+  applyCameraState(state: CameraState | null): void {
+    const position = state?.position ?? CAMERA_DEFAULT_POSITION
+    const target = state?.target ?? CAMERA_DEFAULT_TARGET
+    this.camera.position.set(position.x, position.y, position.z)
+    this.controls.target.set(target.x, target.y, target.z)
+    this.controls.update()
+    this.camera.updateProjectionMatrix()
+  }
+
+  resetView(): void {
+    this.applyCameraState(null)
+  }
+
+  /** 释放全部 GPU 资源与事件监听。组件卸载时必须调用。 */
+  dispose(): void {
+    if (this.disposed) {
+      return
+    }
+    this.disposed = true
+
+    window.cancelAnimationFrame(this.animationFrameId)
+    this.resizeObserver.disconnect()
+    this.canvas.removeEventListener('pointerdown', this.handlePointerDown)
+    this.canvas.removeEventListener('pointerup', this.handlePointerUp)
+    this.controls.removeEventListener('end', this.handleControlsEnd)
+
+    this.disposeSelectionHelper()
+    for (const managed of this.objects.values()) {
+      this.scene.remove(managed.group)
+      disposeNodeResources(managed.group)
+    }
+    this.objects.clear()
+
+    this.controls.dispose()
+    this.scene.remove(this.grid, this.axes, this.ground)
+    disposeNodeResources(this.grid)
+    disposeNodeResources(this.axes)
+    disposeNodeResources(this.ground)
+    this.scene.clear()
+
+    this.renderer.dispose()
+    this.renderer.forceContextLoss()
+  }
+}

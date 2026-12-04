@@ -1,0 +1,168 @@
+---
+name: browser-3d-studio
+description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Express + Turborepo）的项目专属开发规范。当需要在本仓库新增功能、修改场景/对象/项目相关代码、调整 API 契约、补充测试或排查 3D 生命周期问题时使用。
+---
+
+# 浏览器端 3D 建模工作区 · 项目规范
+
+本文件是本仓库的**唯一工程规范来源**。任何 AI 编码任务或人工改动都应先读本文件，再动代码。
+规范与代码冲突时，以本文件为准并同步修正代码；规范需要演进时，先改本文件。
+
+## 1. 适用场景
+
+- 新增/修改建模工作区功能（几何体、变换、外观、对象列表、项目库）。
+- 调整前后端 API 契约、数据模型、校验规则。
+- 排查 Three.js 渲染、拾取、资源释放、窗口尺寸变化问题。
+- 补充单元测试、调整 lint/format/typecheck 配置。
+
+不适用：与建模无关的营销页、登录体系、云端同步（当前明确不在范围内）。
+
+## 2. 技术栈约束（不可擅自替换）
+
+| 层       | 选型                                     | 约束                                                                                                                                                                  |
+| -------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo | Turborepo 2 + pnpm workspace             | 只允许一个锁文件 `pnpm-lock.yaml`，禁止 npm/yarn 混用                                                                                                                 |
+| 前端     | Vue 3.5 + TypeScript + Vite              | 组合式 API + `<script setup>`，禁止 Options API 新代码                                                                                                                |
+| UI       | Element Plus + `@element-plus/icons-vue` | 全量引入已配置，组件按需在 SFC 中局部引入图标                                                                                                                         |
+| 状态     | Pinia（setup store）                     | 一个领域一个 store，禁止在组件里用 `reactive` 复制业务状态                                                                                                            |
+| 工具库   | `@vueuse/core`                           | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                               |
+| 3D       | three + OrbitControls                    | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                         |
+| 后端     | Express 5 + TypeScript                   | 开发 `tsx`，构建用 `tsc`（**不用 tsup**：它会丢失 `node:` 前缀）；分层 app / routes / controllers / services / dto / models / repositories / db / middleware / common |
+| 持久化   | Node 内置 `node:sqlite`                  | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                   |
+| 日志     | pino + pino-pretty                       | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                         |
+| 校验     | zod                                      | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                   |
+
+## 3. 项目结构
+
+```
+apps/web                  Vue 前端（唯一 UI 入口）
+  src/api                 Axios 实例、项目接口、错误归一化
+  src/components          纯展示/交互组件（不直接调用 API）
+  src/composables         异步流程与 Three.js 生命周期（“hooks”层）
+  src/stores              Pinia 领域状态
+  src/three               Three.js 封装（几何体工厂、SceneManager）
+  src/types               所有共享/复用 TS 类型
+  src/utils               纯函数工具（可单测）
+  src/constant.ts         前端常量（禁止硬编码魔法数字）
+apps/api                  Express API
+  src/routes              HTTP 路由映射
+  src/controllers         DTO 校验与 HTTP 响应映射
+  src/services            业务用例与业务错误
+  src/dto                 Zod 请求 DTO 与校验 schema
+  src/models              SQLite Entity
+  src/repositories        项目持久化实现
+  src/db                  连接、迁移与行映射
+  src/middleware          错误与 404 处理
+  src/common              常量、业务错误、校验公共工具
+  src/config.ts           环境变量解析（带默认值）
+  test/                   supertest 接口测试
+packages/shared           **API 契约唯一来源**（类型 + 边界常量）
+skills/                   项目专属规范（本文件）
+```
+
+新增文件必须落在既有分层内，不得在 `apps/web/src` 顶层新增散装脚本。
+
+## 4. 类型与常量约定
+
+1. **API 契约只在 `packages/shared` 定义**。前端不得自行声明一份 `Project`，后端不得声明另一份。
+2. 前端复用类型放 `apps/web/src/types/index.ts`；后端内部类型放 `apps/api/src/types/index.ts`。
+3. 所有常量进 `constant.ts`：数值边界、颜色、超时、尺寸、文案。**禁止魔鬼数字**。
+4. 跨端一致的边界（分页、名称长度、缩放范围、颜色正则）必须来自 `@3d-studio/shared`。
+5. 禁止无说明的 `any`；外部数据先 `unknown` 再校验/窄化。
+
+## 5. API 约定
+
+- 前缀固定 `/api/v1`（`API_PREFIX`），资源为 `/projects`。
+- 端点：
+  - `GET /health` → `HealthResponse`
+  - `GET /projects?limit&offset` → `ProjectListResponse`
+  - `POST /projects` → 201 + `Project`
+  - `GET /projects/:id` → `Project`
+  - `PUT /projects/:id` → `Project`（部分更新语义：只覆盖传入字段）
+  - `DELETE /projects/:id` → 204
+- 错误响应统一为 `ApiErrorBody`：`{ error: { code, message, details?, requestId? } }`。
+- 校验失败返回 400 + `VALIDATION_ERROR` + 最多 10 条 `details`；未知字段按严格对象拒绝。
+- 分页：`limit` 取值 1–200，默认 20；列表按 `updated_at` 倒序。
+- 新增端点时必须同步：shared 类型 → DTO/schema → route → controller → service → repository → 前端 `project-api.ts` → 测试。
+
+## 6. 状态管理约定
+
+- `useProjectStore` 是场景状态的**唯一来源**：`objects / selectedId / projectId / projectName / camera / isDirty`。
+- 数据流单向：`store → props → SceneViewport watcher → SceneManager`。
+  3D 层只上报“点击选中了谁”，**绝不**反向修改对象变换，避免双向写造成漂移。
+- 所有会改变持久化结果的操作（增删改、变换、颜色、可见性）必须置 `isDirty = true`。
+- **相机脏判定以“默认视角”为基准**：`camera === null` 表示仍在默认视角，`setCameraState` 用
+  `utils/camera.ts` 的 `createDefaultCameraState()` 兜底比较，并按 `CAMERA_STATE_PRECISION` 收敛浮点长尾。
+  否则 OrbitControls 初始化/阻尼收敛时的自动上报（如 `7.000000000000001`）会让空场景一打开就“未保存”。
+- 默认视角是 `CAMERA_DEFAULT_POSITION / CAMERA_DEFAULT_TARGET`；重置视角后要把相机状态同步回 store，
+  但不必等号置脏——与基准相同就不会标记。
+- 异步流程（保存/载入/删除/分页）放在 `composables/use-project-library.ts`，组件不直接调 Axios。
+- 请求地址只允许出现在 `src/api/http.ts`（来自 `VITE_API_BASE_URL`），禁止在组件写 URL。
+
+## 7. 3D 场景生命周期（强制）
+
+1. `SceneManager` 由 `useSceneViewport` 创建，`onBeforeUnmount` 必须调用 `dispose()`。
+2. `ResizeObserver` 监听容器尺寸，`renderer.setSize(w, h, false)` 配合 CSS 100% 尺寸。
+3. 渲染循环使用 `requestAnimationFrame`，`dispose` 中 `cancelAnimationFrame`。
+4. 资源释放清单：对象几何体/材质、选中 `BoxHelper`、网格/坐标轴、`controls`、`renderer`（含 `forceContextLoss()`）。
+5. 对象同步用**按 ID 增量对齐**（`syncObjects`），禁止每次变更清空重建场景。
+6. 旋转在数据层是**角度**，渲染层乘 `DEGREES_TO_RADIANS`；平面几何体基础旋转单独存在于网格上，不写入业务数据。
+7. WebGL 不可用时必须走降级 UI（`useWebglSupport`），不得抛白屏。
+8. 指针拾取需区分“点击”和“拖拽旋转”（`CLICK_DRAG_THRESHOLD_PX`）。
+
+## 8. 持久化与日志规范
+
+- SQLite 文件位于 `DATA_DIR`（默认 `apps/api/data/3d-studio.db`），库名可配；WAL 模式 + `busy_timeout`。
+- 结构变更通过 `MIGRATIONS` 追加版本并写 `PRAGMA user_version`；**禁止修改历史迁移条目**。
+- `data` 列损坏时降级为空场景，不允许让列表接口整体失败。
+- 日志输出：开发环境 `pino-pretty` 可读 + 文件 `LOG_DIR/api.log`；生产环境单行 JSON。
+- 请求日志由 `middleware/request-logger.ts` 自写中间件产出（不依赖 pino-http），必须带 `requestId`；4xx 记 `warn`，5xx 记 `error`。
+- **禁止记录**：请求体、密码、令牌、Cookie、Authorization（已配置 `redact`）。
+- `data/`、`logs/`、`*.db`、`.env` 必须在 `.gitignore` 中，禁止提交用户作品。
+
+## 9. 错误处理
+
+- 后端：业务错误抛 `ApiError`；zod 失败由中间件转 400；未知异常转 500 并记录堆栈。
+- 前端：Axios 拦截器把任何失败归一化为 `ApiRequestError`，UI 只用 `describeError()` 取文案。
+- 每个异步入口必须覆盖：加载态、成功反馈、失败提示（`ElMessage`），不得静默失败。
+- 危险操作（删除项目、丢弃未保存修改）必须二次确认。
+
+## 10. 无障碍与样式
+
+- 可交互元素使用语义标签或补 `role` / `tabindex` / `aria-label` / `aria-pressed`。
+- 状态不能只用颜色表达：隐藏对象同时加删除线与图标；选中项同时有背景与边框。
+- 键盘：列表项可 Tab 聚焦，Enter 选中，Delete 删除；Esc 取消重命名。
+- 样式：全局只允许 `styles/main.css`（重置 + 变量 + 布局），组件样式一律 `scoped`。
+- 颜色优先使用 `styles/main.css` 中的语义变量（`--primary-color`、`--success-color`、
+  `--warning-color`、`--error-color`、`--text-color*`、`--bg-color*`、`--border-color`）；
+  组件布局可使用对应的 `--app-*` 派生变量；禁止在组件里写 `!important`。
+
+## 11. 测试要求
+
+- 纯逻辑（`utils/*`）、store、错误归一化必须有单元测试（vitest，node 环境）。
+- API 每个端点的成功与失败路径都要覆盖：校验失败、404、分页越界、非法 JSON。
+- 测试使用独立临时数据目录，结束后删除；禁止依赖开发者本机数据。
+- 提交前 `lint-staged` 只检查暂存文件；完整校验用 `pnpm lint && pnpm typecheck && pnpm test && pnpm build`。
+
+## 12. 命令
+
+```bash
+pnpm install          # 安装依赖（Node >= 22.12）
+pnpm dev              # 同时启动 API(4000) 与 Web(5173)
+pnpm build            # 共享包 + 前后端构建
+pnpm lint             # ESLint（全仓）
+pnpm typecheck        # tsc / vue-tsc
+pnpm test             # vitest（前后端）
+pnpm format           # Prettier 写入
+pnpm format:check     # Prettier 校验
+```
+
+## 13. 禁止事项
+
+- 禁止引入需要本地 C++ 编译的原生依赖（含 `better-sqlite3`），会破坏安装可复现性。
+- 禁止在组件内硬编码 API 地址、颜色、尺寸、分页大小。
+- 禁止绕过 `SceneManager` 直接在组件操作 Three.js 对象。
+- 禁止把 `objects` 的变换同时写进 3D 层与 store（双向写）。
+- 禁止只做外观、没有实际行为的按钮/表单。
+- 禁止提交 `.env`、数据库、日志、`node_modules`、`dist`。
+- 禁止删除或改写既有迁移、`packages/shared` 的契约字段而不做前后端同步。

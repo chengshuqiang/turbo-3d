@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { FolderOpened, Plus, Upload } from '@element-plus/icons-vue'
+import { APP_SUBTITLE, APP_TITLE } from '@/constant'
+import { formatDateTime } from '@/utils/format'
+
+defineProps<{
+  projectName: string
+  isDirty: boolean
+  isSaving: boolean
+  lastSavedAt: string | null
+}>()
+
+const emit = defineEmits<{
+  'update:projectName': [name: string]
+  save: []
+  'new-project': []
+  'open-library': []
+}>()
+</script>
+
+<template>
+  <header class="app-header">
+    <div class="app-header__brand">
+      <span class="app-header__logo" aria-hidden="true">3D</span>
+      <div class="app-header__titles">
+        <h1 class="app-header__title">{{ APP_TITLE }}</h1>
+        <p class="app-header__subtitle">{{ APP_SUBTITLE }}</p>
+      </div>
+    </div>
+
+    <div class="app-header__project">
+      <el-input
+        :model-value="projectName"
+        size="small"
+        maxlength="80"
+        placeholder="场景名称"
+        aria-label="场景名称"
+        class="app-header__name-input"
+        @update:model-value="(value: string) => emit('update:projectName', value)"
+      />
+      <el-tag v-if="isDirty" type="warning" size="small" effect="light" round>未保存</el-tag>
+      <span v-else-if="lastSavedAt" class="app-header__saved-at">
+        已保存于 {{ formatDateTime(lastSavedAt) }}
+      </span>
+    </div>
+
+    <div class="app-header__actions">
+      <el-button :icon="Plus" size="small" plain @click="emit('new-project')">新建</el-button>
+      <el-button :icon="FolderOpened" size="small" plain @click="emit('open-library')">
+        项目库
+      </el-button>
+      <el-button
+        :icon="Upload"
+        size="small"
+        type="primary"
+        :loading="isSaving"
+        @click="emit('save')"
+      >
+        保存到本地
+      </el-button>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--app-header-height);
+  padding: 8px 16px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.app-header__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-color),
+    color-mix(in srgb, var(--primary-color) 75%, black)
+  );
+  color: var(--bg-color-container);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.app-header__titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.app-header__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.app-header__subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--app-text-secondary);
+}
+
+.app-header__project {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 220px;
+}
+
+.app-header__name-input {
+  max-width: 280px;
+}
+
+.app-header__saved-at {
+  font-size: 11px;
+  color: var(--app-text-secondary);
+  white-space: nowrap;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+</style>

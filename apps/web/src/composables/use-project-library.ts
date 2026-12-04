@@ -1,0 +1,153 @@
+import { ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { DEFAULT_PAGE_SIZE } from '@3d-studio/shared'
+import type { ProjectSummary } from '@3d-studio/shared'
+import {
+  createProject,
+  deleteProject,
+  fetchProject,
+  fetchProjectList,
+  updateProject,
+} from '@/api/project-api'
+import { describeError } from '@/api/errors'
+import {
+  MESSAGE_DELETE_SUCCESS,
+  MESSAGE_DISMISS_MS,
+  MESSAGE_OPEN_SUCCESS,
+  MESSAGE_SAVE_REQUIRED,
+  MESSAGE_SAVE_SUCCESS,
+} from '@/constant'
+import type { ProjectLibraryApi, ProjectLibraryOptions } from '@/types'
+
+const FIRST_PAGE = 1
+
+function showSuccess(message: string): void {
+  ElMessage({ type: 'success', message, duration: MESSAGE_DISMISS_MS })
+}
+
+function showError(message: string): void {
+  ElMessage({ type: 'error', message, duration: MESSAGE_DISMISS_MS, showClose: true })
+}
+
+/**
+ * 项目库钩子：封装列表分页、保存、打开、删除的异步流程与用户反馈。
+ * 组件只需提供“当前场景快照”和结果回调，不直接调用 Axios。
+ */
+export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibraryApi {
+  const projects = ref<ProjectSummary[]>([])
+  const total = ref(0)
+  const page = ref(FIRST_PAGE)
+  const pageSize = ref(DEFAULT_PAGE_SIZE)
+  const isLoadingList = ref(false)
+  const isSaving = ref(false)
+  const isOpening = ref(false)
+  const deletingId = ref<string | null>(null)
+  const listError = ref<string | null>(null)
+
+  async function refresh(): Promise<void> {
+    isLoadingList.value = true
+    listError.value = null
+    const offset = (page.value - FIRST_PAGE) * pageSize.value
+
+    try {
+      const response = await fetchProjectList({ limit: pageSize.value, offset })
+      projects.value = response.items
+      total.value = response.total
+
+      // 删除最后一页的最后一项后，页码可能越界，自动回退到最后一页
+      if (response.items.length === 0 && response.total > 0 && page.value > FIRST_PAGE) {
+        page.value = Math.max(FIRST_PAGE, Math.ceil(response.total / pageSize.value))
+        await refresh()
+      }
+    } catch (error) {
+      listError.value = describeError(error)
+      projects.value = []
+      total.value = 0
+    } finally {
+      isLoadingList.value = false
+    }
+  }
+
+  async function changePage(nextPage: number, nextPageSize: number): Promise<void> {
+    page.value = Math.max(FIRST_PAGE, nextPage)
+    pageSize.value = nextPageSize
+    await refresh()
+  }
+
+  async function save(): Promise<boolean> {
+    const snapshot = options.buildSnapshot()
+    if (snapshot.name.trim() === '') {
+      ElMessage({ type: 'warning', message: MESSAGE_SAVE_REQUIRED, duration: MESSAGE_DISMISS_MS })
+      return false
+    }
+
+    isSaving.value = true
+    try {
+      const projectId = options.getCurrentProjectId()
+      const payload = {
+        name: snapshot.name.trim(),
+        description: snapshot.description,
+        objects: snapshot.objects,
+        camera: snapshot.camera,
+      }
+      const saved = projectId
+        ? await updateProject(projectId, payload)
+        : await createProject(payload)
+
+      options.onSaved(saved)
+      showSuccess(MESSAGE_SAVE_SUCCESS)
+      return true
+    } catch (error) {
+      showError(describeError(error))
+      return false
+    } finally {
+      isSaving.value = false
+    }
+  }
+
+  async function open(projectId: string): Promise<boolean> {
+    isOpening.value = true
+    try {
+      const project = await fetchProject(projectId)
+      options.onLoaded(project)
+      showSuccess(MESSAGE_OPEN_SUCCESS)
+      return true
+    } catch (error) {
+      showError(describeError(error))
+      return false
+    } finally {
+      isOpening.value = false
+    }
+  }
+
+  async function remove(projectId: string): Promise<void> {
+    deletingId.value = projectId
+    try {
+      await deleteProject(projectId)
+      options.onRemoved(projectId)
+      showSuccess(MESSAGE_DELETE_SUCCESS)
+      await refresh()
+    } catch (error) {
+      showError(describeError(error))
+    } finally {
+      deletingId.value = null
+    }
+  }
+
+  return {
+    projects,
+    total,
+    page,
+    pageSize,
+    isLoadingList,
+    isSaving,
+    isOpening,
+    deletingId,
+    listError,
+    refresh,
+    changePage,
+    save,
+    open,
+    remove,
+  }
+}

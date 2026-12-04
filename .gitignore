@@ -1,0 +1,44 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+.turbo/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# local runtime data (SQLite database & logs must never be committed)
+apps/api/data/
+apps/api/logs/
+data/
+logs/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# test / tooling output
+coverage/
+.vitest/
+playwright-report/
+test-results/
+
+# editor / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# misc
+*.log
+npm-debug.log*
+pnpm-debug.log*

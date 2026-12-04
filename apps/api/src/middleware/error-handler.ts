@@ -1,0 +1,109 @@
+import type { ErrorRequestHandler, RequestHandler } from 'express'
+import type { Logger } from 'pino'
+import { ZodError } from 'zod'
+import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
+import { ApiError } from '../common/api-error.js'
+import { toErrorDetails } from '../common/validation.js'
+
+/** body-parser 抛出的错误带有这些类型标识。 */
+const BODY_PARSER_MALFORMED_JSON = 'entity.parse.failed'
+const BODY_PARSER_TOO_LARGE = 'entity.too.large'
+
+const HTTP_STATUS_VALIDATION_ERROR = 400
+const HTTP_STATUS_NOT_FOUND = 404
+const HTTP_STATUS_PAYLOAD_TOO_LARGE = 413
+const HTTP_STATUS_INTERNAL_ERROR = 500
+
+interface BodyParserError extends Error {
+  type?: string
+}
+
+function isBodyParserError(error: unknown): error is BodyParserError {
+  return error instanceof Error && typeof (error as BodyParserError).type === 'string'
+}
+
+/** 组装统一错误响应体，可选字段按需附加。 */
+function buildErrorBody(
+  code: ApiErrorCode,
+  message: string,
+  requestId: string | undefined,
+  details?: ApiErrorDetail[],
+): ApiErrorBody {
+  const error: ApiErrorBody['error'] = { code, message }
+  if (details && details.length > 0) {
+    error.details = details
+  }
+  if (requestId) {
+    error.requestId = requestId
+  }
+  return { error }
+}
+
+/**
+ * 统一错误处理：把各类异常转换为 `ApiErrorBody`。
+ * 5xx 记录完整堆栈；4xx 只记录摘要，且始终不打印请求体与请求头，避免敏感数据落盘。
+ */
+export function createErrorHandler(logger: Logger): ErrorRequestHandler {
+  return (error, req, res, _next) => {
+    const requestId = typeof req.id === 'string' ? req.id : undefined
+    const log = logger.child({ requestId, method: req.method, path: req.path })
+    const write = (status: number, body: ApiErrorBody): void => {
+      res.status(status).json(body)
+    }
+
+    if (res.headersSent) {
+      res.end()
+      return
+    }
+
+    if (error instanceof ApiError) {
+      log.warn({ code: error.code, status: error.status }, 'request.failed')
+      write(error.status, buildErrorBody(error.code, error.message, requestId, error.details))
+      return
+    }
+
+    if (error instanceof ZodError) {
+      log.warn({ code: 'VALIDATION_ERROR' }, 'request.failed')
+      write(
+        HTTP_STATUS_VALIDATION_ERROR,
+        buildErrorBody('VALIDATION_ERROR', '请求参数校验失败', requestId, toErrorDetails(error)),
+      )
+      return
+    }
+
+    if (isBodyParserError(error)) {
+      if (error.type === BODY_PARSER_TOO_LARGE) {
+        log.warn({ code: 'PAYLOAD_TOO_LARGE' }, 'request.failed')
+        write(
+          HTTP_STATUS_PAYLOAD_TOO_LARGE,
+          buildErrorBody('PAYLOAD_TOO_LARGE', '请求体过大，请精简项目内容后重试', requestId),
+        )
+        return
+      }
+      if (error.type === BODY_PARSER_MALFORMED_JSON) {
+        log.warn({ code: 'MALFORMED_JSON' }, 'request.failed')
+        write(
+          HTTP_STATUS_VALIDATION_ERROR,
+          buildErrorBody('MALFORMED_JSON', '请求体不是合法的 JSON', requestId),
+        )
+        return
+      }
+    }
+
+    log.error({ err: error }, 'request.failed.unhandled')
+    write(
+      HTTP_STATUS_INTERNAL_ERROR,
+      buildErrorBody('INTERNAL_ERROR', '服务器内部错误，请稍后重试', requestId),
+    )
+  }
+}
+
+/** 未匹配任何路由时返回统一 404 结构。 */
+export function createNotFoundHandler(): RequestHandler {
+  return (req, res) => {
+    const requestId = typeof req.id === 'string' ? req.id : undefined
+    res
+      .status(HTTP_STATUS_NOT_FOUND)
+      .json(buildErrorBody('NOT_FOUND', `接口不存在：${req.method} ${req.originalUrl}`, requestId))
+  }
+}

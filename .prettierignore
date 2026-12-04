@@ -1,0 +1,9 @@
+node_modules
+dist
+.turbo
+coverage
+pnpm-lock.yaml
+apps/api/data
+apps/api/logs
+data
+logs
