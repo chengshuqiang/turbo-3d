@@ -1,5 +1,5 @@
 import type { LevelWithSilent } from 'pino'
-import type { CameraState, ProjectSummary, SceneObject } from '@3d-studio/shared'
+import type { ProjectSummary } from '@3d-studio/shared'
 
 /** 运行时环境类型，用于决定日志输出形态。 */
 export type NodeEnv = 'development' | 'production' | 'test'
@@ -11,7 +11,10 @@ export interface AppConfig {
   host: string
   corsOrigins: string[]
   dataDir: string
-  dbFilePath: string
+  projectsDir: string
+  usersFilePath: string
+  sessionsFilePath: string
+  legacyDbFilePath: string
   logDir: string
   logLevel: LevelWithSilent
   logToFile: boolean
@@ -20,12 +23,6 @@ export interface AppConfig {
   trustProxyHops: number
   sessionSecret: string
   sessionMaxAgeMs: number
-}
-
-/** `data` 列反序列化后的项目内容。 */
-export interface ProjectDataPayload {
-  objects: SceneObject[]
-  camera: CameraState | null
 }
 
 /** 分页查询参数。 */

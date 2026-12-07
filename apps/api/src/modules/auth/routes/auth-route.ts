@@ -8,7 +8,7 @@ interface AuthRouterDependencies {
   rateLimiter: RequestHandler
 }
 
-/** 仅声明认证端点与限流顺序，不包含数据库或业务逻辑。 */
+/** 仅声明认证端点与限流顺序，不包含持久化或业务逻辑。 */
 export function createAuthRouter({ controller, rateLimiter }: AuthRouterDependencies): Router {
   const router = Router()
 

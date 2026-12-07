@@ -4,7 +4,6 @@ import type { Express } from 'express'
 import session from 'express-session'
 import helmet from 'helmet'
 import type { Logger } from 'pino'
-import type { DatabaseSync } from 'node:sqlite'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import { AUTH_SESSION_COOKIE_NAME } from './common/constant.js'
 import { createErrorHandler, createNotFoundHandler } from './middleware/error-handler.js'
@@ -12,7 +11,7 @@ import { createRequestContext } from './middleware/request-context.js'
 import { createRequestLogger } from './middleware/request-logger.js'
 import { requireCsrfToken } from './middleware/require-csrf-token.js'
 import { createApiRouter } from './routes/index.js'
-import type { SqliteSessionStore } from './modules/auth/repositories/sqlite-session-store.js'
+import type { JsonSessionStore } from './modules/auth/repositories/json-session-store.js'
 import type { AuthController } from './modules/auth/controllers/auth-controller.js'
 import type { ProjectController } from './modules/projects/controllers/project-controller.js'
 import type { AppConfig } from './types/index.js'
@@ -24,18 +23,18 @@ const CORS_MAX_AGE_SECONDS = 600
 export interface AppDependencies {
   config: AppConfig
   logger: Logger
-  db: DatabaseSync
+  storageHealth: () => boolean
   authController: AuthController
   authRateLimiter: RequestHandler
   projectController: ProjectController
-  sessionStore: SqliteSessionStore
+  sessionStore: JsonSessionStore
 }
 
 /** 组装 Express 应用。与进程启动解耦，便于测试直接注入依赖。 */
 export function createApp({
   config,
   logger,
-  db,
+  storageHealth,
   authController,
   authRateLimiter,
   projectController,
@@ -91,7 +90,7 @@ export function createApp({
   app.use(
     API_PREFIX,
     createApiRouter({
-      db,
+      storageHealth,
       authController,
       authRateLimiter,
       projectController,

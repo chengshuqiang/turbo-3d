@@ -156,7 +156,7 @@ export interface HealthResponse {
   version: string
   uptimeSeconds: number
   timestamp: string
-  database: 'ok' | 'error'
+  storage: 'ok' | 'error'
 }
 
 /** 登录后可向客户端公开的用户信息；不包含密码哈希或会话字段。 */

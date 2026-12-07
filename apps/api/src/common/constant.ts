@@ -32,10 +32,9 @@ export const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/
 export const HTTP_STATUS_CLIENT_ERROR = 400
 export const HTTP_STATUS_SERVER_ERROR = 500
 
-/** 数据库结构与调优参数。 */
-export const DB_SCHEMA_VERSION = 2
+/** 旧 SQLite 迁移参数。 */
+export const DB_SCHEMA_VERSION = 3
 export const DB_BUSY_TIMEOUT_MS = 5_000
-export const DB_FILE_SUFFIX = '.db'
 export const AUTH_SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
 export const AUTH_SESSION_COOKIE_NAME = '3d-studio.sid'
 export const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000

@@ -76,7 +76,7 @@ const geometryParameterSchema = z.strictObject({
   q: z.number().int().min(1).max(10).optional(),
 })
 
-const sceneObjectSchema = z
+export const sceneObjectSchema = z
   .strictObject({
     id: z.uuid('对象 ID 必须是合法 UUID'),
     name: z
@@ -110,7 +110,7 @@ const sceneObjectSchema = z
     }
   })
 
-const cameraSchema = z.strictObject({
+export const cameraSchema = z.strictObject({
   position: vec3Schema,
   target: vec3Schema,
 })

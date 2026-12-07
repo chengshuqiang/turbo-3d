@@ -1,6 +1,6 @@
 # 3D Studio · 浏览器端 3D 建模工作区
 
-一个可直接在本地运行的 3D 建模网站：用户注册并登录后，可在浏览器里组合参数化网格、调整对象和材质外观，并将项目保存在本机 SQLite 数据库。前端 Vue 3 + Element Plus + Three.js，后端 Express + TypeScript，Monorepo 由 Turborepo 管理。
+一个可直接在本地运行的 3D 建模网站：用户注册并登录后，可在浏览器里组合参数化网格、调整对象和材质外观，并将账户、会话和场景保存在本机 JSON 文件。前端 Vue 3 + Element Plus + Three.js，后端 Express + TypeScript，Monorepo 由 Turborepo 管理。
 
 ## 功能范围
 
@@ -21,7 +21,7 @@
 
 ## 环境要求
 
-- Node.js **>= 22.12**（使用内置 `node:sqlite`，需 22 及以上）
+- Node.js **>= 22.12**（内置 `node:sqlite` 仅用于兼容旧数据库的一次性迁移）
 - pnpm **10.x**（仓库仅提供 `pnpm-lock.yaml`，请勿混用 npm/yarn）
 - 现代浏览器（需支持 WebGL；不满足时页面会给出提示而不是白屏）
 
@@ -92,7 +92,7 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 
 | 方法   | 路径                     | 说明                                         |
 | ------ | ------------------------ | -------------------------------------------- |
-| GET    | `/health`                | 健康检查（含数据库连通性）                   |
+| GET    | `/health`                | 健康检查（含本地 JSON 存储可用性）           |
 | GET    | `/auth/csrf`             | 初始化匿名会话并获取 CSRF token              |
 | POST   | `/auth/register`         | 注册并创建登录会话（邮箱、至少 12 字符密码） |
 | POST   | `/auth/login`            | 登录；失败不泄露账号是否存在                 |
@@ -132,17 +132,20 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 
 ## 数据与日志位置
 
-- 数据库：`apps/api/data/3d-studio.db`（WAL 模式，首次启动自动建表并写入 `PRAGMA user_version`）
-- 会话：存储在同一 SQLite 文件中，生产环境不使用 Express MemoryStore。
+- 场景项目：`apps/api/data/projects/<项目 UUID>.json`，UTF-8、缩进 JSON，可直接用 VS Code 等编辑器查看与修改。
+- 用户资料：`apps/api/data/users.json`；密码只保存 bcrypt 哈希，不保存明文。
+- 服务端会话：`apps/api/data/sessions.json`；会话 ID、Cookie 会话内容和 CSRF token 仅由后端读取，不会发到浏览器持久存储或写入日志。
 - 日志：`apps/api/logs/api.log`（开发环境同时以 `pino-pretty` 输出到终端）
-- 两者都已被 `.gitignore` 忽略，**不会进入版本控制**
-- 旧版本已有的无主项目会由升级后的第一个注册账户认领，迁移不会删除场景数据。
+- 这些文件和日志都已被 `.gitignore` 忽略，**不会进入版本控制**；`users.json` 与 `sessions.json` 含有敏感认证信息，不要分享或手动改写。
+- 首次启动新版 API 时，旧 SQLite 中的用户、会话与场景会迁移到 JSON；全部导入成功后旧数据库会移入 `apps/api/data/legacy-sqlite-backup/`，不再被应用使用。迁移失败会中止启动并保留原数据库。首次升级前建议停止旧服务并备份整个 `apps/api/data` 目录。
+
+场景 JSON 包含 `formatVersion`、`id`、`userId`、名称、描述、对象、相机和时间戳。可在 API 停止时编辑场景文件，修改后重启；不要更改文件名、项目 ID 或所属用户 ID。格式不合法或违反场景约束的文件会明确报错，不会被静默清空。
 
 修改位置（复制 `.env.example` 到 `apps/api/.env` 后调整）：
 
 ```dotenv
-DATA_DIR=./data          # 相对 apps/api 或绝对路径
-DB_FILE_NAME=3d-studio.db
+DATA_DIR=./data          # JSON 与旧数据库备份目录，相对 apps/api 或绝对路径
+DB_FILE_NAME=3d-studio.db # 仅用于查找待迁移的旧数据库
 LOG_DIR=./logs
 LOG_LEVEL=info
 LOG_TO_FILE=true
@@ -161,10 +164,10 @@ REQUEST_TIMEOUT_MS=15000
 ## 技术决策说明
 
 1. **`@use/vue` 不存在**：npm 上该包名返回 404。Vue 3 对应的官方组合式工具库是 `@vueuse/core@15`，本项目使用后者。
-2. **持久化使用 Node 内置 `node:sqlite`**：`better-sqlite3` 在本机缺少预编译产物且没有 Visual Studio C++ 工具链，安装直接失败。内置模块是同一 SQLite 引擎、零原生编译、无需额外依赖；代价是 API 仍标记为实验特性（启动时会打印 `ExperimentalWarning`），升级 Node 前需回归一次数据库相关测试。
+2. **本地数据使用 JSON 文件**：项目分别存入 `projects/<UUID>.json`，账户存入 `users.json`，服务端会话存入 `sessions.json`。内置 `node:sqlite` 只在升级时读取旧数据库并归档，不再用于运行时读写。
 3. **共享契约集中到 `packages/shared`**：避免前端与后端各自维护一份 `Project` 类型导致字段漂移；该包先构建再被两个应用消费（Turbo 的 `dependsOn: ["^build"]` 保证顺序）。
 4. **Element Plus 全量引入**：MVP 阶段优先保证稳定与可调试性，暂不引入按需加载插件；构建产物因此偏大（gzip 约 500 kB），后续可改为按需引入。
-5. **本地身份认证**：密码使用 bcrypt 哈希；会话由 SQLite Store 持久化，Cookie 使用 HttpOnly/SameSite，生产环境启用 Secure；写操作校验会话绑定的 CSRF token。登录和注册共享 IP 限流，项目查询始终按用户 ID 授权。
+5. **本地身份认证**：密码使用 bcrypt 哈希；会话由本地 JSON Session Store 持久化，Cookie 使用 HttpOnly/SameSite，生产环境启用 Secure；写操作校验会话绑定的 CSRF token。登录和注册共享 IP 限流，项目查询始终按用户 ID 授权。
 6. **日志双写**：`pino.multistream` 同时写终端与文件，`redact` 屏蔽 `authorization`/`cookie`，并在错误中间件里只记录摘要，不落请求体、密码、Cookie、令牌或会话 ID。
 
 ## 项目专属 Skill
@@ -188,7 +191,8 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 - 单个场景最多 200 个对象（前后端同时限制），超出时前端给出提示。
 - 保存为整体覆盖式更新，没有冲突检测与版本历史；多人同时编辑同一项目会以最后写入为准。
-- 用户账户仅在本机运行的 API 数据库中管理；没有密码重置、多因素认证或云同步功能。
+- 用户账户仅在本机 JSON 文件中管理；没有密码重置、多因素认证或云同步功能。
+- JSON 本地存储面向单个 API 进程，不要让多个 API 实例同时共享同一个 `DATA_DIR`。
 - 旋转以欧拉角（角度）存储，未做万向锁处理，适合基础摆放而非精确建模。
 - 移动端可基本操作，但属性面板与对象列表在窄屏下改为纵向堆叠，未做触屏手势优化。
-- `node:sqlite` 为实验 API，Node 大版本升级后需重新验证迁移与读写。
+- `node:sqlite` 为实验 API，仅用于旧数据迁移；Node 大版本升级后需重新验证迁移。

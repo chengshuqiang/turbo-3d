@@ -75,52 +75,13 @@ function applyMigrations(db: DatabaseSync): void {
   }
 }
 
-/** 打开（必要时创建）SQLite 数据库，并完成结构迁移。 */
+/** 仅供旧 SQLite 数据一次性迁移使用；不用于应用运行时持久化。 */
 export function openDatabase(config: AppConfig): DatabaseSync {
   fs.mkdirSync(config.dataDir, { recursive: true })
-  const db = new DatabaseSync(config.dbFilePath)
+  const db = new DatabaseSync(config.legacyDbFilePath)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(`PRAGMA busy_timeout = ${DB_BUSY_TIMEOUT_MS}`)
   applyMigrations(db)
   return db
-}
-
-/** 健康检查用的连通性探测，不抛异常。 */
-export function isDatabaseHealthy(db: DatabaseSync): boolean {
-  try {
-    db.prepare('SELECT 1 AS ok').get()
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** 在单个事务内执行写操作；异常时回滚并原样抛出。 */
-export function withTransaction<T>(db: DatabaseSync, operation: () => T): T {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = operation()
-    db.exec('COMMIT')
-    return result
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
-}
-
-/**
- * 在同一读快照内执行多条查询（例如 COUNT 与分页明细），
- * 避免并发写入导致 total 与实际列表条目不一致。
- */
-export function withReadTransaction<T>(db: DatabaseSync, operation: () => T): T {
-  db.exec('BEGIN DEFERRED')
-  try {
-    const result = operation()
-    db.exec('COMMIT')
-    return result
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
 }

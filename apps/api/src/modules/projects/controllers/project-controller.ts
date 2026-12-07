@@ -34,7 +34,7 @@ interface ProjectControllerDeps {
   logger: Logger
 }
 
-/** 负责 HTTP DTO 校验、状态码与响应映射，不直接访问数据库。 */
+/** 负责 HTTP DTO 校验、状态码与响应映射，不直接访问持久层。 */
 export class ProjectController {
   private readonly service: ProjectService
   private readonly logger: Logger

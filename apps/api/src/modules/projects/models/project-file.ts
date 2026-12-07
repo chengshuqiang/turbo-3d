@@ -1,0 +1,58 @@
+import { z } from 'zod'
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  SCENE_MAX_OBJECTS,
+} from '@3d-studio/shared'
+import { cameraSchema, sceneObjectSchema } from '../dto/project-dto.js'
+import type { ProjectEntity } from './project-entity.js'
+
+export const PROJECT_FILE_FORMAT_VERSION = 1
+
+export const projectFileSchema = z.strictObject({
+  formatVersion: z.literal(PROJECT_FILE_FORMAT_VERSION),
+  id: z.uuid(),
+  userId: z.uuid().nullable(),
+  name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
+  description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  objects: z.array(sceneObjectSchema).max(SCENE_MAX_OBJECTS),
+  camera: cameraSchema.nullable(),
+})
+
+const legacyProjectPayloadSchema = z
+  .object({
+    objects: z.array(sceneObjectSchema).max(SCENE_MAX_OBJECTS),
+    camera: cameraSchema.nullable().optional(),
+  })
+  .passthrough()
+
+export type ProjectFile = z.infer<typeof projectFileSchema>
+
+/** 转换旧 SQLite 场景记录；无效数据会中止迁移，避免静默丢失模型。 */
+export function legacyProjectToFile(row: ProjectEntity): ProjectFile {
+  let rawPayload: unknown
+  try {
+    rawPayload = JSON.parse(row.data) as unknown
+  } catch (error) {
+    throw new Error(`旧项目 ${row.id} 的场景 JSON 无法解析`, { cause: error })
+  }
+
+  const payload = legacyProjectPayloadSchema.safeParse(rawPayload)
+  if (!payload.success) {
+    throw new Error(`旧项目 ${row.id} 的场景数据不合法`, { cause: payload.error })
+  }
+
+  return projectFileSchema.parse({
+    formatVersion: PROJECT_FILE_FORMAT_VERSION,
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    description: row.description,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    objects: payload.data.objects,
+    camera: payload.data.camera ?? null,
+  })
+}

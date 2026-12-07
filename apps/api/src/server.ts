@@ -6,14 +6,14 @@ import {
   SHUTDOWN_TIMEOUT_MS,
 } from './common/constant.js'
 import { loadConfig, loadEnvFiles } from './config/app-config.js'
-import { openDatabase } from './db/database.js'
+import { migrateLegacySqliteData } from './db/legacy-sqlite-migration.js'
 import { ProjectRepository } from './modules/projects/repositories/project-repository.js'
 import { ProjectController } from './modules/projects/controllers/project-controller.js'
 import { ProjectService } from './modules/projects/services/project-service.js'
 import { AuthController } from './modules/auth/controllers/auth-controller.js'
 import { createAuthRateLimiter } from './modules/auth/middleware/auth-rate-limit.js'
 import { UserRepository } from './modules/auth/repositories/user-repository.js'
-import { SqliteSessionStore } from './modules/auth/repositories/sqlite-session-store.js'
+import { JsonSessionStore } from './modules/auth/repositories/json-session-store.js'
 import { AuthService } from './modules/auth/services/auth-service.js'
 import { createApp } from './app.js'
 import { createLogger } from './logger.js'
@@ -22,9 +22,14 @@ loadEnvFiles()
 
 const config = loadConfig()
 const logger = createLogger(config)
-const db = openDatabase(config)
-const repository = new ProjectRepository(db)
-const userRepository = new UserRepository(db)
+const userRepository = new UserRepository(config.usersFilePath)
+const sessionStore = new JsonSessionStore(config.sessionsFilePath)
+const repository = new ProjectRepository(config.projectsDir, userRepository)
+migrateLegacySqliteData(config, {
+  users: userRepository,
+  sessions: sessionStore,
+  projects: repository,
+})
 const authService = new AuthService(userRepository)
 const authController = new AuthController({
   service: authService,
@@ -34,11 +39,11 @@ const projectController = new ProjectController({
   service: new ProjectService(repository),
   logger,
 })
-const sessionStore = new SqliteSessionStore(db)
 const app = createApp({
   config,
   logger,
-  db,
+  storageHealth: () =>
+    userRepository.isHealthy() && sessionStore.isHealthy() && repository.isHealthy(),
   authController,
   authRateLimiter: createAuthRateLimiter(),
   projectController,
@@ -52,6 +57,7 @@ const server = app.listen(config.port, config.host, () => {
       port: config.port,
       nodeEnv: config.nodeEnv,
       dataDir: config.dataDir,
+      projectsDir: config.projectsDir,
       logDir: config.logDir,
       logToFile: config.logToFile,
     },
@@ -88,11 +94,6 @@ function shutdown(signal: NodeJS.Signals): void {
     if (error) {
       logger.error({ err: error }, 'api.shutdown.closeFailed')
       process.exit(EXIT_CODE_FAILURE)
-    }
-    try {
-      db.close()
-    } catch (closeError) {
-      logger.warn({ err: closeError }, 'api.shutdown.dbCloseFailed')
     }
     logger.info({ signal }, 'api.shutdown.completed')
     process.exit(EXIT_CODE_OK)

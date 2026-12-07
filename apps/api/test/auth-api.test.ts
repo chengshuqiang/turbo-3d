@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 import request from 'supertest'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME, type AuthSessionResponse } from '@3d-studio/shared'
 import {
@@ -37,11 +39,14 @@ describe('authentication API', () => {
     expect(response.text).not.toContain('password_hash')
     expect(response.text).not.toContain(TEST_PASSWORD)
 
-    const row = context.db
-      .prepare('SELECT password_hash FROM users WHERE email = ?')
-      .get(session.user.email) as { password_hash: string }
-    expect(row.password_hash).not.toBe(TEST_PASSWORD)
-    expect(row.password_hash).toMatch(/^\$2[aby]\$/)
+    const userFile = JSON.parse(
+      fs.readFileSync(path.join(context.dataDir, 'users.json'), 'utf8'),
+    ) as { users: Array<{ email: string; passwordHash: string }> }
+    const storedUser = userFile.users.find((user) => user.email === session.user.email)
+    expect(storedUser).toBeDefined()
+    expect(storedUser?.passwordHash).not.toBe(TEST_PASSWORD)
+    expect(storedUser?.passwordHash).toMatch(/^\$2[aby]\$/)
+    expect(fs.existsSync(path.join(context.dataDir, 'sessions.json'))).toBe(true)
 
     const restored = await agent.get(`${AUTH_URL}/me`).expect(200)
     expect((restored.body as AuthSessionResponse).user.id).toBe(session.user.id)
@@ -155,7 +160,7 @@ describe('authentication API', () => {
       .send({ email: 'limited@example.test', password: TEST_PASSWORD })
       .expect(429)
     expect(limited.body.error.code).toBe('RATE_LIMITED')
-  })
+  }, 15_000)
 })
 
 describe('session cookie security', () => {

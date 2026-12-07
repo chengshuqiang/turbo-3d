@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 import type request from 'supertest'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody, Project, ProjectListResponse, SceneObject } from '@3d-studio/shared'
@@ -82,6 +84,17 @@ describe('projects API', () => {
     expect(project.objectCount).toBe(0)
   })
 
+  it('项目目录被移除后，读取列表会重建目录并返回空列表', async () => {
+    const projectsDirectory = path.join(context.dataDir, 'projects')
+    fs.rmSync(projectsDirectory, { recursive: true, force: true })
+
+    const response = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+
+    expect((response.body as ProjectListResponse).items).toEqual([])
+    expect((response.body as ProjectListResponse).total).toBe(0)
+    expect(fs.existsSync(projectsDirectory)).toBe(true)
+  })
+
   it('列表返回分页信息并按更新时间倒序', async () => {
     await client.post(PROJECTS_URL).send({ name: '项目 A' }).expect(HTTP_STATUS_CREATED)
     await client.post(PROJECTS_URL).send({ name: '项目 B' }).expect(HTTP_STATUS_CREATED)
@@ -119,6 +132,31 @@ describe('projects API', () => {
     const project = created.body as Project
     const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
     expect((response.body as Project).objects[0]?.type).toBe('sphere')
+  })
+
+  it('以可编辑 JSON 文件保存场景，并读取编辑器中的更新', async () => {
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: 'JSON 场景', objects: [buildObject()] })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+    const projectPath = path.join(context.dataDir, 'projects', `${project.id}.json`)
+    const savedFile = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as {
+      formatVersion: number
+      name: string
+      objects: SceneObject[]
+    }
+
+    expect(savedFile.formatVersion).toBe(1)
+    expect(savedFile.name).toBe('JSON 场景')
+
+    fs.writeFileSync(
+      projectPath,
+      `${JSON.stringify({ ...savedFile, name: '由编辑器修改' }, null, 2)}\n`,
+      'utf8',
+    )
+    const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
+    expect((response.body as Project).name).toBe('由编辑器修改')
   })
 
   it('更新项目时整体替换对象并保留未提供字段', async () => {

@@ -13,7 +13,7 @@ dist-ssr/
 .env.*
 !.env.example
 
-# local runtime data (SQLite database & logs must never be committed)
+# local runtime data (JSON accounts/sessions/projects, legacy SQLite backups & logs)
 apps/api/data/
 apps/api/logs/
 data/

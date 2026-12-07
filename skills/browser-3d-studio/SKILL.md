@@ -28,7 +28,7 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 | 工具库   | `@vueuse/core`                            | 注意：**不是** `@use/vue`（该包不存在）                                                                                                                                           |
 | 3D       | three + OrbitControls + TransformControls | 仅通过 `src/three/*` 与 `use-scene-viewport` 访问，组件禁止直接 `new THREE.*`                                                                                                     |
 | 后端     | Express 5 + TypeScript                    | 保持 Node.js 技术栈；按 `modules/<module>` 划分 routes / controllers / services / repositories / dto / models，并共享 middleware / common / config / db；开发 `tsx`，构建用 `tsc` |
-| 持久化   | Node 内置 `node:sqlite`                   | 不引入需要原生编译的数据库驱动（本机无 C++ 工具链）                                                                                                                               |
+| 持久化   | 本地 JSON 文件                            | 用户、会话和场景项目分别保存为 JSON；SQLite 只用于旧数据的一次性迁移，不引入需要原生编译的数据库驱动                                                                              |
 | 日志     | pino + pino-pretty                        | **不用 pino-http**（NodeNext 下类型不可调用），访问日志由 `middleware/request-logger.ts` 输出                                                                                     |
 | 校验     | zod                                       | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
 
@@ -48,13 +48,13 @@ apps/api                  Express API
   src/modules/auth        用户、会话与认证分层模块
   src/modules/projects    项目所有权与场景 CRUD 分层模块
     routes                仅声明 URL、Controller 与中间件顺序
-    controllers           HTTP 边界转换与响应，不写数据库查询
+    controllers           HTTP 边界转换与响应，不直接读写存储
     services              业务流程与授权，不依赖 Express Request/Response
-    repositories          SQLite 查询与持久化
+    repositories          JSON 场景文件与认证数据访问
     dto                   输入校验与响应字段控制
     models                持久化 Entity，不作为 API DTO 返回
   src/routes              API 版本路由汇总
-  src/db                  连接、迁移与行映射
+  src/db                  旧 SQLite 数据的一次性迁移
   src/middleware          会话身份、CSRF、错误与 404 处理
   src/common              常量、业务错误、校验公共工具
   src/config              环境变量解析与校验
@@ -93,18 +93,18 @@ skills/                   项目专属规范（本文件）
 - 校验失败返回 400 + `VALIDATION_ERROR` + 最多 10 条 `details`；未知字段按严格对象拒绝。
 - 分页：`limit` 取值 1–200，默认 20；列表按 `updated_at` 倒序。
 - 新增端点时必须同步：shared 类型 → DTO/schema → route → controller → service → repository → 前端 `project-api.ts` → 测试。
-- Routes 仅映射路径和中间件；Controller 不查数据库；Service 不接收 Express 对象；Repository 集中所有 SQL。
+- Routes 仅映射路径和中间件；Controller 不读写存储；Service 不接收 Express 对象；Repository 集中持久化访问。
 - DTO 必须显式选择公开字段；严禁将 User Entity、密码哈希、Session 或内部数据库字段直接返回。
 
 ### 认证与会话
 
 - 密码使用 bcrypt 安全哈希；密码不得明文持久化或出现在日志/错误中。
-- 使用服务端 SQLite Session Store；禁止生产环境 MemoryStore，登出必须销毁服务端会话。
+- 使用服务端 JSON Session Store；禁止生产环境 MemoryStore，登出必须销毁服务端会话。
 - Cookie 使用 HttpOnly、SameSite=Lax；生产环境 Secure。反向代理仅通过明确配置的 `TRUST_PROXY_HOPS` 信任。
 - Cookie/会话 ID、CSRF token、密码及密码哈希不得写入日志；认证凭据及 CSRF token 不得写入 localStorage/sessionStorage。
 - Session secret 必须从环境变量加载，至少 32 个随机字节；不提供可部署的默认密钥。
 - 用户项目访问控制由后端强制执行；其他用户的项目不得通过响应区分其是否存在。
-- SQLite v2 迁移保留既有项目；若旧项目没有 owner，由首个注册用户认领，迁移不得静默删除数据。
+- SQLite 用户、会话和项目迁移到 JSON 文件时必须校验并完整写入，再将旧数据库归档；若旧项目没有 owner，由首个注册用户认领。
 
 ## 6. 状态管理约定
 
@@ -139,9 +139,10 @@ skills/                   项目专属规范（本文件）
 
 ## 8. 持久化与日志规范
 
-- SQLite 文件位于 `DATA_DIR`（默认 `apps/api/data/3d-studio.db`），库名可配；项目、用户与服务端会话共用该库；WAL 模式 + `busy_timeout`。
-- 结构变更通过 `MIGRATIONS` 追加版本并写 `PRAGMA user_version`；**禁止修改历史迁移条目**。
-- `data` 列损坏时降级为空场景，不允许让列表接口整体失败。
+- 场景项目位于 `DATA_DIR/projects/<UUID>.json`，用户资料位于 `DATA_DIR/users.json`，服务端会话位于 `DATA_DIR/sessions.json`；均为 UTF-8 可读 JSON。
+- 密码字段只保存 bcrypt 哈希；会话文件含服务端认证状态，禁止提交、分享或写入日志。
+- 旧 SQLite 数据由启动前的一次性迁移器导入；迁移幂等，只有所有 JSON 文件写入成功后才归档旧数据库。迁移失败时保留原数据库。
+- 所有 JSON 文件必须校验；损坏时显式报错，禁止静默降级为空对象或空场景。
 - 日志输出：开发环境 `pino-pretty` 可读 + 文件 `LOG_DIR/api.log`；生产环境单行 JSON。
 - 请求日志由 `middleware/request-logger.ts` 自写中间件产出（不依赖 pino-http），必须带 `requestId`；4xx 记 `warn`，5xx 记 `error`。
 - **禁止记录**：请求体、密码、密码哈希、CSRF token、会话 ID、Cookie、Authorization（已配置 `redact`）。
@@ -168,7 +169,7 @@ skills/                   项目专属规范（本文件）
 
 - 纯逻辑（`utils/*`）、store、错误归一化必须有单元测试（vitest，node 环境）。
 - API 每个端点的成功与失败路径都要覆盖：校验失败、404、分页越界、非法 JSON、匿名访问、CSRF、认证限流和跨用户项目隔离。
-- 认证测试必须验证密码哈希、服务端登出、会话 Cookie 属性和旧 SQLite 数据迁移保留。
+- 认证测试必须验证 JSON 中只存密码哈希、服务端登出、会话 Cookie 属性和旧 SQLite 数据迁移保留。
 - 测试使用独立临时数据目录，结束后删除；禁止依赖开发者本机数据。
 - 提交前 `lint-staged` 只检查暂存文件；完整校验用 `pnpm lint && pnpm typecheck && pnpm test && pnpm build`。
 
