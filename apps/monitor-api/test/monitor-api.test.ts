@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { after, test } from 'node:test'
+import request from 'supertest'
+import { createApp } from '../src/app.js'
+import type { MonitorEvent } from '../src/schemas.js'
+import { MonitorStorage } from '../src/storage.js'
+
+const fixtures: Array<{ root: string; storage: MonitorStorage }> = []
+const QUERY_TOKEN = 'monitor-query-secret-0123456789-abcdef'
+
+after(async () => {
+  await Promise.all(
+    fixtures.map(async ({ root, storage }) => {
+      await storage.close()
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+    }),
+  )
+})
+
+async function fixture(options: { rateMaxRequests?: number; maxDailyDataBytes?: number } = {}) {
+  const root = await mkdtemp(path.join(os.tmpdir(), `monitor-test-${randomUUID()}-`))
+  const { app, storage } = createApp({
+    queryToken: QUERY_TOKEN,
+    rateWindowMs: 60_000,
+    rateMaxRequests: options.rateMaxRequests ?? 120,
+    dataDir: path.join(root, 'data'),
+    logDir: path.join(root, 'logs'),
+    dataRetentionDays: 30,
+    logRetentionDays: 14,
+    corsOrigins: ['http://localhost:5173'],
+    logLevel: 'info',
+    maxLogFileBytes: 1_048_576,
+    maxRequestBytes: 128 * 1024,
+    maxDailyDataBytes: options.maxDailyDataBytes ?? 50 * 1024 * 1024,
+  })
+  await storage.initialize()
+  fixtures.push({ root, storage })
+  return { app, storage, root }
+}
+
+function event(overrides: Partial<MonitorEvent> = {}): MonitorEvent {
+  return {
+    id: randomUUID(),
+    category: 'page',
+    app: 'editor',
+    environment: 'test',
+    timestamp: new Date().toISOString(),
+    page: { title: 'Workspace', path: '/workspace', routeName: 'workspace' },
+    ...overrides,
+  }
+}
+
+test('health endpoint is public and healthy', async () => {
+  const { app } = await fixture()
+  const response = await request(app).get('/api/v1/health').expect(200)
+  assert.equal(response.body.status, 'ok')
+  assert.equal(typeof response.body.timestamp, 'string')
+  assert.match(response.headers['x-request-id'] ?? '', /^[0-9a-f-]{36}$/)
+})
+
+test('strict validation rejects unknown and privacy-sensitive fields without persisting them', async () => {
+  const { app, root } = await fixture()
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [{ ...event(), userId: 'private-user' }] })
+    .expect(400)
+  await request(app)
+    .post('/api/v1/events')
+    .send({
+      events: [
+        event({ custom: { name: 'interaction', properties: { session_id: 'private-session' } } }),
+      ],
+    })
+    .expect(400)
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ error: { name: 'Error', message: 'Bearer credential-value' } })] })
+    .expect(400)
+  assert.deepEqual(await readdir(path.join(root, 'data')), [])
+})
+
+test('ingestion is browser-safe while event queries require an independent bearer token', async () => {
+  const { app, root } = await fixture()
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event(), event({ category: 'route', app: 'preview' })] })
+    .expect(202, { accepted: 2 })
+  const day = new Date().toISOString().slice(0, 10)
+  const unauthorized = await request(app)
+    .get(`/api/v1/events?from=${day}&to=${day}`)
+    .set('Authorization', 'Bearer unrelated-secret')
+    .expect(401)
+  assert.equal(unauthorized.body.error.code, 'QUERY_AUTH_REQUIRED')
+  const result = await request(app)
+    .get(`/api/v1/events?from=${day}&to=${day}&category=page&app=editor`)
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(200)
+  assert.equal(result.body.events.length, 1)
+  assert.equal(result.body.events[0].app, 'editor')
+  assert.equal(result.body.events[0].receivedAt, undefined)
+  const data = await readFile(path.join(root, 'data', day, 'events.jsonl'), 'utf8')
+  assert.equal(data.split('\n').filter(Boolean).length, 2)
+  assert.equal(data.includes(QUERY_TOKEN), false)
+  const logContents = await readAllFiles(path.join(root, 'logs'))
+  assert.equal(logContents.includes(QUERY_TOKEN), false)
+})
+
+test('query rejects invalid and overlong date ranges and enforces bounded requests', async () => {
+  const { app } = await fixture({ rateMaxRequests: 20 })
+  await request(app)
+    .get('/api/v1/events?from=2026-99-99&to=2026-99-99')
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(400)
+  await request(app)
+    .get('/api/v1/events?from=2026-01-01&to=2026-02-01')
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(400)
+  await request(app).post('/api/v1/events').send({ events: [] }).expect(400)
+})
+
+test('structured logs are separated by type and date and rotate by size', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), `monitor-log-test-${randomUUID()}-`))
+  const date = new Date().toISOString().slice(0, 10)
+  const storage = new MonitorStorage({
+    dataDir: path.join(root, 'data'),
+    logDir: path.join(root, 'logs'),
+    dataRetentionDays: 30,
+    logRetentionDays: 14,
+    logLevel: 'info',
+    maxLogFileBytes: 2048,
+    maxDailyDataBytes: 1024 * 1024,
+  })
+  try {
+    await storage.initialize()
+    await storage.writeLog('access', 'info', {
+      requestId: 'req-1',
+      method: 'GET',
+      route: '/health',
+      statusCode: 200,
+      durationMs: 1,
+      message: 'health',
+    })
+    await storage.writeLog('error', 'error', { requestId: 'req-2', message: 'x'.repeat(1000) })
+    await storage.writeLog('access', 'info', { requestId: 'req-3', message: 'y'.repeat(1000) })
+
+    const accessFiles = (await readdir(path.join(root, 'logs', 'access'))).sort()
+    const errorFiles = await readdir(path.join(root, 'logs', 'error'))
+    assert.ok(accessFiles.every((name) => /^\d{4}-\d{2}-\d{2}-\d{3}\.jsonl$/.test(name)))
+    assert.ok(accessFiles.some((name) => name.startsWith(date)))
+    assert.ok(accessFiles.length >= 2, 'oversized access log should rotate')
+    assert.ok(errorFiles.every((name) => name.startsWith(date)))
+
+    const content = await readFile(path.join(root, 'logs', 'access', accessFiles[0]!), 'utf8')
+    assert.match(content, /"type":"access"/)
+    assert.match(content, /"requestId":"req-1"/)
+  } finally {
+    await storage.close()
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  }
+})
+
+test('retention cleanup removes expired receive-date partitions', async () => {
+  const { storage, root } = await fixture()
+  const oldDate = new Date(Date.UTC(2024, 0, 1))
+  await storage.appendEvents([event()], oldDate)
+  assert.equal(
+    await readFile(path.join(root, 'data', '2024-01-01', 'events.jsonl'), 'utf8').then(Boolean),
+    true,
+  )
+  await storage.cleanup(new Date(Date.UTC(2024, 1, 15)))
+  await assert.rejects(readFile(path.join(root, 'data', '2024-01-01', 'events.jsonl')), {
+    code: 'ENOENT',
+  })
+})
+
+test('CORS permits only configured browser origins', async () => {
+  const { app } = await fixture()
+  const allowed = await request(app)
+    .get('/api/v1/health')
+    .set('Origin', 'http://localhost:5173')
+    .expect(200)
+  assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:5173')
+  const denied = await request(app)
+    .get('/api/v1/health')
+    .set('Origin', 'https://untrusted.example')
+    .expect(200)
+  assert.equal(denied.headers['access-control-allow-origin'], undefined)
+})
+
+test('daily storage cap rejects batches without persisting partial data', async () => {
+  const { app, root } = await fixture({ maxDailyDataBytes: 1 })
+  const response = await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event()] })
+    .expect(507)
+  assert.equal(response.body.error.code, 'DAILY_STORAGE_LIMIT')
+  const day = new Date().toISOString().slice(0, 10)
+  await assert.rejects(readFile(path.join(root, 'data', day, 'events.jsonl')), { code: 'ENOENT' })
+})
+
+test('OpenAPI endpoint reflects strict event schemas and implemented paths', async () => {
+  const { app } = await fixture()
+  const response = await request(app).get('/openapi.json').expect(200)
+  assert.equal(response.body.paths['/api/v1/events'].post.operationId, 'ingestEvents')
+  assert.equal(response.body.components.schemas.MonitorEvent.additionalProperties, false)
+})
+
+async function readAllFiles(directory: string): Promise<string> {
+  let content = ''
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const target = path.join(directory, entry.name)
+    content += entry.isDirectory() ? await readAllFiles(target) : await readFile(target, 'utf8')
+  }
+  return content
+}

@@ -16,12 +16,17 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
 export const DEFAULT_TRUST_PROXY_HOPS = 0
 
 /** 日志文件名与脱敏字段。 */
-export const LOG_FILE_NAME = 'api.log'
+export const LOG_MAX_FILE_BYTES = 10 * 1024 * 1024
+export const LOG_RETENTION_DAYS = 30
+export const LOG_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000
+export const LOG_TYPES = ['app', 'access', 'error', 'security'] as const
 export const LOG_REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
   'res.headers["set-cookie"]',
 ]
+
+export type LogType = (typeof LOG_TYPES)[number]
 
 /** 请求 ID 响应头，便于把前端报错与后端日志对上。 */
 export const REQUEST_ID_HEADER = 'x-request-id'

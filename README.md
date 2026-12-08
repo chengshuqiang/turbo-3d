@@ -12,12 +12,16 @@
 - 点击选中、双击重命名、隐藏/显示、删除；属性面板调整位置、旋转、缩放和颜色。
 - 相机旋转/缩放/平移（OrbitControls）、网格与坐标轴开关、一键重置视角。
 - 项目保存/读取/删除，列表分页 20/50/100/200（默认 20），保存时记录相机视角。
+- 账户没有任何项目时，进入工作区会自动创建一个可查看、可编辑的默认 3D 汽车项目：车身、驾驶舱、车顶、车窗、四个车轮、前后灯和前后保险杠均为可选中、可变换、可改色的真实几何体；重复读取不会创建第二份。
+- 导入自包含 `.glb`（最大 20 MB），支持场景显示、对象选择/变换/隐藏/删除、项目保存重载与聚焦。
+- 导出所选对象或当前可见场景为 `.glb`，通过浏览器下载，可重新导入。
+- 三视图上传支持正视图、侧视图、俯视图预览、替换/移除和 PNG/JPEG 解码校验（每张最大 10 MB）；生成任务可查询。
 - 用户注册、登录、登出和会话恢复；服务端 HttpOnly 会话 Cookie、CSRF 校验和登录限流。
 - 项目由后端强制按所属用户隔离；未登录无法访问工作区或项目 API。
 - 加载态、空场景提示、空选中提示、错误提示，以及 WebGL 不可用时的降级说明。
 - 后端统一校验、统一错误结构、结构化请求/错误日志、健康检查。
 
-明确未实现（不作为“已完成”展示）：导入/导出模型文件、撤销重做、多选、雕刻/布尔/网格编辑工具、贴图与云同步。
+三视图 AI 重建当前未接入任何真实生成服务：提交会将任务记录为失败并说明未配置，不会伪造生成结果。尚未实现：`.gltf`/`.obj`/`.stl`、撤销重做、多选、雕刻/布尔/网格编辑工具、云同步。
 
 ## 环境要求
 
@@ -67,9 +71,12 @@ pnpm --filter @3d-studio/web dev     # 仅前端（vite）
 ```
 apps/
   api/                 Express API（modules/auth 与 modules/projects 分层，另含 middleware / common / config / db）
-  web/                 Vue 3 工作区（api / components / composables / stores / three / types / utils）
+  monitor-api/         独立遥测 API（独立配置、存储、日志与查询凭据）
+  web/                 Vue 3 工作区（pages / api / components / composables / stores / three / types / utils）
 packages/
   shared/              前后端共享的 API 类型与边界常量（唯一契约来源）
+  monitor-sdk/         独立浏览器遥测 SDK（不读取业务会话）
+docs/                  架构、API、3D 文件、监控与运维文档
 skills/
   browser-3d-studio/   项目专属开发规范（SKILL.md）
   apple-design/        基于 Apple HIG 原则整理的 UI/UX 设计 Skill（SKILL.md）
@@ -80,6 +87,7 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 
 - [`skills/browser-3d-studio/SKILL.md`](./skills/browser-3d-studio/SKILL.md)：所有代码改动前阅读，约束项目架构、API、3D 生命周期与测试。
 - [`skills/apple-design/SKILL.md`](./skills/apple-design/SKILL.md)：涉及工作区、控件、布局、色彩、字体或无障碍体验时一并阅读。该文件是依据 Apple 公开 Human Interface Guidelines 独立整理的项目参考，不是 Apple 官方规范；保留本项目主题与 Element Plus 约定，不复制 Apple 专有 UI 或资源。
+- [`docs/README.md`](./docs/README.md)：集中项目文档入口，涵盖架构、API、3D 文件、监控和运维。
 
 ## API
 
@@ -90,19 +98,24 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 - 登录/注册响应及 `GET /auth/me` 返回新的 CSRF token；令牌仅保存在前端内存中。
 - 项目 API 需要登录，数据按会话用户 ID 限定。其他用户的项目统一表现为 404。
 
-| 方法   | 路径                     | 说明                                         |
-| ------ | ------------------------ | -------------------------------------------- |
-| GET    | `/health`                | 健康检查（含本地 JSON 存储可用性）           |
-| GET    | `/auth/csrf`             | 初始化匿名会话并获取 CSRF token              |
-| POST   | `/auth/register`         | 注册并创建登录会话（邮箱、至少 12 字符密码） |
-| POST   | `/auth/login`            | 登录；失败不泄露账号是否存在                 |
-| POST   | `/auth/logout`           | 销毁服务端会话并清除 Cookie                  |
-| GET    | `/auth/me`               | 恢复当前登录用户                             |
-| GET    | `/projects?limit&offset` | 登录后列出当前用户项目                       |
-| POST   | `/projects`              | 登录后创建项目，返回 201                     |
-| GET    | `/projects/:id`          | 读取当前用户的完整项目                       |
-| PUT    | `/projects/:id`          | 更新当前用户项目（只覆盖传入字段）           |
-| DELETE | `/projects/:id`          | 删除当前用户项目，返回 204                   |
+| 方法   | 路径                                | 说明                                                    |
+| ------ | ----------------------------------- | ------------------------------------------------------- |
+| GET    | `/health`                           | 健康检查（含本地 JSON 存储可用性）                      |
+| GET    | `/openapi.json`                     | 当前业务 API 的 OpenAPI 文档                            |
+| GET    | `/auth/csrf`                        | 初始化匿名会话并获取 CSRF token                         |
+| POST   | `/auth/register`                    | 注册并创建登录会话（邮箱、至少 12 字符密码）            |
+| POST   | `/auth/login`                       | 登录；失败不泄露账号是否存在                            |
+| POST   | `/auth/logout`                      | 销毁服务端会话并清除 Cookie                             |
+| GET    | `/auth/me`                          | 恢复当前登录用户                                        |
+| GET    | `/projects?limit&offset`            | 登录后列出当前用户项目                                  |
+| POST   | `/projects`                         | 登录后创建项目，返回 201                                |
+| GET    | `/projects/:id`                     | 读取当前用户的完整项目                                  |
+| PUT    | `/projects/:id`                     | 更新当前用户项目（只覆盖传入字段）                      |
+| DELETE | `/projects/:id`                     | 删除当前用户项目，返回 204                              |
+| POST   | `/projects/:id/assets`              | 上传有效 GLB/PNG/JPEG 二进制资源（项目所有者）          |
+| GET    | `/projects/:id/assets/:assetId`     | 下载当前项目资源（项目所有者）                          |
+| POST   | `/projects/:id/generations`         | 校验三张视图并创建任务（当前失败：未配置真实 Provider） |
+| GET    | `/projects/:id/generations/:taskId` | 查询该项目的生成任务状态                                |
 
 注册/登录请求体示例：
 
@@ -133,13 +146,16 @@ AGENTS.md              AI 编码助手入口，指向上述规范
 ## 数据与日志位置
 
 - 场景项目：`apps/api/data/projects/<项目 UUID>.json`，UTF-8、缩进 JSON，可直接用 VS Code 等编辑器查看与修改。
+- 模型与参考图片：`apps/api/data/assets/<项目 UUID>/<资源 UUID>.(glb|png|jpeg)`；二进制与项目 JSON 分开存储，资源 API 按登录用户和项目所有权授权。删除项目会清理该项目资源及任务记录。
 - 用户资料：`apps/api/data/users.json`；密码只保存 bcrypt 哈希，不保存明文。
 - 服务端会话：`apps/api/data/sessions.json`；会话 ID、Cookie 会话内容和 CSRF token 仅由后端读取，不会发到浏览器持久存储或写入日志。
-- 日志：`apps/api/logs/api.log`（开发环境同时以 `pino-pretty` 输出到终端）
+- 业务日志：`apps/api/logs/<type>/<type>-YYYY-MM-DD[.rotation].log`，按 UTC 日期分为 `app`、`access`、`error`、`security`；默认单文件 10 MiB、保留 30 天。监控服务有独立日志配置和目录。
 - 这些文件和日志都已被 `.gitignore` 忽略，**不会进入版本控制**；`users.json` 与 `sessions.json` 含有敏感认证信息，不要分享或手动改写。
 - 首次启动新版 API 时，旧 SQLite 中的用户、会话与场景会迁移到 JSON；全部导入成功后旧数据库会移入 `apps/api/data/legacy-sqlite-backup/`，不再被应用使用。迁移失败会中止启动并保留原数据库。首次升级前建议停止旧服务并备份整个 `apps/api/data` 目录。
 
 场景 JSON 包含 `formatVersion`、`id`、`userId`、名称、描述、对象、相机和时间戳。可在 API 停止时编辑场景文件，修改后重启；不要更改文件名、项目 ID 或所属用户 ID。格式不合法或违反场景约束的文件会明确报错，不会被静默清空。
+
+导入只支持包含资源的自包含 glTF 2.0 二进制 `.glb`，单文件上限 20 MB，最多 1,000 个网格、5,000 个节点和 1,000 万 accessor 元素；不支持外部纹理、`.gltf` JSON+资源组、OBJ 或 STL。三视图图片需为可读取的 PNG/JPEG，每张上限 10 MB、宽高不超过 4,096 像素；每项目最多 500 个文件资源。资源 API 检查文件签名/结构和大小，浏览器还会解码预览及 GLB 场景；项目对象保存资源 ID、变换和可见性，不把二进制塞入 JSON。AI 生成目前没有 Provider、服务商配置或密钥环境变量；配置真实服务前需选定并实现服务端 Provider/Adapter，密钥届时只应由服务端环境变量提供。
 
 修改位置（复制 `.env.example` 到 `apps/api/.env` 后调整）：
 
@@ -161,6 +177,18 @@ REQUEST_TIMEOUT_MS=15000
 
 前端接口地址通过 `apps/web/.env` 的 `VITE_API_BASE_URL` 覆盖（只填服务地址，不要带 `/api/v1`；默认已指向本地 4000 端口）。
 
+### 独立监控服务
+
+监控服务默认监听 `127.0.0.1:4010`。复制 `apps/monitor-api/.env.example` 到
+`apps/monitor-api/.env`，为 `MONITOR_QUERY_TOKEN` 配置独立随机值，再运行
+`pnpm --filter @3d-studio/monitor-api dev`。浏览器 SDK 只有在 Web 环境显式设置
+`VITE_MONITOR_ENABLED=true` 和 `VITE_MONITOR_API_BASE_URL` 时才启动；默认关闭。
+SDK 不读取业务会话，API 请求自动采集默认关闭。监控 API 与业务 API 使用独立数据目录、
+日志目录和凭据。详细配置见 [`docs/monitoring.md`](./docs/monitoring.md)。
+
+业务 API 文档位于 `/api/v1/openapi.json`；监控 API 文档位于 `/openapi.json`。
+完整文档索引见 [`docs/README.md`](./docs/README.md)。
+
 ## 技术决策说明
 
 1. **`@use/vue` 不存在**：npm 上该包名返回 404。Vue 3 对应的官方组合式工具库是 `@vueuse/core@15`，本项目使用后者。
@@ -169,6 +197,7 @@ REQUEST_TIMEOUT_MS=15000
 4. **Element Plus 全量引入**：MVP 阶段优先保证稳定与可调试性，暂不引入按需加载插件；构建产物因此偏大（gzip 约 500 kB），后续可改为按需引入。
 5. **本地身份认证**：密码使用 bcrypt 哈希；会话由本地 JSON Session Store 持久化，Cookie 使用 HttpOnly/SameSite，生产环境启用 Secure；写操作校验会话绑定的 CSRF token。登录和注册共享 IP 限流，项目查询始终按用户 ID 授权。
 6. **日志双写**：`pino.multistream` 同时写终端与文件，`redact` 屏蔽 `authorization`/`cookie`，并在错误中间件里只记录摘要，不落请求体、密码、Cookie、令牌或会话 ID。
+7. **3D 文件能力边界**：仅支持自包含 GLB，资源以项目 UUID 作用域保存并在删除项目时清理；导出范围为所选对象或当前可见场景。三视图任务会持久化失败状态；真实 AI 服务尚未接入，不会声称生成成功。
 
 ## 项目专属 Skill
 
@@ -196,3 +225,4 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - 旋转以欧拉角（角度）存储，未做万向锁处理，适合基础摆放而非精确建模。
 - 移动端可基本操作，但属性面板与对象列表在窄屏下改为纵向堆叠，未做触屏手势优化。
 - `node:sqlite` 为实验 API，仅用于旧数据迁移；Node 大版本升级后需重新验证迁移。
+- 默认汽车项目在用户项目数为 0 时由 `GET /projects` 幂等创建；如果用户删除全部项目，下一次读取列表会重新创建一台默认汽车。

@@ -26,6 +26,7 @@ describe('error logging', () => {
     await request(app).get('/failure?access_token=secret-value').expect(404)
 
     expect(output).toContain('"path":"/failure"')
+    expect(output).toContain('"logType":"error"')
     expect(output).not.toContain('secret-value')
   })
 })

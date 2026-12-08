@@ -18,7 +18,9 @@ import type {
 import {
   DEFAULT_PROJECT_DESCRIPTION,
   DEFAULT_PROJECT_NAME,
+  DUPLICATE_OBJECT_SUFFIX,
   OBJECT_NAME_START_INDEX,
+  OBJECT_DUPLICATE_OFFSET_X,
 } from '../constant'
 import type { AxisKey, LoadedProject, TransformGroup } from '../types'
 import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '../utils/camera'
@@ -78,6 +80,53 @@ export const useProjectStore = defineStore('project', () => {
     return object
   }
 
+  function addImportedMesh(assetId: string, name: string): SceneObject | null {
+    if (!canAddObject.value || !projectId.value) {
+      return null
+    }
+    const object: SceneObject = {
+      id: createSceneObjectId(),
+      name,
+      type: 'importedMesh',
+      assetId,
+      visible: true,
+      color: DEFAULT_OBJECT_COLOR,
+      transform: createDefaultTransform('box', objects.value.length),
+    }
+    objects.value = [...objects.value, object]
+    selectedId.value = object.id
+    isDirty.value = true
+    return object
+  }
+
+  function duplicateSelectedObject(): SceneObject | null {
+    const source = selectedObject.value
+    if (!source || !canAddObject.value) {
+      return null
+    }
+
+    const baseName = `${source.name}${DUPLICATE_OBJECT_SUFFIX}`
+    let name = baseName
+    let suffix = 2
+    while (objects.value.some((object) => object.name === name)) {
+      name = `${baseName} ${suffix}`
+      suffix += 1
+    }
+
+    const duplicate = cloneSceneObject(source)
+    duplicate.id = createSceneObjectId()
+    duplicate.name = name
+    duplicate.visible = true
+    duplicate.transform.position.x = clampTransformValue(
+      'position',
+      duplicate.transform.position.x + OBJECT_DUPLICATE_OFFSET_X,
+    )
+    objects.value = [...objects.value, duplicate]
+    selectedId.value = duplicate.id
+    isDirty.value = true
+    return duplicate
+  }
+
   function selectObject(id: string | null): void {
     selectedId.value = id !== null && findObject(id) ? id : null
   }
@@ -128,7 +177,7 @@ export const useProjectStore = defineStore('project', () => {
 
   function setGeometryParameter(id: string, key: GeometryParameterKey, value: number): void {
     const object = findObject(id)
-    if (!object || !Number.isFinite(value)) {
+    if (!object || object.type === 'importedMesh' || !Number.isFinite(value)) {
       return
     }
     const definition = GEOMETRY_PARAMETERS_BY_TYPE[object.type].find(
@@ -295,6 +344,8 @@ export const useProjectStore = defineStore('project', () => {
     canRemoveSelected,
     selectedObject,
     addObject,
+    addImportedMesh,
+    duplicateSelectedObject,
     selectObject,
     setProjectName,
     renameObject,

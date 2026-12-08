@@ -126,7 +126,10 @@ describe('authentication API', () => {
       .get(PROJECTS_URL)
       .expect(200)
       .expect((response) => {
-        expect(response.body.items).toHaveLength(0)
+        const items = response.body.items as Array<{ id: string; name: string }>
+        expect(items.map((item) => item.id)).not.toContain(projectId)
+        expect(items).toHaveLength(1)
+        expect(items[0]?.name).toBe('我的汽车')
       })
     await other.agent.get(`${PROJECTS_URL}/${projectId}`).expect(404)
     await other.agent

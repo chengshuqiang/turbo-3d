@@ -10,6 +10,7 @@ import {
   CAMERA_DEFAULT_POSITION,
   CAMERA_DEFAULT_TARGET,
   CAMERA_FAR,
+  CAMERA_FOCUS_PADDING,
   CAMERA_FOV,
   CAMERA_NEAR,
   CLICK_DRAG_THRESHOLD_PX,
@@ -40,13 +41,12 @@ import {
   SHADOW_MAP_SIZE,
 } from '../constant'
 import { createGeometry, getMeshBaseRotation, isDoubleSided } from './geometry-factory'
+import { exportGlb as exportGlbFile, parseGlb } from './glb-file'
 
 interface ManagedObject {
   group: THREE.Group
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
-  geometry: THREE.BufferGeometry
   geometrySignature: string
-  material: THREE.MeshStandardMaterial
+  isReady: boolean
 }
 
 export interface SceneManagerOptions {
@@ -58,14 +58,22 @@ export interface SceneManagerOptions {
   onCameraChange?: (state: CameraState) => void
   /** 视口 Gizmo 拖动结束时回传业务变换。 */
   onTransformChange?: (id: string, transform: Transform) => void
+  loadAsset?: (assetId: string) => Promise<ArrayBuffer>
+  onAssetError?: (objectId: string, error: Error) => void
 }
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
-  if (Array.isArray(material)) {
-    material.forEach((item) => item.dispose())
-    return
+  const materials = Array.isArray(material) ? material : [material]
+  const textures = new Set<THREE.Texture>()
+  for (const item of materials) {
+    for (const value of Object.values(item)) {
+      if (value instanceof THREE.Texture) {
+        textures.add(value)
+      }
+    }
+    item.dispose()
   }
-  material.dispose()
+  textures.forEach((texture) => texture.dispose())
 }
 
 /**
@@ -86,6 +94,9 @@ function disposeNodeResources(node: THREE.Object3D): void {
 }
 
 function getGeometrySignature(object: SceneObject): string {
+  if (object.type === 'importedMesh') {
+    return `importedMesh:${object.assetId ?? ''}`
+  }
   return JSON.stringify(withGeometryDefaults(object.type, object.geometry))
 }
 
@@ -115,6 +126,8 @@ export class SceneManager {
   private readonly objects = new Map<string, ManagedObject>()
   private readonly resizeObserver: ResizeObserver
   private readonly onTransformChange: ((id: string, transform: Transform) => void) | undefined
+  private readonly loadAsset: ((assetId: string) => Promise<ArrayBuffer>) | undefined
+  private readonly onAssetError: ((objectId: string, error: Error) => void) | undefined
 
   private selectionHelper: THREE.BoxHelper | null = null
   private selectedId: string | null = null
@@ -128,6 +141,8 @@ export class SceneManager {
     this.onSelect = options.onSelect
     this.onCameraChange = options.onCameraChange
     this.onTransformChange = options.onTransformChange
+    this.loadAsset = options.loadAsset
+    this.onAssetError = options.onAssetError
 
     this.scene = new THREE.Scene()
     this.scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR)
@@ -284,13 +299,16 @@ export class SceneManager {
 
     const candidates = [...this.objects.values()]
       .filter((managed) => managed.group.visible)
-      .map((managed) => managed.mesh)
-
-    const hit = this.raycaster.intersectObjects(candidates, false)[0]
+      .map((managed) => managed.group)
+    const hit = this.raycaster.intersectObjects(candidates, true)[0]
     if (!hit) {
       return null
     }
-    const id = hit.object.userData.objectId
+    let node: THREE.Object3D | null = hit.object
+    while (node && typeof node.userData.objectId !== 'string') {
+      node = node.parent
+    }
+    const id = node?.userData.objectId
     return typeof id === 'string' ? id : null
   }
 
@@ -330,8 +348,86 @@ export class SceneManager {
   }
 
   private createManagedObject(object: SceneObject): ManagedObject {
-    const geometry = createGeometry(object.type, object.geometry)
+    const group = new THREE.Group()
+    group.name = `object-${object.id}`
+    group.userData.objectId = object.id
+    const managed = { group, geometrySignature: '', isReady: false }
+    this.replaceVisual(managed, object)
+    return managed
+  }
+
+  private applyObjectState(managed: ManagedObject, object: SceneObject): void {
     const geometrySignature = getGeometrySignature(object)
+    if (managed.geometrySignature !== geometrySignature) {
+      this.replaceVisual(managed, object)
+    }
+
+    const { position, rotation, scale } = object.transform
+    managed.group.position.set(position.x, position.y, position.z)
+    managed.group.rotation.set(
+      rotation.x * DEGREES_TO_RADIANS,
+      rotation.y * DEGREES_TO_RADIANS,
+      rotation.z * DEGREES_TO_RADIANS,
+    )
+    managed.group.scale.set(scale.x, scale.y, scale.z)
+    managed.group.visible = object.visible
+    managed.group.name = object.name
+  }
+
+  private replaceVisual(managed: ManagedObject, object: SceneObject): void {
+    for (const child of [...managed.group.children]) {
+      managed.group.remove(child)
+      disposeNodeResources(child)
+    }
+    managed.geometrySignature = getGeometrySignature(object)
+    if (object.type === 'importedMesh') {
+      if (!object.assetId || !this.loadAsset) {
+        this.onAssetError?.(object.id, new Error('未配置导入模型资源读取能力'))
+        return
+      }
+      const { assetId } = object
+      void this.loadAsset(assetId).then(
+        (data) => {
+          if (this.disposed || this.objects.get(object.id) !== managed) {
+            return
+          }
+          void parseGlb(data).then(
+            (gltf) => {
+              if (this.disposed || this.objects.get(object.id) !== managed) {
+                disposeNodeResources(gltf.scene)
+                return
+              }
+              gltf.scene.traverse((node) => {
+                if (node instanceof THREE.Mesh) {
+                  node.userData.objectId = object.id
+                }
+              })
+              managed.group.add(gltf.scene)
+              managed.isReady = true
+              this.applyObjectState(managed, object)
+              if (this.selectedId === object.id) {
+                this.setSelected(object.id)
+              }
+            },
+            (error: unknown) => {
+              managed.isReady = false
+              const reason = error instanceof Error ? error : new Error('GLB 模型解析失败')
+              this.onAssetError?.(object.id, reason)
+            },
+          )
+        },
+        (error: unknown) => {
+          managed.isReady = false
+          this.onAssetError?.(
+            object.id,
+            error instanceof Error ? error : new Error('无法读取模型资源'),
+          )
+        },
+      )
+      return
+    }
+
+    const geometry = createGeometry(object.type, object.geometry)
     const material = new THREE.MeshStandardMaterial({
       color: object.color,
       roughness: MATERIAL_ROUGHNESS,
@@ -344,35 +440,8 @@ export class SceneManager {
     mesh.receiveShadow = true
     mesh.rotation.copy(getMeshBaseRotation(object.type))
     mesh.userData.objectId = object.id
-
-    const group = new THREE.Group()
-    group.name = `object-${object.id}`
-    group.add(mesh)
-
-    return { group, mesh, geometry, geometrySignature, material }
-  }
-
-  private applyObjectState(managed: ManagedObject, object: SceneObject): void {
-    const geometrySignature = getGeometrySignature(object)
-    if (managed.geometrySignature !== geometrySignature) {
-      const nextGeometry = createGeometry(object.type, object.geometry)
-      managed.geometry.dispose()
-      managed.geometry = nextGeometry
-      managed.geometrySignature = geometrySignature
-      managed.mesh.geometry = nextGeometry
-    }
-
-    const { position, rotation, scale } = object.transform
-    managed.group.position.set(position.x, position.y, position.z)
-    managed.group.rotation.set(
-      rotation.x * DEGREES_TO_RADIANS,
-      rotation.y * DEGREES_TO_RADIANS,
-      rotation.z * DEGREES_TO_RADIANS,
-    )
-    managed.group.scale.set(scale.x, scale.y, scale.z)
-    managed.group.visible = object.visible
-    managed.material.color.set(object.color)
-    managed.mesh.name = object.name
+    managed.group.add(mesh)
+    managed.isReady = true
   }
 
   /** 高亮选中对象；传 null 清除高亮。 */
@@ -388,12 +457,12 @@ export class SceneManager {
       return
     }
     const managed = this.objects.get(id)
-    if (!managed || !managed.group.visible) {
+    if (!managed || !managed.group.visible || !managed.isReady) {
       this.transformControls.detach()
       return
     }
     this.transformControls.attach(managed.group)
-    const helper = new THREE.BoxHelper(managed.mesh, SELECTION_BOX_COLOR)
+    const helper = new THREE.BoxHelper(managed.group, SELECTION_BOX_COLOR)
     const material = helper.material as THREE.LineBasicMaterial
     material.depthTest = false
     helper.renderOrder = SELECTION_HELPER_RENDER_ORDER
@@ -422,6 +491,40 @@ export class SceneManager {
     this.transformControls.setMode(mode)
   }
 
+  focusSelected(): boolean {
+    if (!this.selectedId) {
+      return false
+    }
+    const managed = this.objects.get(this.selectedId)
+    if (!managed || !managed.group.visible || !managed.isReady) {
+      return false
+    }
+
+    const bounds = new THREE.Box3().setFromObject(managed.group)
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere())
+    const direction = this.camera.position.clone().sub(this.controls.target)
+    if (direction.lengthSq() === 0) {
+      direction.set(1, 1, 1)
+    }
+    direction.normalize()
+
+    const verticalHalfFov = THREE.MathUtils.degToRad(this.camera.fov / 2)
+    const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * this.camera.aspect)
+    const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov)
+    const distance = Math.max(
+      ORBIT_MIN_DISTANCE,
+      (sphere.radius * CAMERA_FOCUS_PADDING) / Math.sin(limitingHalfFov),
+    )
+    this.controls.maxDistance = Math.max(ORBIT_MAX_DISTANCE, distance)
+    this.camera.far = Math.max(CAMERA_FAR, distance + sphere.radius * 2)
+    this.controls.target.copy(sphere.center)
+    this.camera.position.copy(sphere.center).addScaledVector(direction, distance)
+    this.camera.updateProjectionMatrix()
+    this.controls.update()
+    this.onCameraChange?.(this.getCameraState())
+    return true
+  }
+
   /** 读取当前相机状态用于保存项目。 */
   getCameraState(): CameraState {
     const { position } = this.camera
@@ -432,10 +535,42 @@ export class SceneManager {
     }
   }
 
+  async exportGlb(objectId?: string): Promise<ArrayBuffer> {
+    const selected = objectId ? this.objects.get(objectId) : undefined
+    if (objectId && !selected) {
+      throw new Error('所选对象不存在')
+    }
+    if (selected && !selected.group.visible) {
+      throw new Error('隐藏对象不能导出')
+    }
+    const sourceObjects = objectId
+      ? selected
+        ? [selected]
+        : []
+      : [...this.objects.values()].filter((item) => item.group.visible)
+    for (const item of sourceObjects) {
+      if (!item.isReady) {
+        throw new Error('导入模型尚未加载完成')
+      }
+    }
+    if (sourceObjects.length === 0) {
+      throw new Error('没有可导出的对象')
+    }
+    return exportGlbFile(sourceObjects.map((item) => item.group))
+  }
+
+  async validateGlb(data: ArrayBuffer): Promise<void> {
+    const gltf = await parseGlb(data)
+    disposeNodeResources(gltf.scene)
+  }
+
   /** 应用相机状态；传 null 回到默认视角。 */
   applyCameraState(state: CameraState | null): void {
     const position = state?.position ?? CAMERA_DEFAULT_POSITION
     const target = state?.target ?? CAMERA_DEFAULT_TARGET
+    const distance = Math.hypot(position.x - target.x, position.y - target.y, position.z - target.z)
+    this.controls.maxDistance = Math.max(ORBIT_MAX_DISTANCE, distance)
+    this.camera.far = Math.max(CAMERA_FAR, distance * 2)
     this.camera.position.set(position.x, position.y, position.z)
     this.controls.target.set(target.x, target.y, target.z)
     this.controls.update()

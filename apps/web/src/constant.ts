@@ -12,6 +12,7 @@ export const DEFAULT_API_BASE_URL = 'http://localhost:4000'
 
 /** 请求超时时间（毫秒）。 */
 export const REQUEST_TIMEOUT_MS = 15_000
+export const EXPORT_URL_REVOKE_DELAY_MS = 1_000
 
 /** 项目默认信息。 */
 export const DEFAULT_PROJECT_NAME = '未命名场景'
@@ -19,6 +20,8 @@ export const DEFAULT_PROJECT_DESCRIPTION = ''
 
 /** 新对象命名的起始序号。 */
 export const OBJECT_NAME_START_INDEX = 1
+export const DUPLICATE_OBJECT_SUFFIX = ' 副本'
+export const OBJECT_DUPLICATE_OFFSET_X = 0.75
 
 /** 视图与交互文案。 */
 export const APP_TITLE = '3D Studio'
@@ -55,6 +58,8 @@ export const CAMERA_DEFAULT_TARGET = { x: 0, y: 0.5, z: 0 }
 export const CAMERA_STATE_PRECISION = 3
 export const ORBIT_MIN_DISTANCE = 1.5
 export const ORBIT_MAX_DISTANCE = 80
+/** 聚焦模型时为视锥保留的额外边距。 */
+export const CAMERA_FOCUS_PADDING = 1.25
 export const ORBIT_DAMPING_FACTOR = 0.08
 /** 限制俯仰角，防止相机穿到地面以下看到“反面世界”。 */
 export const ORBIT_MAX_POLAR_ANGLE = Math.PI * 0.495

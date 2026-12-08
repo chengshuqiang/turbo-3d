@@ -10,6 +10,12 @@ import { loadConfig } from '../../src/config/app-config.js'
 import { ProjectRepository } from '../../src/modules/projects/repositories/project-repository.js'
 import { ProjectController } from '../../src/modules/projects/controllers/project-controller.js'
 import { ProjectService } from '../../src/modules/projects/services/project-service.js'
+import { ProjectAssetController } from '../../src/modules/projects/controllers/project-asset-controller.js'
+import { ProjectAssetRepository } from '../../src/modules/projects/repositories/project-asset-repository.js'
+import { ProjectAssetService } from '../../src/modules/projects/services/project-asset-service.js'
+import { GenerationTaskController } from '../../src/modules/projects/controllers/generation-task-controller.js'
+import { GenerationTaskRepository } from '../../src/modules/projects/repositories/generation-task-repository.js'
+import { GenerationTaskService } from '../../src/modules/projects/services/generation-task-service.js'
 import { AuthController } from '../../src/modules/auth/controllers/auth-controller.js'
 import { createAuthRateLimiter } from '../../src/modules/auth/middleware/auth-rate-limit.js'
 import { UserRepository } from '../../src/modules/auth/repositories/user-repository.js'
@@ -47,6 +53,8 @@ export function createTestContext(
   const users = new UserRepository(config.usersFilePath)
   const sessions = new JsonSessionStore(config.sessionsFilePath)
   const projectRepository = new ProjectRepository(config.projectsDir, users)
+  const projectAssets = new ProjectAssetRepository(config.assetsDir)
+  const projectService = new ProjectService(projectRepository, projectAssets)
   const authService = new AuthService(users)
   const logger = createSilentLogger()
   const app = createApp({
@@ -56,12 +64,23 @@ export function createTestContext(
     authController: new AuthController({
       service: authService,
       secureCookies: config.nodeEnv === 'production',
+      securityLogger: logger.child({ logType: 'security' }),
     }),
     authRateLimiter: createAuthRateLimiter(),
     projectController: new ProjectController({
-      service: new ProjectService(projectRepository),
+      service: projectService,
       logger,
     }),
+    projectAssetController: new ProjectAssetController(
+      new ProjectAssetService(projectService, projectAssets),
+    ),
+    generationTaskController: new GenerationTaskController(
+      new GenerationTaskService(
+        projectService,
+        projectAssets,
+        new GenerationTaskRepository(config.assetsDir),
+      ),
+    ),
     sessionStore: sessions,
   })
 

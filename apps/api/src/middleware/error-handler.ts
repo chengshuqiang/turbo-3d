@@ -44,9 +44,11 @@ function buildErrorBody(
  * 5xx 记录完整堆栈；4xx 只记录摘要，且始终不打印请求体与请求头，避免敏感数据落盘。
  */
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
+  const errorLogger = logger.child({ logType: 'error' })
+
   return (error, req, res, _next) => {
     const requestId = typeof req.id === 'string' ? req.id : undefined
-    const log = logger.child({ requestId, method: req.method, path: req.path })
+    const log = errorLogger.child({ requestId, method: req.method, path: req.path })
     const write = (status: number, body: ApiErrorBody): void => {
       res.status(status).json(body)
     }

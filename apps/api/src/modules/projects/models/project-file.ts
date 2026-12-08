@@ -13,6 +13,7 @@ export const projectFileSchema = z.strictObject({
   formatVersion: z.literal(PROJECT_FILE_FORMAT_VERSION),
   id: z.uuid(),
   userId: z.uuid().nullable(),
+  isDefault: z.boolean().optional(),
   name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
   description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH),
   createdAt: z.iso.datetime(),

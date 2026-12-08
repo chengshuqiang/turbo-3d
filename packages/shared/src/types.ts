@@ -26,6 +26,8 @@ export type PrimitiveType =
   | 'dodecahedron'
   | 'torusKnot'
 
+export type SceneObjectType = PrimitiveType | 'importedMesh'
+
 export type GeometryParameterKey =
   | 'width'
   | 'height'
@@ -68,12 +70,42 @@ export interface Transform {
 export interface SceneObject {
   id: string
   name: string
-  type: PrimitiveType
+  type: SceneObjectType
   visible: boolean
   /** 十六进制颜色，形如 `#009b62`。 */
   color: string
   geometry?: GeometryParameters
+  /** Server-side GLB asset ID for imported meshes. */
+  assetId?: string
   transform: Transform
+  /** 可选逻辑分组标识；组内对象仍分别保持可编辑。 */
+  groupId?: string
+  /** 可选逻辑分组名称。 */
+  groupName?: string
+}
+
+export type SceneAssetFormat = 'glb' | 'png' | 'jpeg'
+
+export interface SceneAssetResponse {
+  id: string
+  format: SceneAssetFormat
+  size: number
+}
+
+export type GenerationTaskStatus = 'failed'
+
+export interface GenerationTaskResponse {
+  id: string
+  status: GenerationTaskStatus
+  message: string
+  createdAt: string
+  sourceAssetIds: string[]
+}
+
+export interface CreateGenerationTaskInput {
+  frontAssetId: string
+  sideAssetId: string
+  topAssetId: string
 }
 
 /** 相机状态，用于保存/恢复视角。 */

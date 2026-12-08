@@ -1,0 +1,41 @@
+# Monitor API
+
+Standalone telemetry service. It has its own environment, event storage, query credential, and logs; it does not import business authentication, users, projects, repositories, or database modules.
+
+## Run
+
+Copy `.env.example` to `.env`, replace `MONITOR_QUERY_TOKEN` with a newly generated independent random value, then run from the monorepo root:
+
+```powershell
+pnpm --filter @3d-studio/monitor-api dev
+```
+
+Default listener: `127.0.0.1:4010`. The browser SDK posts without cookies or authorization headers; its origin must be listed in `MONITOR_CORS_ORIGINS`. The query endpoint alone requires `Authorization: Bearer <MONITOR_QUERY_TOKEN>`. Never reuse a business secret.
+
+## API
+
+- `GET /api/v1/health` reports service and storage health.
+- `POST /api/v1/events` accepts `{ "events": [MonitorEvent, ...] }` and returns `202`. No credential is required; input is strictly schema-validated and bounded.
+- `GET /api/v1/events?from=YYYY-MM-DD&to=YYYY-MM-DD&category=...&app=...&limit=...` returns newest-first accepted events. The date range is required and limited to 31 UTC days; `limit` is 1–500 (default 100). A separate query bearer token is required.
+- `GET /openapi.json` serves the OpenAPI 3.0 document, with event components generated from the runtime Zod schemas.
+
+Events support `page`, `route`, `performance`, `js-error`, `resource-error`, `api`, and `custom` categories. Extra fields are rejected. The API does not accept or persist cookies, credentials, user/session IDs, form data, request/response bodies, or arbitrary request headers. Page paths must not include query strings or fragments; custom property keys are checked against a sensitive-field denylist.
+
+Limits: 100 events per batch, 128 KiB per request, 16 KiB per event, 120 requests per minute per client, 50 MiB of stored events per UTC day, and 31 days per query. Data is appended to `<MONITOR_DATA_DIR>/YYYY-MM-DD/events.jsonl`; expired UTC date partitions are removed according to `MONITOR_DATA_RETENTION_DAYS`.
+
+## Logs
+
+Logs are separate from business logs and stored as structured JSONL under `<MONITOR_LOG_DIR>/<type>/YYYY-MM-DD-NNN.jsonl`. Categories include `app`, `access`, `ingestion`, and `error`. Files rotate at `MONITOR_LOG_MAX_FILE_BYTES`; at most 32 files per category are retained, and date-based cleanup follows `MONITOR_LOG_RETENTION_DAYS` (default 14 days). Dates use UTC. Access logs include a generated request ID, method, route template, status, duration, and accepted event count only; they do not contain query values, event payloads, client IPs, or authorization headers.
+
+## Configuration
+
+See `.env.example`. `MONITOR_*` variables are namespaced to keep this process independent:
+
+- `MONITOR_HOST`, `MONITOR_PORT`, `MONITOR_CORS_ORIGINS`
+- `MONITOR_DATA_DIR`, `MONITOR_DATA_RETENTION_DAYS`
+- `MONITOR_LOG_DIR`, `MONITOR_LOG_LEVEL`, `MONITOR_LOG_MAX_FILE_BYTES`, `MONITOR_LOG_RETENTION_DAYS`
+- `MONITOR_MAX_REQUEST_BYTES`, `MONITOR_MAX_DAILY_DATA_BYTES`
+- `MONITOR_RATE_WINDOW_MS`, `MONITOR_RATE_MAX_REQUESTS`
+- `MONITOR_QUERY_TOKEN` (required; at least 32 characters and not a placeholder)
+
+Run checks independently with `pnpm --filter @3d-studio/monitor-api lint`, `typecheck`, `test`, and `build`.

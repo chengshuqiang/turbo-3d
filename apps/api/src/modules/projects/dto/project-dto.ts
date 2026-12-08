@@ -84,15 +84,42 @@ export const sceneObjectSchema = z
       .trim()
       .min(1, '对象名称不能为空')
       .max(OBJECT_NAME_MAX_LENGTH, `对象名称不能超过 ${OBJECT_NAME_MAX_LENGTH} 个字符`),
-    type: primitiveTypeSchema,
+    type: z.union([primitiveTypeSchema, z.literal('importedMesh')]),
     visible: z.boolean({ message: 'visible 必须是布尔值' }),
     color: z
       .string({ message: '颜色必须是字符串' })
       .regex(HEX_COLOR_PATTERN, '颜色必须是 #RRGGBB 格式'),
     geometry: geometryParameterSchema.optional(),
+    assetId: z.uuid().optional(),
+    groupId: z.string().trim().min(1).max(64).optional(),
+    groupName: z.string().trim().min(1).max(OBJECT_NAME_MAX_LENGTH).optional(),
     transform: transformSchema,
   })
   .superRefine((object, context) => {
+    if (object.type === 'importedMesh') {
+      if (!object.assetId) {
+        context.addIssue({
+          code: 'custom',
+          path: ['assetId'],
+          message: '导入模型缺少资源 ID',
+        })
+      }
+      if (object.geometry) {
+        context.addIssue({
+          code: 'custom',
+          path: ['geometry'],
+          message: '导入模型不能包含基础几何体参数',
+        })
+      }
+      return
+    }
+    if (object.assetId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['assetId'],
+        message: '基础几何体不能引用导入资源',
+      })
+    }
     if (!Object.hasOwn(GEOMETRY_PARAMETERS_BY_TYPE, object.type)) {
       return
     }

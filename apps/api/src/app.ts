@@ -14,6 +14,8 @@ import { createApiRouter } from './routes/index.js'
 import type { JsonSessionStore } from './modules/auth/repositories/json-session-store.js'
 import type { AuthController } from './modules/auth/controllers/auth-controller.js'
 import type { ProjectController } from './modules/projects/controllers/project-controller.js'
+import type { ProjectAssetController } from './modules/projects/controllers/project-asset-controller.js'
+import type { GenerationTaskController } from './modules/projects/controllers/generation-task-controller.js'
 import type { AppConfig } from './types/index.js'
 import type { RequestHandler } from 'express'
 
@@ -27,6 +29,8 @@ export interface AppDependencies {
   authController: AuthController
   authRateLimiter: RequestHandler
   projectController: ProjectController
+  projectAssetController: ProjectAssetController
+  generationTaskController: GenerationTaskController
   sessionStore: JsonSessionStore
 }
 
@@ -38,6 +42,8 @@ export function createApp({
   authController,
   authRateLimiter,
   projectController,
+  projectAssetController,
+  generationTaskController,
   sessionStore,
 }: AppDependencies): Express {
   const app = express()
@@ -94,6 +100,8 @@ export function createApp({
       authController,
       authRateLimiter,
       projectController,
+      projectAssetController,
+      generationTaskController,
     }),
   )
   app.use(createNotFoundHandler())

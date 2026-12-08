@@ -11,6 +11,8 @@ import {
   DEFAULT_HOST,
   DEFAULT_LOG_DIR,
   DEFAULT_LOG_LEVEL,
+  LOG_MAX_FILE_BYTES,
+  LOG_RETENTION_DAYS,
   DEFAULT_NODE_ENV,
   DEFAULT_PORT,
   DEFAULT_REQUEST_TIMEOUT_MS,
@@ -63,6 +65,18 @@ function readNumber(env: NodeJS.ProcessEnv, key: string, fallback: number): numb
   }
   const parsed = Number(raw)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
+function readPositiveInteger(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
+  const raw = env[key]
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    return fallback
+  }
+  const parsed = Number(raw)
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${key} must be a positive integer`)
+  }
+  return parsed
 }
 
 function readNonNegativeInteger(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -129,12 +143,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigins: readOrigins(env),
     dataDir,
     projectsDir: path.join(dataDir, 'projects'),
+    assetsDir: path.join(dataDir, 'assets'),
     usersFilePath: path.join(dataDir, 'users.json'),
     sessionsFilePath: path.join(dataDir, 'sessions.json'),
     legacyDbFilePath: path.join(dataDir, dbFileName),
     logDir: resolvePath(readString(env, 'LOG_DIR', DEFAULT_LOG_DIR)),
     logLevel: readLogLevel(env),
     logToFile: readBoolean(env, 'LOG_TO_FILE', nodeEnv !== 'test'),
+    logMaxFileBytes: readPositiveInteger(env, 'LOG_MAX_FILE_BYTES', LOG_MAX_FILE_BYTES),
+    logRetentionDays: readPositiveInteger(env, 'LOG_RETENTION_DAYS', LOG_RETENTION_DAYS),
     requestBodyLimit: readString(env, 'REQUEST_BODY_LIMIT', DEFAULT_BODY_LIMIT),
     requestTimeoutMs: readNumber(env, 'REQUEST_TIMEOUT_MS', DEFAULT_REQUEST_TIMEOUT_MS),
     trustProxyHops: readNonNegativeInteger(env, 'TRUST_PROXY_HOPS', DEFAULT_TRUST_PROXY_HOPS),

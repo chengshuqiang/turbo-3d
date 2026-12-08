@@ -28,6 +28,8 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
         onSelect: options.onSelect,
         ...(options.onCameraChange ? { onCameraChange: options.onCameraChange } : {}),
         ...(options.onTransformChange ? { onTransformChange: options.onTransformChange } : {}),
+        ...(options.loadAsset ? { loadAsset: options.loadAsset } : {}),
+        ...(options.onAssetError ? { onAssetError: options.onAssetError } : {}),
       })
       isReady.value = true
     } catch (error) {
@@ -63,12 +65,30 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     manager?.resetView()
   }
 
+  function focusSelected(): boolean {
+    return manager?.focusSelected() ?? false
+  }
+
   function getCameraState(): CameraState | null {
     return manager ? manager.getCameraState() : null
   }
 
   function applyCameraState(state: CameraState | null): void {
     manager?.applyCameraState(state)
+  }
+
+  async function exportGlb(objectId?: string): Promise<ArrayBuffer> {
+    if (!manager) {
+      throw new Error('3D 视口尚未就绪')
+    }
+    return manager.exportGlb(objectId)
+  }
+
+  async function validateGlb(data: ArrayBuffer): Promise<void> {
+    if (!manager) {
+      throw new Error('3D 视口尚未就绪')
+    }
+    return manager.validateGlb(data)
   }
 
   onMounted(initialize)
@@ -90,7 +110,10 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     setAxesVisible,
     setTransformMode,
     resetView,
+    focusSelected,
     getCameraState,
     applyCameraState,
+    exportGlb,
+    validateGlb,
   }
 }

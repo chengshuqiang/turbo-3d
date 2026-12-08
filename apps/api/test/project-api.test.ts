@@ -84,14 +84,50 @@ describe('projects API', () => {
     expect(project.objectCount).toBe(0)
   })
 
-  it('项目目录被移除后，读取列表会重建目录并返回空列表', async () => {
+  it('首次读取列表时创建默认汽车项目且不会重复创建', async () => {
+    const first = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+    const firstBody = first.body as ProjectListResponse
+    expect(firstBody.total).toBe(1)
+    expect(firstBody.items[0]?.name).toBe('我的汽车')
+
+    const detail = await client
+      .get(`${PROJECTS_URL}/${firstBody.items[0]?.id}`)
+      .expect(HTTP_STATUS_OK)
+    const project = detail.body as Project
+    const names = project.objects.map((object) => object.name)
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'Car Body',
+        'Cabin',
+        'Roof',
+        'Left Front Wheel',
+        'Right Front Wheel',
+        'Left Rear Wheel',
+        'Right Rear Wheel',
+        'Left Headlight',
+        'Right Headlight',
+        'Left Taillight',
+        'Right Taillight',
+        'Front Bumper',
+        'Rear Bumper',
+      ]),
+    )
+    expect(project.objects.filter((object) => object.type === 'cylinder')).toHaveLength(4)
+    expect(project.camera).not.toBeNull()
+
+    const second = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+    expect((second.body as ProjectListResponse).total).toBe(1)
+  })
+
+  it('项目目录被移除后，读取列表会重建目录并创建默认汽车项目', async () => {
     const projectsDirectory = path.join(context.dataDir, 'projects')
     fs.rmSync(projectsDirectory, { recursive: true, force: true })
 
     const response = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
 
-    expect((response.body as ProjectListResponse).items).toEqual([])
-    expect((response.body as ProjectListResponse).total).toBe(0)
+    const body = response.body as ProjectListResponse
+    expect(body.total).toBe(1)
+    expect(body.items[0]?.name).toBe('我的汽车')
     expect(fs.existsSync(projectsDirectory)).toBe(true)
   })
 
@@ -157,6 +193,32 @@ describe('projects API', () => {
     )
     const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
     expect((response.body as Project).name).toBe('由编辑器修改')
+  })
+
+  it('读取并更新旧项目时保留 isDefault 元数据', async () => {
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '旧字段兼容测试' })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+    const projectPath = path.join(context.dataDir, 'projects', `${project.id}.json`)
+    const savedFile = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as Record<string, unknown>
+    fs.writeFileSync(
+      projectPath,
+      `${JSON.stringify({ ...savedFile, isDefault: false }, null, 2)}\n`,
+      'utf8',
+    )
+
+    await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+    await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
+    await client.post(PROJECTS_URL).send({ name: '旧项目旁新建' }).expect(HTTP_STATUS_CREATED)
+    await client
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .send({ name: '更新后的旧项目' })
+      .expect(HTTP_STATUS_OK)
+
+    const updatedFile = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as Record<string, unknown>
+    expect(updatedFile.isDefault).toBe(false)
   })
 
   it('更新项目时整体替换对象并保留未提供字段', async () => {

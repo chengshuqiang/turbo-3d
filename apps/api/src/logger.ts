@@ -1,13 +1,7 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import pino from 'pino'
 import type { DestinationStream, Level, Logger, StreamEntry } from 'pino'
-import {
-  LOG_FILE_NAME,
-  LOG_REDACT_PATHS,
-  SERVICE_NAME,
-  SERVICE_VERSION,
-} from './common/constant.js'
+import { LOG_REDACT_PATHS, SERVICE_NAME, SERVICE_VERSION } from './common/constant.js'
+import { DailyLogStream } from './common/daily-log-stream.js'
 import type { AppConfig } from './types/index.js'
 
 /** 开发环境的可读输出配置。 */
@@ -21,7 +15,7 @@ const PRETTY_OPTIONS = {
  * 创建结构化日志器：
  * - development：stdout 使用 pino-pretty 便于阅读
  * - production：stdout 输出单行 JSON，便于采集
- * - logToFile：额外写入 LOG_DIR/api.log
+ * - logToFile：按类型和 UTC 日期写入 LOG_DIR/<type>/<type>-YYYY-MM-DD.log
  */
 export function createLogger(config: AppConfig): Logger {
   // 静默模式直接返回空实现，避免创建无意义的输出流
@@ -48,20 +42,19 @@ export function createLogger(config: AppConfig): Logger {
   }
 
   if (config.logToFile) {
-    fs.mkdirSync(config.logDir, { recursive: true })
     streams.push({
       level: streamLevel,
-      stream: pino.destination({
-        dest: path.join(config.logDir, LOG_FILE_NAME),
-        mkdir: true,
-        sync: false,
-      }),
+      stream: new DailyLogStream({
+        logDir: config.logDir,
+        maxFileBytes: config.logMaxFileBytes,
+        retentionDays: config.logRetentionDays,
+      }) as DestinationStream,
     })
   }
 
   return pino(
     {
-      base: { service: SERVICE_NAME, version: SERVICE_VERSION },
+      base: { service: SERVICE_NAME, version: SERVICE_VERSION, logType: 'app' },
       timestamp: pino.stdTimeFunctions.isoTime,
       redact: { paths: [...LOG_REDACT_PATHS], censor: '[redacted]' },
     },

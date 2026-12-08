@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { Request, RequestHandler } from 'express'
+import type { Logger } from 'pino'
 import type { AuthSessionResponse, CsrfTokenResponse } from '@3d-studio/shared'
 import { ApiError } from '../../../common/api-error.js'
 import {
@@ -15,6 +16,7 @@ import type { AuthService } from '../services/auth-service.js'
 interface AuthControllerDependencies {
   service: AuthService
   secureCookies: boolean
+  securityLogger: Logger
 }
 
 function regenerateSession(req: Request): Promise<void> {
@@ -69,10 +71,12 @@ function getUserId(req: Request): string {
 export class AuthController {
   private readonly service: AuthService
   private readonly secureCookies: boolean
+  private readonly securityLogger: Logger
 
-  constructor({ service, secureCookies }: AuthControllerDependencies) {
+  constructor({ service, secureCookies, securityLogger }: AuthControllerDependencies) {
     this.service = service
     this.secureCookies = secureCookies
+    this.securityLogger = securityLogger
   }
 
   readonly csrf: RequestHandler = async (req, res) => {
@@ -88,6 +92,7 @@ export class AuthController {
     const credentials = parseOrThrow(authCredentialsSchema, req.body, '注册信息不合法')
     const user = await this.service.register(credentials)
     await this.startAuthenticatedSession(req, user.id)
+    this.securityLogger.info({ requestId: req.id }, 'auth.registration.succeeded')
     const body: AuthSessionResponse = { user, csrfToken: getUserCsrfToken(req) }
     res.status(HTTP_STATUS_CREATED).json(body)
   }
@@ -96,6 +101,7 @@ export class AuthController {
     const credentials = parseOrThrow(authCredentialsSchema, req.body, '登录信息不合法')
     const user = await this.service.authenticate(credentials)
     await this.startAuthenticatedSession(req, user.id)
+    this.securityLogger.info({ requestId: req.id }, 'auth.login.succeeded')
     const body: AuthSessionResponse = { user, csrfToken: getUserCsrfToken(req) }
     res.status(HTTP_STATUS_OK).json(body)
   }
@@ -112,6 +118,7 @@ export class AuthController {
 
   readonly logout: RequestHandler = async (req, res) => {
     await destroySession(req)
+    this.securityLogger.info({ requestId: req.id }, 'auth.logout.succeeded')
     res.clearCookie(AUTH_SESSION_COOKIE_NAME, {
       httpOnly: true,
       sameSite: 'lax',

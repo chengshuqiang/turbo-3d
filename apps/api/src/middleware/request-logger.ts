@@ -18,6 +18,9 @@ const HEALTH_PATH = `${API_PREFIX}${HEALTH_ROUTE}`
  * 健康检查调用频率高，降级为 debug 级别以免污染访问日志。
  */
 export function createRequestLogger(logger: Logger): RequestHandler {
+  const accessLogger = logger.child({ logType: 'access' })
+  const errorLogger = logger.child({ logType: 'error' })
+
   return (req, res, next) => {
     const startedAt = process.hrtime.bigint()
 
@@ -32,18 +35,17 @@ export function createRequestLogger(logger: Logger): RequestHandler {
       }
 
       if (req.originalUrl.startsWith(HEALTH_PATH)) {
-        logger.debug(payload, 'request.completed')
-        return
-      }
-      if (res.statusCode >= HTTP_STATUS_SERVER_ERROR) {
-        logger.error(payload, 'request.completed')
+        accessLogger.debug(payload, 'request.completed')
         return
       }
       if (res.statusCode >= HTTP_STATUS_CLIENT_ERROR) {
-        logger.warn(payload, 'request.completed')
-        return
+        accessLogger.warn(payload, 'request.completed')
+      } else {
+        accessLogger.info(payload, 'request.completed')
       }
-      logger.info(payload, 'request.completed')
+      if (res.statusCode >= HTTP_STATUS_SERVER_ERROR) {
+        errorLogger.error(payload, 'request.completed')
+      }
     })
 
     next()

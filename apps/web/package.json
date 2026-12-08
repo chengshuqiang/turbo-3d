@@ -8,14 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "eslint src test",
+    "lint:fix": "eslint src test --fix",
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
   },
   "dependencies": {
     "@3d-studio/shared": "workspace:*",
+    "@3d-studio/monitor-sdk": "workspace:*",
     "@element-plus/icons-vue": "2.3.2",
     "@vueuse/core": "15.1.0",
     "axios": "1.22.0",

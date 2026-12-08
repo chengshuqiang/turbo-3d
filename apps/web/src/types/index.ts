@@ -52,14 +52,22 @@ export interface SceneViewportApi {
   setAxesVisible: (visible: boolean) => void
   setTransformMode: (mode: TransformMode) => void
   resetView: () => void
+  focusSelected: () => boolean
   getCameraState: () => CameraState | null
   applyCameraState: (state: CameraState | null) => void
+  exportGlb: (objectId?: string) => Promise<ArrayBuffer>
+  validateGlb: (data: ArrayBuffer) => Promise<void>
 }
 
 /** SceneViewport 通过 defineExpose 暴露给父组件的方法。 */
 export type SceneViewportExposed = Pick<
   SceneViewportApi,
-  'resetView' | 'getCameraState' | 'applyCameraState'
+  | 'resetView'
+  | 'focusSelected'
+  | 'getCameraState'
+  | 'applyCameraState'
+  | 'exportGlb'
+  | 'validateGlb'
 >
 
 /** 视口初始化参数：DOM 引用由组件持有，钩子负责管理 Three.js 生命周期。 */
@@ -69,6 +77,8 @@ export interface SceneViewportOptions {
   onSelect: (id: string | null) => void
   onCameraChange?: (state: CameraState) => void
   onTransformChange?: (id: string, transform: Transform) => void
+  loadAsset?: (assetId: string) => Promise<ArrayBuffer>
+  onAssetError?: (objectId: string, error: Error) => void
 }
 
 /** 项目库钩子的回调约定，避免钩子直接依赖 store。 */

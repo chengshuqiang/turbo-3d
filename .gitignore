@@ -16,6 +16,8 @@ dist-ssr/
 # local runtime data (JSON accounts/sessions/projects, legacy SQLite backups & logs)
 apps/api/data/
 apps/api/logs/
+apps/monitor-api/data/
+apps/monitor-api/logs/
 data/
 logs/
 *.sqlite

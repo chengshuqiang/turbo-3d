@@ -12,12 +12,15 @@ export interface AppConfig {
   corsOrigins: string[]
   dataDir: string
   projectsDir: string
+  assetsDir: string
   usersFilePath: string
   sessionsFilePath: string
   legacyDbFilePath: string
   logDir: string
   logLevel: LevelWithSilent
   logToFile: boolean
+  logMaxFileBytes: number
+  logRetentionDays: number
   requestBodyLimit: string
   requestTimeoutMs: number
   trustProxyHops: number
