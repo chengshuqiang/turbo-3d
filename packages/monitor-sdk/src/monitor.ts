@@ -281,6 +281,7 @@ export class BrowserMonitor {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'omit',
+          keepalive: true,
           body: JSON.stringify({ events: batch }),
         })
         if (!response.ok) throw new Error('Monitor transport rejected the batch')
@@ -364,6 +365,7 @@ export class BrowserMonitor {
         page: this.currentPage(),
         durationMs: Math.max(0, Math.round(safeNow() - this.pageStartedAt)),
       })
+      void this.flush()
     }
     this.cleanups.push(addListener(window, 'pagehide', leave))
     this.cleanups.push(addListener(window, 'beforeunload', leave))
@@ -397,6 +399,7 @@ export class BrowserMonitor {
             properties: { hidden: document.visibilityState === 'hidden' },
           },
         })
+        if (document.visibilityState === 'hidden') void this.flush()
       }),
     )
   }
