@@ -70,6 +70,47 @@ ingestion endpoint only where browsers can reach it, require a distinct
 `MONITOR_QUERY_TOKEN` for reads, and never place that token in frontend
 environment variables.
 
+## GitHub Actions and container images
+
+`.github/workflows/ci-cd.yml` runs `lint`, `typecheck`, `test`, and `build` on
+every push to `main`, every pull request, and manual dispatch. After those
+checks pass it builds three images from the root build context:
+
+- `ghcr.io/<owner>/<repo>-api`
+- `ghcr.io/<owner>/<repo>-monitor-api`
+- `ghcr.io/<owner>/<repo>-web`
+
+Images are published to GitHub Container Registry for pushes, tags, and manual
+dispatch; pull requests build without pushing. Tags include the branch name,
+Git tag, short commit SHA, and `latest` on the default branch.
+
+Configure these repository variables before publishing the web image:
+
+| Variable                    | Purpose                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| `VITE_API_BASE_URL`         | Public business API origin, for example `https://api.example.com` |
+| `VITE_MONITOR_ENABLED`      | Set to `true` to enable browser monitoring                        |
+| `VITE_MONITOR_API_BASE_URL` | Public monitor API origin, required when enabled                  |
+
+Vite bakes these values into the static bundle at build time. Changing the
+public origins requires rebuilding and republishing the web image. The monitor
+`MONITOR_QUERY_TOKEN` is a runtime secret and must never be added to these
+variables.
+
+The deployment example in `deploy/docker-compose.yml` pulls the three images
+and persists API and monitor data/log volumes:
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+# Fill SESSION_SECRET and MONITOR_QUERY_TOKEN in deploy/.env
+docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d
+```
+
+`SESSION_SECRET` and `MONITOR_QUERY_TOKEN` must be independent random values of
+at least 32 characters. GHCR packages are private by default: either make the
+packages public or run `docker login ghcr.io` on the deployment host with a
+token that has `read:packages`.
+
 ## Troubleshooting
 
 - **401 on project requests**: restore the session with `GET /auth/me`;
