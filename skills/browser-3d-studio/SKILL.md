@@ -38,9 +38,20 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 | 校验     | zod                                       | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
 | 监控     | 独立 SDK 与 API                           | `packages/monitor-sdk` 不读取业务会话；`apps/monitor-api` 独立配置、存储、日志与查询凭据，不依赖业务模块                                                                          |
 
-后端（`apps/api`、`apps/monitor-api`）源码内的相对导入统一书写 **`.ts`** 扩展名，由
-`allowImportingTsExtensions` + `rewriteRelativeImportExtensions` 在构建阶段改写成 `.js`；
-不得写 `.js` 后缀，也不得省略后缀（Node ESM 运行时会找不到模块）。
+四个应用（`apps/web`、`apps/monitor-dashboard`、`apps/api`、`apps/monitor-api`）统一用 **`@/`**
+指向各自 `src/`：`tsconfig.json` 的 `paths` 与 Vite `resolve.alias` 双端对齐，后端额外由
+`tsc-alias` 在构建阶段把别名改写成产物内的相对路径（开发态由 `tsx` 读取 `paths`，测试由
+`vitest` 别名解析）。
+
+**所有新代码的跨文件导入必须使用 `@/` 别名**，禁止 `../` / `../../` 逐层回退；
+唯一例外是 `test/` 目录内部互相引用的辅助文件，可用 `./`。
+
+- 全部应用（含后端）的别名导入都不写扩展名：`@/utils/format`、`@/common/constant`。
+  绝对不要写 `@/common/constant.js` 或 `@/common/constant.ts`——别名带 `.ts` 会触发 TS2877，
+  带 `.js` 与源码不一致。
+- 后端相对导入（同目录文件、`test/` 辅助文件）统一书写 **`.ts`** 后缀，由
+  `allowImportingTsExtensions` + `rewriteRelativeImportExtensions` 在构建阶段改写成 `.js`；
+  不得写 `.js` 后缀，也不得省略后缀（Node ESM 运行时会找不到模块）。
 
 ## 3. 项目结构
 
@@ -232,6 +243,18 @@ skills/                   项目专属规范（本文件）
   `--warning-color`、`--error-color`、`--text-color*`、`--bg-color*`、`--border-color`）；
   组件布局可使用对应的 `--app-*` 派生变量；禁止在组件里写 `!important`。
 
+### 构建产物与分包（强制）
+
+- **单个 chunk 必须小于 600 KB**：`build.chunkSizeWarningLimit` 固定为 600，出现超限警告时
+  必须补拆包规则，禁止调高阈值掩盖问题。
+- 资源按类型分目录：`assets/js`（入口与异步 chunk）、`assets/css`、`assets/images`、
+  `assets/fonts`、`assets/media`；新增资源类型时在 `vite.config.ts` 的 `resolveAssetDir` 补映射。
+- 分包用 rolldown 的 `output.codeSplitting.groups`：Element Plus 按组件目录拆、
+  Ant Design 按组件目录拆、`rc-*` 与内部工具单独成块、three 核心与 `examples` 分开，
+  其余依赖进 `vendor`。新增体积较大的依赖必须补对应分组。
+- 前端只从 `@/three/*` 访问 Three.js；构建时把裸包名 `three` 别名到 `three/src/Three.js`，
+  以便按模块 tree-shake 与拆包（`three/examples/*` 子路径不受影响）。
+
 ## 12. 测试要求
 
 - 纯逻辑（`utils/*`）、store、错误归一化必须有单元测试（vitest，node 环境）。
@@ -260,6 +283,9 @@ pnpm format:check     # Prettier 校验
 
 ## 14. 禁止事项
 
+- 禁止在创建新文件引用源码时使用 `../` 逐层回退路径，必须用 `@/` 别名。
+- 禁止调高 `chunkSizeWarningLimit` 或忽略超 600 KB 的 chunk 警告；必须补拆包规则。
+- 禁止把 JS / CSS / 图片 / 字体混放在同一输出目录，资源目录由 `vite.config.ts` 统一决定。
 - 禁止引入需要本地 C++ 编译的原生依赖（含 `better-sqlite3`），会破坏安装可复现性。
 - 禁止在组件内硬编码 API 地址、颜色、尺寸、分页大小。
 - 禁止在 `.vue` / `.tsx` 里堆 TS 业务逻辑（请求、轮询、派生聚合、副作用编排），必须收敛到 `composables/` 或 `hooks/`。
