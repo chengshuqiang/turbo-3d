@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { withGeometryDefaults } from '@3d-studio/shared'
 import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
-import type { TransformMode } from '@/types'
+import type { GlbInspection, TransformMode } from '@/types'
 import {
   AXES_OFFSET_Y,
   AXES_SIZE,
@@ -41,12 +41,14 @@ import {
   SHADOW_MAP_SIZE,
 } from '../constant'
 import { createGeometry, getMeshBaseRotation, isDoubleSided } from './geometry-factory'
-import { exportGlb as exportGlbFile, parseGlb } from './glb-file'
+import { collectGlbMeshes, exportGlb as exportGlbFile, findNodeByPath, parseGlb } from './glb-file'
 
 interface ManagedObject {
   group: THREE.Group
   geometrySignature: string
   isReady: boolean
+  /** 视觉来自 GLB 资源缓存，几何体/材质被多个对象共享，移除时不能释放。 */
+  usesSharedAsset: boolean
 }
 
 export interface SceneManagerOptions {
@@ -95,7 +97,7 @@ function disposeNodeResources(node: THREE.Object3D): void {
 
 function getGeometrySignature(object: SceneObject): string {
   if (object.type === 'importedMesh') {
-    return `importedMesh:${object.assetId ?? ''}`
+    return `importedMesh:${object.assetId ?? ''}:${object.nodePath ?? ''}`
   }
   return JSON.stringify(withGeometryDefaults(object.type, object.geometry))
 }
@@ -128,6 +130,9 @@ export class SceneManager {
   private readonly onTransformChange: ((id: string, transform: Transform) => void) | undefined
   private readonly loadAsset: ((assetId: string) => Promise<ArrayBuffer>) | undefined
   private readonly onAssetError: ((objectId: string, error: Error) => void) | undefined
+  /** GLB 解析结果缓存：拆分后的多个对象共享同一份节点树，避免重复下载与解析。 */
+  private readonly assetScenes = new Map<string, THREE.Group>()
+  private readonly assetLoads = new Map<string, Promise<THREE.Group>>()
 
   private selectionHelper: THREE.BoxHelper | null = null
   private selectedId: string | null = null
@@ -339,19 +344,21 @@ export class SceneManager {
         continue
       }
       this.scene.remove(managed.group)
-      disposeNodeResources(managed.group)
+      this.clearVisual(managed)
       this.objects.delete(id)
       if (this.selectedId === id) {
         this.setSelected(null)
       }
     }
+
+    this.pruneAssetScenes(objects)
   }
 
   private createManagedObject(object: SceneObject): ManagedObject {
     const group = new THREE.Group()
     group.name = `object-${object.id}`
     group.userData.objectId = object.id
-    const managed = { group, geometrySignature: '', isReady: false }
+    const managed = { group, geometrySignature: '', isReady: false, usesSharedAsset: false }
     this.replaceVisual(managed, object)
     return managed
   }
@@ -375,46 +382,26 @@ export class SceneManager {
   }
 
   private replaceVisual(managed: ManagedObject, object: SceneObject): void {
-    for (const child of [...managed.group.children]) {
-      managed.group.remove(child)
-      disposeNodeResources(child)
-    }
-    managed.geometrySignature = getGeometrySignature(object)
+    this.clearVisual(managed)
+    const signature = getGeometrySignature(object)
+    managed.geometrySignature = signature
     if (object.type === 'importedMesh') {
       if (!object.assetId || !this.loadAsset) {
         this.onAssetError?.(object.id, new Error('未配置导入模型资源读取能力'))
         return
       }
       const { assetId } = object
-      void this.loadAsset(assetId).then(
-        (data) => {
-          if (this.disposed || this.objects.get(object.id) !== managed) {
+      void this.loadAssetScene(assetId).then(
+        (root) => {
+          // 期间对象可能被删除或改写（资源/节点变化），只接受仍然匹配的加载结果。
+          if (
+            this.disposed ||
+            this.objects.get(object.id) !== managed ||
+            managed.geometrySignature !== signature
+          ) {
             return
           }
-          void parseGlb(data).then(
-            (gltf) => {
-              if (this.disposed || this.objects.get(object.id) !== managed) {
-                disposeNodeResources(gltf.scene)
-                return
-              }
-              gltf.scene.traverse((node) => {
-                if (node instanceof THREE.Mesh) {
-                  node.userData.objectId = object.id
-                }
-              })
-              managed.group.add(gltf.scene)
-              managed.isReady = true
-              this.applyObjectState(managed, object)
-              if (this.selectedId === object.id) {
-                this.setSelected(object.id)
-              }
-            },
-            (error: unknown) => {
-              managed.isReady = false
-              const reason = error instanceof Error ? error : new Error('GLB 模型解析失败')
-              this.onAssetError?.(object.id, reason)
-            },
-          )
+          this.attachImportedVisual(managed, object, root)
         },
         (error: unknown) => {
           managed.isReady = false
@@ -442,6 +429,111 @@ export class SceneManager {
     mesh.userData.objectId = object.id
     managed.group.add(mesh)
     managed.isReady = true
+  }
+
+  /** 移除对象当前视觉；GLB 资源被多个对象共享，交由缓存统一释放。 */
+  private clearVisual(managed: ManagedObject): void {
+    for (const child of [...managed.group.children]) {
+      managed.group.remove(child)
+      if (!managed.usesSharedAsset) {
+        disposeNodeResources(child)
+      }
+    }
+    managed.usesSharedAsset = false
+  }
+
+  /** 加载并缓存 GLB 节点树；拆分出的多个对象共用一次下载与解析。 */
+  private loadAssetScene(assetId: string): Promise<THREE.Group> {
+    const cached = this.assetScenes.get(assetId)
+    if (cached) {
+      return Promise.resolve(cached)
+    }
+    const pending = this.assetLoads.get(assetId)
+    if (pending) {
+      return pending
+    }
+    const loadAsset = this.loadAsset
+    if (!loadAsset) {
+      return Promise.reject(new Error('未配置导入模型资源读取能力'))
+    }
+    const promise = (async () => {
+      const data = await loadAsset(assetId)
+      const gltf = await parseGlb(data)
+      if (this.disposed) {
+        disposeNodeResources(gltf.scene)
+        throw new Error('3D 视口已释放，无法继续加载模型')
+      }
+      this.assetScenes.set(assetId, gltf.scene)
+      return gltf.scene
+    })()
+    this.assetLoads.set(assetId, promise)
+    // 无论成功失败都清掉进行中标记：失败时允许后续重试。
+    promise.then(
+      () => this.assetLoads.delete(assetId),
+      () => this.assetLoads.delete(assetId),
+    )
+    return promise
+  }
+
+  /**
+   * 把 GLB 节点挂到对象分组下。
+   *
+   * 拆分对象只渲染目标网格：世界旋转/缩放留在网格上，世界位置写入对象变换，
+   * 使 Gizmo 原点与旋转中心都落在网格自身的坐标原点上。
+   */
+  private attachImportedVisual(
+    managed: ManagedObject,
+    object: SceneObject,
+    root: THREE.Group,
+  ): void {
+    const node = object.nodePath === undefined ? root : findNodeByPath(root, object.nodePath)
+    if (!node) {
+      managed.isReady = false
+      this.onAssetError?.(object.id, new Error('模型中找不到该网格，请重新导入文件'))
+      return
+    }
+    const visual = node.clone(object.nodePath === undefined)
+    if (object.nodePath !== undefined) {
+      node.updateWorldMatrix(true, false)
+      const worldPosition = new THREE.Vector3()
+      const worldQuaternion = new THREE.Quaternion()
+      const worldScale = new THREE.Vector3()
+      node.matrixWorld.decompose(worldPosition, worldQuaternion, worldScale)
+      visual.position.set(0, 0, 0)
+      visual.quaternion.copy(worldQuaternion)
+      visual.scale.copy(worldScale)
+    }
+    visual.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.userData.objectId = object.id
+        child.castShadow = true
+        child.receiveShadow = true
+      }
+    })
+    managed.group.add(visual)
+    managed.usesSharedAsset = true
+    managed.isReady = true
+    this.applyObjectState(managed, object)
+    if (this.selectedId === object.id) {
+      this.setSelected(object.id)
+    }
+  }
+
+  /** 释放不再被任何对象引用的 GLB 缓存。 */
+  private pruneAssetScenes(objects: readonly SceneObject[]): void {
+    const usedAssetIds = new Set<string>()
+    for (const object of objects) {
+      if (object.type === 'importedMesh' && object.assetId) {
+        usedAssetIds.add(object.assetId)
+      }
+    }
+    for (const [assetId, scene] of this.assetScenes) {
+      if (usedAssetIds.has(assetId)) {
+        continue
+      }
+      disposeNodeResources(scene)
+      this.assetScenes.delete(assetId)
+    }
   }
 
   /** 高亮选中对象；传 null 清除高亮。 */
@@ -559,9 +651,11 @@ export class SceneManager {
     return exportGlbFile(sourceObjects.map((item) => item.group))
   }
 
-  async validateGlb(data: ArrayBuffer): Promise<void> {
+  async inspectGlb(data: ArrayBuffer): Promise<GlbInspection> {
     const gltf = await parseGlb(data)
+    const inspection = collectGlbMeshes(gltf.scene)
     disposeNodeResources(gltf.scene)
+    return inspection
   }
 
   /** 应用相机状态；传 null 回到默认视角。 */
@@ -601,9 +695,16 @@ export class SceneManager {
     this.disposeSelectionHelper()
     for (const managed of this.objects.values()) {
       this.scene.remove(managed.group)
-      disposeNodeResources(managed.group)
+      this.clearVisual(managed)
     }
     this.objects.clear()
+
+    // 缓存里的节点树持有共享几何体/材质，必须在所有对象视觉移除后释放。
+    for (const scene of this.assetScenes.values()) {
+      disposeNodeResources(scene)
+    }
+    this.assetScenes.clear()
+    this.assetLoads.clear()
 
     this.controls.dispose()
     this.transformControls.dispose()

@@ -8,17 +8,29 @@ it only when both `VITE_MONITOR_ENABLED=true` and
 `.env.example`; copy the relevant frontend variables to `apps/web/.env`.
 The monitor API CORS allowlist must include the Web origin.
 
-The current Web integration captures browser performance and JavaScript/Vue
-errors. API timing capture is explicitly disabled: `captureApi: false`. The
-SDK supports opt-in fetch/XHR timing, but it does not exclude monitor ingestion
-URLs from instrumented application requests. Keep API capture disabled unless
-that behavior is specifically addressed. The SDK's default sender bypasses
-its own fetch instrumentation.
+The current Web integration captures page lifecycle, browser performance and
+JavaScript/Vue errors. API timing capture is explicitly disabled:
+`captureApi: false`. The SDK supports opt-in fetch/XHR timing, but it does not
+exclude monitor ingestion URLs from instrumented application requests. Keep API
+capture disabled unless that behavior is specifically addressed. The SDK's
+default sender bypasses its own fetch instrumentation.
+
+Every `page` event carries the session fields written by the SDK:
+`page.name`, `page.enteredAt`, `page.leftAt`, `page.refreshAt`,
+`page.refreshCount`, plus `durationMs` on leave events. A reload is detected by
+a `sessionStorage` marker (`monitor:page-session`) written on unload and
+consumed on the next load within 15 seconds for the same page name. Route
+changes only split the page session; they are not counted as reloads.
 
 The SDK has bounded queues and batches and does not read form values, request
 bodies, response bodies, cookies, or authorization headers. Events are
 sanitized before transmission; query strings and fragments are not included
 in page paths. Monitoring failures must not block business UI.
+
+See [the monitoring architecture](./monitor-architecture.md) for the full
+diagrams, field tables, and configuration reference, and
+[the dashboard README](../apps/monitor-dashboard/README.md) for the
+real-API-only dashboard.
 
 ## Monitor service
 

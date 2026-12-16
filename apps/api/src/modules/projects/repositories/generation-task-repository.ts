@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import fs from 'node:fs'
 import path from 'node:path'
 import type { GenerationTaskResponse } from '@3d-studio/shared'
+import { readJsonFileIfExists, writeTextFile } from '@3d-studio/utils/node'
+import { JSON_INDENT_SPACES } from '@3d-studio/utils'
 import { z } from 'zod'
 import { ApiError } from '../../../common/api-error.js'
 
@@ -34,11 +35,10 @@ export class GenerationTaskRepository {
       sourceAssetIds: [...sourceAssetIds],
     }
     const directory = this.projectDirectory(projectId)
-    fs.mkdirSync(directory, { recursive: true, mode: 0o700 })
-    fs.writeFileSync(
+    writeTextFile(
       path.join(directory, `${task.id}.json`),
-      `${JSON.stringify(task, null, 2)}\n`,
-      { flag: 'wx', mode: 0o600 },
+      `${JSON.stringify(task, null, JSON_INDENT_SPACES)}\n`,
+      { flag: 'wx' },
     )
     return task
   }
@@ -48,14 +48,9 @@ export class GenerationTaskRepository {
       return null
     }
     const filePath = path.join(this.projectDirectory(projectId), `${taskId}.json`)
-    if (!fs.existsSync(filePath)) {
+    const value = readJsonFileIfExists<unknown>(filePath, '生成任务文件')
+    if (value === null) {
       return null
-    }
-    let value: unknown
-    try {
-      value = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown
-    } catch (error) {
-      throw new Error('生成任务文件不是有效 JSON', { cause: error })
     }
     const task = generationTaskSchema.parse(value)
     if (task.id !== taskId) {

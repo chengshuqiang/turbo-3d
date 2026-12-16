@@ -1,12 +1,15 @@
 {
+  // 生产构建配置：复用类型检查配置，仅改动输出相关选项
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    // 输出 Node 可直接运行的 ESM，需要 NodeNext 解析
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": "src",
     "outDir": "dist",
     "sourceMap": true,
+    // 服务端不需要对外发布类型声明
     "declaration": false
   },
   "include": ["src/**/*.ts"]

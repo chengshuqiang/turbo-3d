@@ -7,6 +7,7 @@ and product overview.
 - [Architecture and module boundaries](./architecture.md)
 - [Business and monitor API references](./api-docs.md)
 - [3D generation, import, and export](./3d-files.md)
+- [Monitoring architecture](./monitor-architecture.md)
 - [Monitoring SDK and privacy](./monitoring.md)
 - [Operations, logging, and validation](./operations.md)
 

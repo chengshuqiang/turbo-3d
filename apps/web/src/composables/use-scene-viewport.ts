@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { CameraState, SceneObject } from '@3d-studio/shared'
 import { SceneManager } from '@/three/scene-manager'
 import { WEBGL_UNSUPPORTED_MESSAGE } from '@/constant'
-import type { SceneViewportApi, SceneViewportOptions, TransformMode } from '@/types'
+import type { GlbInspection, SceneViewportApi, SceneViewportOptions, TransformMode } from '@/types'
 
 /**
  * 视口生命周期钩子：创建/销毁 SceneManager，并把业务操作转发给它。
@@ -84,11 +84,11 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     return manager.exportGlb(objectId)
   }
 
-  async function validateGlb(data: ArrayBuffer): Promise<void> {
+  async function inspectGlb(data: ArrayBuffer): Promise<GlbInspection> {
     if (!manager) {
       throw new Error('3D 视口尚未就绪')
     }
-    return manager.validateGlb(data)
+    return manager.inspectGlb(data)
   }
 
   onMounted(initialize)
@@ -114,6 +114,6 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     getCameraState,
     applyCameraState,
     exportGlb,
-    validateGlb,
+    inspectGlb,
   }
 }

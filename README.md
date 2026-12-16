@@ -73,8 +73,10 @@ apps/
   api/                 Express API（modules/auth 与 modules/projects 分层，另含 middleware / common / config / db）
   monitor-api/         独立遥测 API（独立配置、存储、日志与查询凭据）
   web/                 Vue 3 工作区（pages / api / components / composables / stores / three / types / utils）
+  monitor-dashboard/   React 监控大屏（只消费真实 monitor-api 数据）
 packages/
   shared/              前后端共享的 API 类型与边界常量（唯一契约来源）
+  utils/               跨应用通用工具：日期/时间格式化、Node 文件读写与通用常量
   monitor-sdk/         独立浏览器遥测 SDK（不读取业务会话）
 docs/                  架构、API、3D 文件、监控与运维文档
 skills/

@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
+import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import { ApiError } from '../../../common/api-error.js'
-import { writeJsonFileAtomically } from '../../../common/json-file.js'
 import type { UserEntity } from '../models/user-entity.js'
 
 const USER_FILE_FORMAT_VERSION = 1
@@ -58,7 +58,7 @@ export class UserRepository {
 
   constructor(filePath: string) {
     this.filePath = filePath
-    fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
+    ensureDirectory(path.dirname(filePath))
     if (!fs.existsSync(filePath)) {
       this.writeFile({ formatVersion: USER_FILE_FORMAT_VERSION, users: [] })
     }
@@ -144,12 +144,7 @@ export class UserRepository {
   }
 
   private readFile(): UserFile {
-    let raw: unknown
-    try {
-      raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as unknown
-    } catch (error) {
-      throw new Error('用户 JSON 文件无法读取或解析', { cause: error })
-    }
+    const raw = readJsonFile<unknown>(this.filePath, '用户 JSON 文件')
     const parsed = userFileSchema.safeParse(raw)
     if (!parsed.success) {
       throw new Error('用户 JSON 文件结构无效', { cause: parsed.error })

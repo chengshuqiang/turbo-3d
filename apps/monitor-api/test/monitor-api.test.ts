@@ -6,7 +6,7 @@ import path from 'node:path'
 import { after, test } from 'node:test'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
-import type { MonitorEvent } from '../src/schemas.js'
+import type { MonitorEvent } from '../src/types/index.js'
 import { MonitorStorage } from '../src/storage.js'
 
 const fixtures: Array<{ root: string; storage: MonitorStorage }> = []
@@ -107,6 +107,44 @@ test('ingestion is browser-safe while event queries require an independent beare
   assert.equal(data.includes(QUERY_TOKEN), false)
   const logContents = await readAllFiles(path.join(root, 'logs'))
   assert.equal(logContents.includes(QUERY_TOKEN), false)
+})
+
+test('accepts appId and page session lifecycle fields', async () => {
+  const { app } = await fixture()
+  const enteredAt = new Date(Date.now() - 5_000).toISOString()
+  const payload = event({
+    appId: 'editor-prod',
+    page: {
+      title: 'Workspace',
+      path: '/workspace',
+      routeName: 'workspace',
+      name: 'workspace',
+      enteredAt,
+      leftAt: new Date().toISOString(),
+      refreshAt: new Date().toISOString(),
+      refreshCount: 3,
+    },
+    durationMs: 5_000,
+  })
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [payload] })
+    .expect(202, { accepted: 1 })
+
+  const day = new Date().toISOString().slice(0, 10)
+  const result = await request(app)
+    .get(`/api/v1/events?from=${day}&to=${day}`)
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(200)
+  assert.equal(result.body.events[0].appId, 'editor-prod')
+  assert.equal(result.body.events[0].page.name, 'workspace')
+  assert.equal(result.body.events[0].page.refreshCount, 3)
+  assert.equal(result.body.events[0].page.enteredAt, enteredAt)
+
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ page: { path: '/workspace', enteredAt: 'yesterday' } })] })
+    .expect(400)
 })
 
 test('query rejects invalid and overlong date ranges and enforces bounded requests', async () => {

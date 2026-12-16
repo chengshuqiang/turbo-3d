@@ -87,3 +87,9 @@ export async function updateProject(
 export async function deleteProject(projectId: string): Promise<void> {
   await httpClient.delete(`${PROJECTS_PATH}/${projectId}`)
 }
+
+/** 复制项目及其资源文件。 */
+export async function duplicateProject(projectId: string): Promise<Project> {
+  const { data } = await httpClient.post<Project>(`${PROJECTS_PATH}/${projectId}/duplicate`)
+  return data
+}

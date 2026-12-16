@@ -1,6 +1,8 @@
 {
+  // 生产构建配置：复用类型检查配置，只补充输出选项
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // 编译到 dist，供 `node dist/server.js` 启动
     "rootDir": "src",
     "outDir": "dist",
     "declaration": true,

@@ -44,7 +44,7 @@ const {
   getCameraState,
   applyCameraState,
   exportGlb,
-  validateGlb,
+  inspectGlb,
 } = useSceneViewport({
   containerRef,
   canvasRef,
@@ -118,7 +118,7 @@ defineExpose<SceneViewportExposed>({
   getCameraState,
   applyCameraState,
   exportGlb,
-  validateGlb,
+  inspectGlb,
 })
 </script>
 

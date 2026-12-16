@@ -1,0 +1,16 @@
+{
+  // 从根配置继承严格模式与模块解析策略
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // React 大屏：DOM 类型 + React JSX 自动运行时
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    // vite 负责打包，tsc 只做类型检查
+    "noEmit": true,
+    // 图表数据按下标取值时必须显式判空
+    "noUncheckedIndexedAccess": true,
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "vite.config.ts"]
+}

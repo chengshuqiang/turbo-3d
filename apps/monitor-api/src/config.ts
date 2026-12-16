@@ -3,42 +3,25 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import {
+  DEFAULT_CORS_ORIGINS,
   DEFAULT_DATA_RETENTION_DAYS,
   DEFAULT_HOST,
-  DEFAULT_LOG_RETENTION_DAYS,
-  DEFAULT_PORT,
-  DEFAULT_CORS_ORIGINS,
   DEFAULT_LOG_LEVEL,
   DEFAULT_LOG_MAX_FILE_BYTES,
+  DEFAULT_LOG_RETENTION_DAYS,
+  DEFAULT_PORT,
   DEFAULT_QUERY_MAX_REQUESTS,
   DEFAULT_QUERY_WINDOW_MS,
+  LOG_LEVELS,
   MAX_DAILY_DATA_BYTES,
+  MAX_REQUEST_BYTES,
   MAX_RETENTION_DAYS,
   MIN_QUERY_TOKEN_LENGTH,
-  MAX_REQUEST_BYTES,
 } from './constants.js'
-
-const VALID_LOG_LEVELS = ['info', 'warn', 'error', 'silent'] as const
+import type { LogLevel, MonitorConfig } from './types/config.js'
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(moduleDirectory, '..')
-
-export interface MonitorConfig {
-  host: string
-  port: number
-  corsOrigins: string[]
-  dataDir: string
-  logDir: string
-  dataRetentionDays: number
-  logRetentionDays: number
-  logLevel: (typeof VALID_LOG_LEVELS)[number]
-  maxLogFileBytes: number
-  queryToken: string
-  rateWindowMs: number
-  rateMaxRequests: number
-  maxRequestBytes: number
-  maxDailyDataBytes: number
-}
 
 function readPositiveInteger(
   env: NodeJS.ProcessEnv,
@@ -98,7 +81,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): MonitorConfig 
     )
   }
   const logLevel = env.MONITOR_LOG_LEVEL?.trim() || DEFAULT_LOG_LEVEL
-  if (!(VALID_LOG_LEVELS as readonly string[]).includes(logLevel)) {
+  if (!(LOG_LEVELS as readonly string[]).includes(logLevel)) {
     throw new Error('MONITOR_LOG_LEVEL must be info, warn, error, or silent')
   }
 
@@ -118,7 +101,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): MonitorConfig 
       'MONITOR_LOG_RETENTION_DAYS',
       DEFAULT_LOG_RETENTION_DAYS,
     ),
-    logLevel: logLevel as MonitorConfig['logLevel'],
+    logLevel: logLevel as LogLevel,
     maxLogFileBytes: readPositiveInteger(
       env,
       'MONITOR_LOG_MAX_FILE_BYTES',

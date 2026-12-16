@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // 源码只从 src 出发编译，产物与声明文件都落在 dist
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    // node.ts 需要 Node 内置模块类型（fs / path / crypto）
+    "types": ["node"]
+  },
+  // 只编译会被发布出去的源码
+  "include": ["src/**/*.ts"]
+}

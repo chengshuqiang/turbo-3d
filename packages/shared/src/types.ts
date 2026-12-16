@@ -77,6 +77,11 @@ export interface SceneObject {
   geometry?: GeometryParameters
   /** Server-side GLB asset ID for imported meshes. */
   assetId?: string
+  /**
+   * 导入模型在 GLB 节点树中的位置：从 `gltf.scene` 根节点起的子节点索引链，形如 `0/3/1`。
+   * 有值时该对象只渲染对应网格（导入时按网格拆分）；缺省表示整个文件作为一个对象。
+   */
+  nodePath?: string
   transform: Transform
   /** 可选逻辑分组标识；组内对象仍分别保持可编辑。 */
   groupId?: string

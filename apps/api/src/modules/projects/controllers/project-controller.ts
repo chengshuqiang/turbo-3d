@@ -77,6 +77,21 @@ export class ProjectController {
     res.status(HTTP_STATUS_OK).json(project)
   }
 
+  readonly duplicate: RequestHandler = (req, res) => {
+    const sourceProjectId = getProjectId(req)
+    const project = this.service.duplicate(sourceProjectId, getUserId(req))
+    this.logger.info(
+      {
+        requestId: String(req.id),
+        sourceProjectId,
+        projectId: project.id,
+        objectCount: project.objectCount,
+      },
+      'project.duplicated',
+    )
+    res.status(HTTP_STATUS_CREATED).json(project)
+  }
+
   readonly remove: RequestHandler = (req, res) => {
     const id = getProjectId(req)
     this.service.remove(id, getUserId(req))

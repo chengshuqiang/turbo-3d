@@ -1,12 +1,14 @@
-import type { MonitorEvent } from './types.js'
+import type { MonitorCustom, MonitorEvent, MonitorPage } from '../types/event.js'
+import type { PageSessionView } from '../types/session.js'
 import {
   BEARER,
   DYNAMIC_PATH_ID,
   EMAIL,
   LONG_IDENTIFIER,
-  MAX_CUSTOM_NAME_LENGTH,
   MAX_CUSTOM_KEY_LENGTH,
+  MAX_CUSTOM_NAME_LENGTH,
   MAX_CUSTOM_PROPERTIES,
+  MAX_PAGE_NAME_LENGTH,
   MAX_PATH_SEGMENT_LENGTH,
   MAX_ROUTE_NAME_LENGTH,
   MAX_TEXT_LENGTH,
@@ -15,8 +17,9 @@ import {
   SECRET_KEY,
   URL_WITH_QUERY,
   UUID,
-} from './constant.js'
+} from '../constants.js'
 
+/** 去掉查询串、hash、凭证、邮箱、长 ID 等敏感片段。 */
 export function sanitizeText(value: unknown, maxLength = MAX_TEXT_LENGTH): string {
   if (typeof value !== 'string') return ''
   return value
@@ -63,23 +66,42 @@ export function sanitizePath(value: unknown): string | undefined {
   return `/${safeSegments.join('/')}`.slice(0, MAX_TEXT_LENGTH)
 }
 
-export function sanitizePage(input: MonitorEvent['page']): MonitorEvent['page'] | undefined {
-  if (!input) return undefined
-  const page: NonNullable<MonitorEvent['page']> = {}
-  const title = sanitizeText(input.title)
-  const path = sanitizePath(input.path)
-  const routeName = sanitizeText(input.routeName, MAX_ROUTE_NAME_LENGTH)
-  if (title) page.title = title
-  if (path) page.path = path
-  if (routeName) page.routeName = routeName
+/**
+ * 清洗页面信息。
+ * 页面会话时间字段只能由会话层提供（`session` 参数），外部传入的会被忽略。
+ */
+export function sanitizePage(
+  input: MonitorEvent['page'],
+  session?: PageSessionView,
+): MonitorEvent['page'] | undefined {
+  const page: MonitorPage = {}
+  if (input) {
+    const title = sanitizeText(input.title)
+    const path = sanitizePath(input.path)
+    const routeName = sanitizeText(input.routeName, MAX_ROUTE_NAME_LENGTH)
+    const name = sanitizeText(input.name, MAX_PAGE_NAME_LENGTH)
+    if (title) page.title = title
+    if (path) page.path = path
+    if (routeName) page.routeName = routeName
+    if (name) page.name = name
 
-  if (typeof input.referrerOrigin === 'string') {
-    try {
-      const origin = new URL(input.referrerOrigin).origin
-      if (origin !== 'null') page.referrerOrigin = origin.slice(0, 256)
-    } catch {
-      // Invalid referrers are omitted.
+    if (typeof input.referrerOrigin === 'string') {
+      try {
+        const origin = new URL(input.referrerOrigin).origin
+        if (origin !== 'null') page.referrerOrigin = origin.slice(0, 256)
+      } catch {
+        // 非法 referrer 直接丢弃。
+      }
     }
+  }
+
+  if (session) {
+    const name = sanitizeText(session.name, MAX_PAGE_NAME_LENGTH) || page.name
+    if (name) page.name = name
+    page.enteredAt = session.enteredAt
+    page.refreshCount = session.refreshCount
+    if (session.leftAt) page.leftAt = session.leftAt
+    if (session.refreshAt) page.refreshAt = session.refreshAt
   }
   return Object.keys(page).length ? page : undefined
 }
@@ -88,7 +110,7 @@ export function sanitizeCustom(input: MonitorEvent['custom']): MonitorEvent['cus
   if (!input || typeof input.name !== 'string') return undefined
   const name = sanitizeText(input.name, MAX_CUSTOM_NAME_LENGTH)
   if (!name) return undefined
-  const properties: NonNullable<MonitorEvent['custom']>['properties'] = {}
+  const properties: NonNullable<MonitorCustom['properties']> = {}
   let count = 0
   for (const [rawKey, rawValue] of Object.entries(input.properties ?? {})) {
     if (count >= MAX_CUSTOM_PROPERTIES) break

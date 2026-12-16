@@ -119,6 +119,37 @@ describe('projects API', () => {
     expect((second.body as ProjectListResponse).total).toBe(1)
   })
 
+  it('复制项目时生成独立副本且不影响原项目', async () => {
+    const objects = [buildObject()]
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '原始项目', description: '可复制', objects })
+      .expect(HTTP_STATUS_CREATED)
+    const original = created.body as Project
+
+    const copied = await client
+      .post(`${PROJECTS_URL}/${original.id}/duplicate`)
+      .expect(HTTP_STATUS_CREATED)
+    const copy = copied.body as Project
+
+    expect(copy.id).not.toBe(original.id)
+    expect(copy.name).toBe('原始项目 副本')
+    expect(copy.description).toBe('可复制')
+    expect(copy.objects).toEqual(original.objects)
+
+    const list = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+    expect((list.body as ProjectListResponse).total).toBe(2)
+
+    const originalAfter = await client.get(`${PROJECTS_URL}/${original.id}`).expect(HTTP_STATUS_OK)
+    expect((originalAfter.body as Project).name).toBe('原始项目')
+
+    const other = await createAuthenticatedAgent(context.app, 'duplicate-other@example.test')
+    await other.agent
+      .post(`${PROJECTS_URL}/${original.id}/duplicate`)
+      .set(AUTH_CSRF_HEADER_NAME, other.csrfToken)
+      .expect(HTTP_STATUS_NOT_FOUND)
+  })
+
   it('项目目录被移除后，读取列表会重建目录并创建默认汽车项目', async () => {
     const projectsDirectory = path.join(context.dataDir, 'projects')
     fs.rmSync(projectsDirectory, { recursive: true, force: true })

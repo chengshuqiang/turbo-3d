@@ -25,7 +25,12 @@ import {
 import type { AxisKey, LoadedProject, TransformGroup } from '../types'
 import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '../utils/camera'
 import { createSceneObjectId } from '../utils/id'
-import { clampTransformValue, cloneSceneObject, createDefaultTransform } from '../utils/transform'
+import {
+  clampSceneTransform,
+  clampTransformValue,
+  cloneSceneObject,
+  createDefaultTransform,
+} from '../utils/transform'
 
 /**
  * 场景状态唯一来源。
@@ -204,23 +209,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!object) {
       return
     }
-    const nextTransform: Transform = {
-      position: {
-        x: clampTransformValue('position', transform.position.x),
-        y: clampTransformValue('position', transform.position.y),
-        z: clampTransformValue('position', transform.position.z),
-      },
-      rotation: {
-        x: clampTransformValue('rotation', transform.rotation.x),
-        y: clampTransformValue('rotation', transform.rotation.y),
-        z: clampTransformValue('rotation', transform.rotation.z),
-      },
-      scale: {
-        x: clampTransformValue('scale', transform.scale.x),
-        y: clampTransformValue('scale', transform.scale.y),
-        z: clampTransformValue('scale', transform.scale.z),
-      },
-    }
+    const nextTransform = clampSceneTransform(transform)
     if (
       (['position', 'rotation', 'scale'] as const).every((group) =>
         (['x', 'y', 'z'] as const).every(
@@ -323,6 +312,23 @@ export const useProjectStore = defineStore('project', () => {
     lastSavedAt.value = null
   }
 
+  /** 用模板内容开始一个未保存的草稿场景。 */
+  function startDraftScene(input: {
+    name: string
+    description: string
+    objects: SceneObject[]
+    camera: CameraState | null
+  }): void {
+    projectId.value = null
+    projectName.value = input.name
+    projectDescription.value = input.description
+    objects.value = input.objects.map(cloneSceneObject)
+    selectedId.value = null
+    camera.value = input.camera ? normalizeCameraState(input.camera) : null
+    isDirty.value = false
+    lastSavedAt.value = null
+  }
+
   /** 当前项目被删除后，解除与项目的绑定但保留场景内容。 */
   function detachProject(): void {
     projectId.value = null
@@ -361,6 +367,7 @@ export const useProjectStore = defineStore('project', () => {
     loadProject,
     markSaved,
     resetScene,
+    startDraftScene,
     detachProject,
   }
 })

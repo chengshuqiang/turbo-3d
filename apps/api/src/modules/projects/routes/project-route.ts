@@ -25,6 +25,7 @@ export function createProjectRouter({
   router.post('/', controller.create)
   router.use('/:id/assets', createProjectAssetRouter({ controller: assetController }))
   router.use('/:id/generations', createGenerationTaskRouter(generationTaskController))
+  router.post('/:id/duplicate', controller.duplicate)
   router.get('/:id', controller.findById)
   router.put('/:id', controller.update)
   router.delete('/:id', controller.remove)

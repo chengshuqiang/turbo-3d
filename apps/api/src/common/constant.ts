@@ -1,3 +1,5 @@
+import { DAY_MS } from '@3d-studio/utils'
+
 /** 服务元信息。 */
 export const SERVICE_NAME = '3d-studio-api'
 export const SERVICE_VERSION = '0.1.0'
@@ -18,7 +20,7 @@ export const DEFAULT_TRUST_PROXY_HOPS = 0
 /** 日志文件名与脱敏字段。 */
 export const LOG_MAX_FILE_BYTES = 10 * 1024 * 1024
 export const LOG_RETENTION_DAYS = 30
-export const LOG_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000
+export const LOG_CLEANUP_INTERVAL_MS = DAY_MS
 export const LOG_TYPES = ['app', 'access', 'error', 'security'] as const
 export const LOG_REDACT_PATHS = [
   'req.headers.authorization',

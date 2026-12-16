@@ -5,6 +5,8 @@ import type {
   GeometryParameterKey,
   PrimitiveType,
   ProjectSummary,
+  ProjectTemplateId,
+  SceneObject,
   Transform,
 } from '@3d-studio/shared'
 import AppHeader from './components/AppHeader.vue'
@@ -23,10 +25,32 @@ import {
   MESSAGE_DISMISS_MS,
   MESSAGE_OBJECT_LIMIT_REACHED,
 } from '../../constant'
-import { MAX_SCENE_ASSET_BYTES, OBJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
-import { uploadProjectAsset } from '../../api/project-api'
+import {
+  DEFAULT_OBJECT_COLOR,
+  MAX_SCENE_ASSET_BYTES,
+  OBJECT_NAME_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  PROJECT_TEMPLATES,
+  createProjectTemplateScene,
+} from '@3d-studio/shared'
+import {
+  createProject,
+  deleteProject,
+  updateProject,
+  uploadProjectAsset,
+} from '../../api/project-api'
 import { describeError } from '../../api/errors'
-import type { AxisKey, SceneViewportExposed, TransformGroup, TransformMode } from '../../types'
+import { createSceneObjectId } from '../../utils/id'
+import { createImportedSceneObjects } from '../../utils/imported-mesh'
+import { sanitizeName } from '../../utils/text'
+import { createDefaultTransform } from '../../utils/transform'
+import type {
+  AxisKey,
+  GlbInspection,
+  SceneViewportExposed,
+  TransformGroup,
+  TransformMode,
+} from '../../types'
 
 const store = useProjectStore()
 const authStore = useAuthStore()
@@ -43,7 +67,6 @@ const showGrid = ref(true)
 const showAxes = ref(true)
 const transformMode = ref<TransformMode>('translate')
 const isLibraryOpen = ref(false)
-const isChoosingImportProject = ref(false)
 const isGenerationDialogOpen = ref(false)
 const isImporting = ref(false)
 const isExporting = ref(false)
@@ -98,12 +121,14 @@ const {
   isSaving,
   isOpening,
   deletingId,
+  duplicatingId,
   listError,
   refresh: refreshProjects,
   changePage,
   save: saveProject,
   open: openProject,
   remove: removeProject,
+  duplicate: duplicateProject,
 } = useProjectLibrary({
   buildSnapshot: () => ({
     name: store.projectName,
@@ -203,48 +228,78 @@ function handleFocusSelection(): void {
   }
 }
 
+/** 扫描不到网格时（例如只有线/点）退回整文件单对象，保持旧行为。 */
+function createWholeFileObject(assetId: string, name: string): SceneObject {
+  return {
+    id: createSceneObjectId(),
+    name,
+    type: 'importedMesh',
+    assetId,
+    visible: true,
+    color: DEFAULT_OBJECT_COLOR,
+    transform: createDefaultTransform('box', 0),
+  }
+}
+
+function notifyImportResult(
+  inspection: GlbInspection,
+  importedCount: number,
+  projectNameValue: string,
+): void {
+  ElMessage.success(`已创建项目「${projectNameValue}」并导入 ${importedCount} 个模型对象`)
+  if (inspection.meshes.length > importedCount) {
+    ElMessage.warning(
+      `模型包含 ${inspection.meshes.length} 个网格，超过单个场景的对象上限，仅导入前 ${importedCount} 个`,
+    )
+  }
+  if (inspection.skippedSkinnedCount > 0) {
+    ElMessage.warning(`已跳过 ${inspection.skippedSkinnedCount} 个蒙皮网格，拆分后会丢失骨骼姿态`)
+  }
+}
+
 async function handleImportFile(file: File): Promise<void> {
-  if (!store.projectId) {
-    ElMessage.info('请先从项目库打开现有项目，或新建并保存项目，再导入 GLB 模型')
-    await handleOpenLibrary()
-    return
-  }
-  if (!store.canAddObject) {
-    notifyWarning(MESSAGE_OBJECT_LIMIT_REACHED)
-    return
-  }
   if (!file.name.toLowerCase().endsWith('.glb') || file.size > MAX_SCENE_ASSET_BYTES) {
     ElMessage.error(`仅支持不超过 ${MAX_SCENE_ASSET_BYTES / 1024 / 1024} MB 的 GLB 文件`)
     return
   }
   isImporting.value = true
+  let createdProjectId: string | null = null
   try {
     const viewport = viewportRef.value
     if (!viewport) {
       throw new Error('3D 视口尚未就绪')
     }
-    await viewport.validateGlb(await file.arrayBuffer())
-    const asset = await uploadProjectAsset(store.projectId, file)
+    const inspection = await viewport.inspectGlb(await file.arrayBuffer())
+
     const rawName = file.name.replace(/\.glb$/i, '')
-    let name = ''
-    for (const character of rawName) {
-      const codePoint = character.codePointAt(0) ?? 0
-      if (
-        codePoint < 32 ||
-        codePoint === 127 ||
-        name.length + character.length > OBJECT_NAME_MAX_LENGTH
-      ) {
-        continue
-      }
-      name += character
-    }
-    name = name.trim() || '导入模型'
-    if (!store.addImportedMesh(asset.id, name)) {
-      ElMessage.error('模型已上传，但无法加入当前场景；请删除该资源或重试')
-    } else {
-      ElMessage.success('GLB 模型已导入')
-    }
+    const projectName = sanitizeName(rawName, PROJECT_NAME_MAX_LENGTH, '导入模型项目')
+    const objectName = sanitizeName(rawName, OBJECT_NAME_MAX_LENGTH, '导入模型')
+    const project = await createProject({
+      name: projectName,
+      description: '从 GLB 文件导入的模型项目。',
+    })
+    createdProjectId = project.id
+
+    const asset = await uploadProjectAsset(project.id, file)
+    const importedObjects =
+      inspection.meshes.length > 0
+        ? createImportedSceneObjects(inspection.meshes, asset.id, objectName)
+        : [createWholeFileObject(asset.id, objectName)]
+    const updated = await updateProject(project.id, { objects: importedObjects })
+
+    store.loadProject(updated)
+    store.selectObject(importedObjects[0]?.id ?? null)
+    viewportRef.value?.applyCameraState(updated.camera)
+    isLibraryOpen.value = false
+    notifyImportResult(inspection, importedObjects.length, updated.name)
   } catch (error) {
+    if (createdProjectId) {
+      try {
+        await deleteProject(createdProjectId)
+      } catch {
+        // 清理失败时保留错误提示，避免掩盖原始导入错误
+      }
+    }
     ElMessage.error(describeError(error))
   } finally {
     isImporting.value = false
@@ -319,25 +374,27 @@ async function confirmDiscardChanges(actionLabel: string): Promise<boolean> {
   }
 }
 
-async function handleNewProject(): Promise<void> {
+async function handleNewProject(templateId: ProjectTemplateId = 'blank'): Promise<void> {
   if (!(await confirmDiscardChanges('新建场景'))) {
     return
   }
-  store.resetScene()
-  viewportRef.value?.applyCameraState(null)
+  const template = PROJECT_TEMPLATES.find((item) => item.id === templateId)
+  if (!template) {
+    return
+  }
+  const scene = createProjectTemplateScene(template.id, createSceneObjectId)
+  store.startDraftScene({
+    name: template.projectName,
+    description: template.projectDescription,
+    objects: scene.objects,
+    camera: scene.camera,
+  })
+  viewportRef.value?.applyCameraState(scene.camera)
   isLibraryOpen.value = false
-  isChoosingImportProject.value = false
+  ElMessage.success(`已新建「${template.label}」场景，保存后加入项目库`)
 }
 
 async function handleOpenLibrary(): Promise<void> {
-  isChoosingImportProject.value = false
-  isLibraryOpen.value = true
-  await refreshProjects()
-}
-
-async function handleSelectImportProject(): Promise<void> {
-  ElMessage.info('请选择要导入到的项目；如果尚无项目，可在项目库中新建并保存')
-  isChoosingImportProject.value = true
   isLibraryOpen.value = true
   await refreshProjects()
 }
@@ -349,7 +406,6 @@ async function handleOpenProject(projectId: string): Promise<void> {
   const loaded = await openProject(projectId)
   if (loaded) {
     isLibraryOpen.value = false
-    isChoosingImportProject.value = false
   }
 }
 
@@ -404,7 +460,6 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
           :can-duplicate="Boolean(selectedId) && canAddObject"
           :can-focus-selection="Boolean(selectedObject?.visible)"
           :project-saved="Boolean(store.projectId)"
-          :project-name="store.projectName"
           :is-importing="isImporting"
           :is-exporting="isExporting"
           :transform-mode="transformMode"
@@ -415,7 +470,6 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
           @reset-view="handleResetView"
           @focus-selection="handleFocusSelection"
           @import-file="handleImportFile"
-          @select-import-project="handleSelectImportProject"
           @export="handleExport"
           @generate-views="handleOpenGeneration"
           @transform-mode="(mode) => (transformMode = mode)"
@@ -463,11 +517,12 @@ async function handleRemoveProject(project: ProjectSummary): Promise<void> {
       :loading="isLoadingList"
       :opening="isOpening"
       :deleting-id="deletingId"
+      :duplicating-id="duplicatingId"
       :error="listError"
-      :selecting-import-target="isChoosingImportProject"
       @refresh="refreshProjects"
       @change-page="changePage"
       @open="handleOpenProject"
+      @duplicate="duplicateProject"
       @remove="handleRemoveProject"
       @new-project="handleNewProject"
     />

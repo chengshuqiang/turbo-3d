@@ -4,12 +4,18 @@ import { ApiError } from '../../../common/api-error.js'
 import type { ProjectRepository } from '../repositories/project-repository.js'
 import type { ProjectListQuery, ProjectListResult } from '../../../types/index.js'
 import type { Project } from '@3d-studio/shared'
-import { createCarSceneSeed } from '@3d-studio/shared'
+import { createCarSceneSeed, PROJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
 import type { ProjectAssetRepository } from '../repositories/project-asset-repository.js'
 
 const DEFAULT_PROJECT_NAME = '我的汽车'
 const DEFAULT_PROJECT_DESCRIPTION =
   '默认 3D 汽车项目：车身、车顶、车窗、车轮、车灯和保险杠均可选中编辑。'
+const COPY_NAME_SUFFIX = ' 副本'
+
+function createCopyName(name: string): string {
+  const base = name.slice(0, PROJECT_NAME_MAX_LENGTH - COPY_NAME_SUFFIX.length).trimEnd()
+  return `${base}${COPY_NAME_SUFFIX}`
+}
 
 /** 项目用例与业务错误语义；持久化细节留给 Repository。 */
 export class ProjectService {
@@ -77,6 +83,24 @@ export class ProjectService {
       throw ApiError.notFound('项目不存在或已被删除')
     }
     return project
+  }
+
+  /** 复制项目快照与资源文件；副本拥有独立 ID，不共享资源目录。 */
+  duplicate(id: string, userId: string): Project {
+    const source = this.findById(id, userId)
+    const copy = this.repository.create(userId, {
+      name: createCopyName(source.name),
+      description: source.description,
+      objects: source.objects,
+      camera: source.camera,
+    })
+    try {
+      this.assets.duplicateProject(id, copy.id)
+    } catch (error) {
+      this.repository.remove(copy.id, userId)
+      throw error
+    }
+    return copy
   }
 
   remove(id: string, userId: string): void {

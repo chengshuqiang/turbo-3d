@@ -1,10 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Writable } from 'node:stream'
+import { DAY_MS, utcDate } from '@3d-studio/utils'
 import { LOG_CLEANUP_INTERVAL_MS, LOG_TYPES } from './constant.js'
 import type { LogType } from './constant.js'
 
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 const LOG_FILE_PATTERN = /^(app|access|error|security)-(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.log$/
 
 export interface DailyLogStreamOptions {
@@ -17,10 +17,6 @@ export interface DailyLogStreamOptions {
 
 function isLogType(value: unknown): value is LogType {
   return typeof value === 'string' && (LOG_TYPES as readonly string[]).includes(value)
-}
-
-function getUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10)
 }
 
 export class DailyLogStream extends Writable {
@@ -62,8 +58,8 @@ export class DailyLogStream extends Writable {
   }
 
   cleanupExpiredFiles(): void {
-    const cutoff = getUtcDate(
-      new Date(this.options.now().getTime() - this.options.retentionDays * MILLISECONDS_PER_DAY),
+    const cutoff = utcDate(
+      new Date(this.options.now().getTime() - this.options.retentionDays * DAY_MS),
     )
 
     for (const type of LOG_TYPES) {
@@ -83,7 +79,7 @@ export class DailyLogStream extends Writable {
   private writeRecord(chunk: Buffer): void {
     const record = JSON.parse(chunk.toString('utf8')) as { logType?: unknown }
     const type: LogType = isLogType(record.logType) ? record.logType : 'app'
-    const date = getUtcDate(this.options.now())
+    const date = utcDate(this.options.now())
     const directory = path.join(this.options.logDir, type)
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 })
 

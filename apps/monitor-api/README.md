@@ -19,7 +19,24 @@ Default listener: `127.0.0.1:4010`. The browser SDK posts without cookies or aut
 - `GET /api/v1/events?from=YYYY-MM-DD&to=YYYY-MM-DD&category=...&app=...&limit=...` returns newest-first accepted events. The date range is required and limited to 31 UTC days; `limit` is 1–500 (default 100). A separate query bearer token is required.
 - `GET /openapi.json` serves the OpenAPI 3.0 document, with event components generated from the runtime Zod schemas.
 
-Events support `page`, `route`, `performance`, `js-error`, `resource-error`, `api`, and `custom` categories. Extra fields are rejected. The API does not accept or persist cookies, credentials, user/session IDs, form data, request/response bodies, or arbitrary request headers. Page paths must not include query strings or fragments; custom property keys are checked against a sensitive-field denylist.
+Events support `page`, `route`, `performance`, `js-error`, `resource-error`, `api`, and `custom` categories. Extra fields are rejected. `appId` identifies one application under the same `app`. Page events may carry session fields `name`, `enteredAt`, `leftAt`, `refreshAt`, and `refreshCount` (ISO 8601 timestamps, integer refresh count). The API does not accept or persist cookies, credentials, user/session IDs, form data, request/response bodies, or arbitrary request headers. Page paths must not include query strings or fragments; custom property keys are checked against a sensitive-field denylist.
+
+## Layout
+
+```
+src/
+├── server.ts           # 进程入口与优雅退出
+├── app.ts              # Express 装配
+├── config.ts           # 环境变量解析
+├── constants.ts        # 全部常量与限额
+├── types/              # 类型：config · domain · http · query · storage
+├── schemas/            # zod 契约：事件与查询参数
+├── middleware/         # requestId · 访问日志 · 限流 · Bearer · 错误出口
+├── routes/             # health · events
+├── utils/              # 日期 · 常量时间比较 · HTTP 辅助
+├── storage.ts          # JSONL 分区存储与日志轮转
+└── openapi.ts          # OpenAPI 文档
+```
 
 Limits: 100 events per batch, 128 KiB per request, 16 KiB per event, 120 requests per minute per client, 50 MiB of stored events per UTC day, and 31 days per query. Data is appended to `<MONITOR_DATA_DIR>/YYYY-MM-DD/events.jsonl`; expired UTC date partitions are removed according to `MONITOR_DATA_RETENTION_DAYS`.
 

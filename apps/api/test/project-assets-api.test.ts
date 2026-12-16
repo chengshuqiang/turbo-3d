@@ -122,6 +122,58 @@ describe('project file assets API', () => {
       .expect(404)
   })
 
+  it('copies imported model assets into an independent project directory', async () => {
+    const created = await owner.agent
+      .post(PROJECTS_URL)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ name: '带模型的项目' })
+      .expect(201)
+    const project = created.body as Project
+    const upload = await owner.agent
+      .post(`${PROJECTS_URL}/${project.id}/assets`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .set('Content-Type', 'model/gltf-binary')
+      .send(createValidGlb())
+      .expect(201)
+    const asset = upload.body as { id: string }
+    await owner.agent
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .send({
+        objects: [
+          {
+            id: crypto.randomUUID(),
+            name: '导入的模型',
+            type: 'importedMesh',
+            assetId: asset.id,
+            visible: true,
+            color: '#009b62',
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+          },
+        ],
+      })
+      .expect(200)
+
+    const copied = await owner.agent
+      .post(`${PROJECTS_URL}/${project.id}/duplicate`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .expect(201)
+    const copy = copied.body as Project
+
+    await owner.agent.get(`${PROJECTS_URL}/${copy.id}/assets/${asset.id}`).expect(200)
+
+    // 副本拥有独立资源目录，删除原项目不能破坏副本中的模型。
+    await owner.agent
+      .delete(`${PROJECTS_URL}/${project.id}`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .expect(204)
+    await owner.agent.get(`${PROJECTS_URL}/${copy.id}/assets/${asset.id}`).expect(200)
+  })
+
   it('rejects invalid model bytes and invalid imported-object references', async () => {
     const created = await owner.agent
       .post(PROJECTS_URL)

@@ -13,7 +13,8 @@ const monitorBaseUrl = import.meta.env.VITE_MONITOR_API_BASE_URL?.trim()
 if (import.meta.env.VITE_MONITOR_ENABLED === 'true' && monitorBaseUrl) {
   initializeMonitor({
     baseUrl: monitorBaseUrl,
-    application: '3d-studio-web',
+    appName: '3d-studio-web',
+    appId: '3d-studio-web',
     environment: import.meta.env.MODE,
     capturePerformance: true,
     captureErrors: true,

@@ -7,8 +7,8 @@ import {
   Upload,
   UserFilled,
 } from '@element-plus/icons-vue'
+import { formatDateTime } from '@3d-studio/utils'
 import { APP_TITLE } from '@/constant'
-import { formatDateTime } from '@/utils/format'
 
 defineProps<{
   projectName: string

@@ -1,5 +1,7 @@
 {
+  // 监控服务独立配置：直接以 NodeNext 输出 ESM，不依赖根配置
   "compilerOptions": {
+    // Node 22 支持 ES2023 语法
     "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
@@ -7,7 +9,9 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
+    // 读取数组/映射下标时必须处理 undefined（日志与事件解析大量使用索引）
     "noUncheckedIndexedAccess": true,
+    // 类型检查使用本配置，构建见 tsconfig.build.json
     "noEmit": true,
     "types": ["node"]
   },

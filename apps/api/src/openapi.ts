@@ -285,6 +285,30 @@ export const API_OPENAPI_DOCUMENT = {
         },
       },
     },
+    '/projects/{id}/duplicate': {
+      parameters: [
+        {
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+      ],
+      post: {
+        tags: ['Projects'],
+        operationId: 'duplicateProject',
+        summary: '复制当前用户项目',
+        description:
+          '复制项目场景与关联资源文件。副本使用新的项目 ID 和独立资源目录，名称追加“副本”。',
+        security: sessionAndCsrf,
+        responses: {
+          '201': jsonResponse('项目副本已创建', 'Project'),
+          '401': errorResponses['401'],
+          '403': errorResponses['403'],
+          '404': errorResponses['404'],
+        },
+      },
+    },
     '/projects/{id}/assets': {
       parameters: [
         {

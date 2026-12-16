@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BrowserMonitor } from '../src/monitor.js'
-import type { MonitorEvent, MonitorOptions, RouterAdapter, VueAppAdapter } from '../src/types.js'
+import { BrowserMonitor } from '../src/core/browser-monitor.js'
+import type {
+  MonitorEvent,
+  MonitorOptions,
+  RouterAdapter,
+  StorageLike,
+  VueAppAdapter,
+} from '../src/types/index.js'
 
 const responseFetch: typeof fetch = async () => new Response(null, { status: 202 })
 
@@ -10,7 +16,8 @@ function createMonitor(
 ): BrowserMonitor {
   return new BrowserMonitor({
     baseUrl: 'https://monitor.example',
-    application: 'studio-web',
+    appName: 'studio-web',
+    appId: 'studio-web-01',
     environment: 'test',
     fetch: fetcher,
     capturePerformance: false,
@@ -19,13 +26,26 @@ function createMonitor(
   })
 }
 
+function createSessionStorage(): StorageLike {
+  const store = new Map<string, string>()
+  return {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => {
+      store.set(key, value)
+    },
+    removeItem: (key) => {
+      store.delete(key)
+    },
+  }
+}
+
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 describe('BrowserMonitor', () => {
-  it('captures page enter and leave, and tears down router and Vue hooks', async () => {
+  it('records page enter, leave, refresh-free session fields, and tears down hooks', async () => {
     const windowTarget = new EventTarget()
     const documentTarget = Object.assign(new EventTarget(), {
       title: 'Studio',
@@ -56,7 +76,7 @@ describe('BrowserMonitor', () => {
       return new Response(null, { status: 202 })
     }
     const monitor = createMonitor(
-      { router, vueApp, batchSize: 20, flushIntervalMs: 60_000 },
+      { router, vueApp, batchSize: 20, reportIntervalMs: 60_000 },
       fetcher,
     )
 
@@ -77,14 +97,46 @@ describe('BrowserMonitor', () => {
       'page',
     ])
     expect(sent.flat()[0]?.page?.title).toBe('Studio')
-    expect(sent.flat()[2]?.page?.path).toBe('/settings')
+    expect(sent.flat()[0]?.app).toBe('studio-web')
+    expect(sent.flat()[0]?.appId).toBe('studio-web-01')
+    expect(sent.flat()[0]?.page?.name).toBe('home')
+    expect(sent.flat()[0]?.page?.enteredAt).toBeTypeOf('string')
+    expect(sent.flat()[0]?.page?.refreshCount).toBe(0)
+    expect(sent.flat()[1]?.page?.leftAt).toBeTypeOf('string')
     expect(sent.flat()[1]?.durationMs).toBeTypeOf('number')
+    expect(sent.flat()[2]?.page?.path).toBe('/settings')
     expect(sent.flat()[4]?.durationMs).toBeTypeOf('number')
     expect(removeRouteHook).toHaveBeenCalledOnce()
     expect(vueApp.config.errorHandler).toBe(previousErrorHandler)
     expect(monitor.isStarted).toBe(false)
     documentTarget.dispatchEvent(new Event('visibilitychange'))
     expect(monitor.queueSize).toBe(0)
+  })
+
+  it('detects a page reload and records refresh time and count', async () => {
+    const storage = createSessionStorage()
+    const sent: MonitorEvent[][] = []
+    const fetcher: typeof fetch = async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)).events as MonitorEvent[])
+      return new Response(null, { status: 202 })
+    }
+
+    const first = createMonitor({ sessionStorage: storage }, fetcher)
+    first.start()
+    first.stop()
+    await first.flush()
+
+    const second = createMonitor({ sessionStorage: storage }, fetcher)
+    second.start()
+    await second.flush()
+    second.stop()
+    await second.flush()
+
+    const events = sent.flat()
+    const reloadEvent = events[events.length - 1]
+    expect(events.some((event) => event.page?.refreshAt)).toBe(true)
+    expect(reloadEvent?.page?.refreshCount).toBe(1)
+    expect(reloadEvent?.page?.refreshAt).toBeTypeOf('string')
   })
 
   it('splits the queue into bounded batches at the monitor endpoint', async () => {
@@ -160,6 +212,25 @@ describe('BrowserMonitor', () => {
     expect(payload).not.toContain('secret')
     expect(payload).not.toContain('?token')
     expect(payload).not.toContain('#section')
+  })
+
+  it('classifies resource errors separately from JS errors', async () => {
+    const windowTarget = new EventTarget()
+    vi.stubGlobal('window', windowTarget)
+    const sent: MonitorEvent[][] = []
+    const fetcher: typeof fetch = async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)).events as MonitorEvent[])
+      return new Response(null, { status: 202 })
+    }
+    const monitor = createMonitor({ captureErrors: true }, fetcher)
+    monitor.start()
+    windowTarget.dispatchEvent(new Event('error'))
+    vi.stubGlobal('Promise', Promise)
+    monitor.stop()
+    await monitor.flush()
+
+    const resourceError = sent.flat().find((event) => event.category === 'resource-error')
+    expect(resourceError?.error?.name).toBe('ResourceError')
   })
 
   it('records safe fetch timing and restores the wrapper on stop', async () => {

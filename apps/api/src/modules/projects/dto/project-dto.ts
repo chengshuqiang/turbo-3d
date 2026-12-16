@@ -3,6 +3,8 @@ import {
   COORDINATE_ABS_MAX,
   HEX_COLOR_PATTERN,
   GEOMETRY_PARAMETERS_BY_TYPE,
+  IMPORTED_NODE_PATH_MAX_LENGTH,
+  IMPORTED_NODE_PATH_PATTERN,
   MAX_PAGE_SIZE,
   OBJECT_NAME_MAX_LENGTH,
   PRIMITIVE_TYPES,
@@ -91,6 +93,15 @@ export const sceneObjectSchema = z
       .regex(HEX_COLOR_PATTERN, '颜色必须是 #RRGGBB 格式'),
     geometry: geometryParameterSchema.optional(),
     assetId: z.uuid().optional(),
+    nodePath: z
+      .string({ message: '节点路径必须是字符串' })
+      .min(1, '节点路径不能为空')
+      .max(
+        IMPORTED_NODE_PATH_MAX_LENGTH,
+        `节点路径不能超过 ${IMPORTED_NODE_PATH_MAX_LENGTH} 个字符`,
+      )
+      .regex(IMPORTED_NODE_PATH_PATTERN, '节点路径必须是子节点索引链，例如 0/3/1')
+      .optional(),
     groupId: z.string().trim().min(1).max(64).optional(),
     groupName: z.string().trim().min(1).max(OBJECT_NAME_MAX_LENGTH).optional(),
     transform: transformSchema,
@@ -118,6 +129,13 @@ export const sceneObjectSchema = z
         code: 'custom',
         path: ['assetId'],
         message: '基础几何体不能引用导入资源',
+      })
+    }
+    if (object.nodePath) {
+      context.addIssue({
+        code: 'custom',
+        path: ['nodePath'],
+        message: '基础几何体不能包含导入模型节点路径',
       })
     }
     if (!Object.hasOwn(GEOMETRY_PARAMETERS_BY_TYPE, object.type)) {

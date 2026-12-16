@@ -27,6 +27,10 @@ export const ROTATION_ABS_MAX = 3600
 export const SCALE_MIN = 0.01
 export const SCALE_MAX = 100
 
+/** 导入模型节点路径：从场景根节点起的子节点索引链，如 `0/3/1`。 */
+export const IMPORTED_NODE_PATH_MAX_LENGTH = 256
+export const IMPORTED_NODE_PATH_PATTERN = /^\d+(?:\/\d+)*$/
+
 /** 新对象默认颜色。 */
 export const DEFAULT_OBJECT_COLOR = '#009b62'
 

@@ -1,11 +1,14 @@
 {
+  // 依赖根配置，只补充本包特有的编译选项
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // 源码只从 src 出发编译，产物与声明文件都落在 dist
     "rootDir": "src",
     "outDir": "dist",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
+    // 纯类型与常量包不依赖任何运行期全局类型
     "types": []
   },
   "include": ["src/**/*.ts"]

@@ -1,0 +1,20 @@
+export type {
+  MonitorCategory,
+  MonitorCustom,
+  MonitorCustomValue,
+  MonitorError,
+  MonitorEvent,
+  MonitorMetric,
+  MonitorPage,
+  TrackEvent,
+} from './event.js'
+export type {
+  MonitorOptions,
+  ResolvedMonitorOptions,
+  RouterAdapter,
+  RouterLocationLike,
+  StorageLike,
+  VueAppAdapter,
+  VueErrorHandler,
+} from './options.js'
+export type { PageSessionMarker, PageSessionStartOptions, PageSessionView } from './session.js'

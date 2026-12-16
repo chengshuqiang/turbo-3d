@@ -25,10 +25,13 @@ bumpers. Objects have stable IDs, readable names, transforms, materials, and
 group metadata.
 
 The operation is idempotent: once any project exists, listing never creates
-another default. Imported models are never attached to this project
-implicitly; users still choose or open a project before importing. If a user
-deletes every project, the next list request recreates one default car project
-because the account again has zero projects.
+another default. If a user deletes every project, the next list request
+recreates one default car project because the account again has zero projects.
+
+The project library can also start a new unsaved draft from built-in templates:
+blank scene, car showcase, interior room, product stage, and city block. Draft
+templates use the same editable primitive objects as the editor and are only
+persisted after the user saves them; they never modify existing projects.
 
 ## Import, editing, and export
 
@@ -38,9 +41,21 @@ because the account again has zero projects.
 - External textures/resources, `.gltf`, `.obj`, and `.stl` are not supported.
 - Export: `.glb` for the selected object or currently visible scene. Exported
   files can be imported again.
-- Imported models join the current scene and project object list. If no
-  project is open, the user must open or create one; imports are not silently
-  attached to an unrelated project.
+- Importing a GLB creates a new project named after the file, uploads the model
+  into that project, and opens it in the editor. Imported models are not
+  attached to the currently open project.
+- Imported files are split per mesh: every mesh node becomes its own editable
+  `importedMesh` object that shares the uploaded asset and references its node
+  through `nodePath` (a child-index chain such as `0/3/1`). Object transforms
+  store the mesh world position; the node's own rotation and scale are
+  recomputed from the asset when rendering, so original poses are preserved.
+- Skinned meshes are skipped because separating them from their bone hierarchy
+  loses the pose; the import reports how many were skipped. If a file has more
+  mesh nodes than `SCENE_MAX_OBJECTS`, only the first objects are imported and
+  the editor reports the truncation. Files without any mesh fall back to a
+  single whole-file object without `nodePath`.
+- If any upload or project update step fails, the newly created project is
+  deleted so no empty or half-imported project remains.
 
 ## Persistence and authorization
 

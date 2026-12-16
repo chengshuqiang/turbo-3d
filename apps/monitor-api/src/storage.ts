@@ -2,54 +2,13 @@ import { createReadStream } from 'node:fs'
 import { appendFile, mkdir, readdir, rmdir, stat, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
+import { DAY_MS, dateOffset, daySpan, isValidDate, utcDate } from '@3d-studio/utils'
 import pino, { type Logger } from 'pino'
-import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from './constants.js'
-import type { MonitorEvent } from './schemas.js'
 import { MonitorApiError } from './api-error.js'
-
-export interface StorageOptions {
-  dataDir: string
-  logDir: string
-  dataRetentionDays: number
-  logRetentionDays: number
-  logLevel: 'info' | 'warn' | 'error' | 'silent'
-  maxLogFileBytes: number
-  maxDailyDataBytes: number
-}
-
-export interface EventQuery {
-  from: string
-  to: string
-  category?: string
-  app?: string
-  limit: number
-}
-
-export interface LogFields {
-  requestId?: string
-  method?: string
-  route?: string
-  statusCode?: number
-  durationMs?: number
-  count?: number
-  message?: string
-}
-
-function isValidDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
-  const parsed = new Date(`${date}T00:00:00.000Z`)
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
-}
-
-function utcDate(date = new Date()): string {
-  return date.toISOString().slice(0, 10)
-}
-
-function dateOffset(date: string, days: number): string {
-  const result = new Date(`${date}T00:00:00.000Z`)
-  result.setUTCDate(result.getUTCDate() + days)
-  return utcDate(result)
-}
+import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from './constants.js'
+import type { MonitorEvent } from './types/domain.js'
+import type { EventQuery, EventQueryResult } from './types/query.js'
+import type { LogFields, LogSeverity, StorageOptions } from './types/storage.js'
 
 type PinoDestination = ReturnType<typeof pino.destination>
 
@@ -148,16 +107,13 @@ export class MonitorStorage {
     })
   }
 
-  async queryEvents(query: EventQuery): Promise<{ events: MonitorEvent[]; hasMore: boolean }> {
+  async queryEvents(query: EventQuery): Promise<EventQueryResult> {
     if (!isValidDate(query.from) || !isValidDate(query.to) || query.from > query.to) {
       throw new Error('Invalid date range')
     }
-    const spanDays =
-      Math.floor(
-        (Date.parse(`${query.to}T00:00:00.000Z`) - Date.parse(`${query.from}T00:00:00.000Z`)) /
-          86_400_000,
-      ) + 1
-    if (spanDays > MAX_QUERY_DAYS) throw new Error('Date range exceeds the maximum query window')
+    if (daySpan(query.from, query.to) > MAX_QUERY_DAYS) {
+      throw new Error('Date range exceeds the maximum query window')
+    }
 
     const found: MonitorEvent[] = []
     for (let day = query.from; day <= query.to; day = dateOffset(day, 1)) {
@@ -190,7 +146,7 @@ export class MonitorStorage {
           (query.app && event.app !== query.app)
         )
           continue
-        found.push(event as MonitorEvent)
+        found.push(event as unknown as MonitorEvent)
         if (found.length > query.limit + 1) found.shift()
       }
     }
@@ -198,7 +154,7 @@ export class MonitorStorage {
     return { events: newestFirst.slice(0, query.limit), hasMore: newestFirst.length > query.limit }
   }
 
-  async writeLog(type: string, level: 'info' | 'warn' | 'error', fields: LogFields): Promise<void> {
+  async writeLog(type: string, level: LogSeverity, fields: LogFields): Promise<void> {
     if (!this.isLogLevelEnabled(level)) return
     const safeType = /^[a-z-]+$/.test(type) ? type : 'system'
     const date = utcDate()
@@ -307,7 +263,7 @@ export class MonitorStorage {
     return { logger, destination }
   }
 
-  private isLogLevelEnabled(level: 'info' | 'warn' | 'error'): boolean {
+  private isLogLevelEnabled(level: LogSeverity): boolean {
     const threshold = { info: 0, warn: 1, error: 2, silent: 3 }[this.options.logLevel]
     return { info: 0, warn: 1, error: 2 }[level] >= threshold
   }
@@ -324,7 +280,7 @@ export class MonitorStorage {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
       throw error
     }
-    const cutoff = utcDate(new Date(now.getTime() - retentionDays * 86_400_000))
+    const cutoff = utcDate(new Date(now.getTime() - retentionDays * DAY_MS))
     for (const name of names) {
       if (!isValidDate(name) || name >= cutoff) continue
       const target = path.join(root, name)
@@ -342,7 +298,7 @@ export class MonitorStorage {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
       throw error
     }
-    const cutoff = utcDate(new Date(now.getTime() - this.options.logRetentionDays * 86_400_000))
+    const cutoff = utcDate(new Date(now.getTime() - this.options.logRetentionDays * DAY_MS))
     for (const logType of types) {
       const directory = path.join(this.options.logDir, logType)
       let filenames: string[]

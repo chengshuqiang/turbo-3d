@@ -1,6 +1,12 @@
 import { SCALE_MAX, SCALE_MIN, COORDINATE_ABS_MAX, ROTATION_ABS_MAX } from '@3d-studio/shared'
 import { withGeometryDefaults } from '@3d-studio/shared'
-import type { GeometryParameters, PrimitiveType, SceneObject, Transform } from '@3d-studio/shared'
+import type {
+  GeometryParameters,
+  PrimitiveType,
+  SceneObject,
+  Transform,
+  Vec3,
+} from '@3d-studio/shared'
 import { NEW_OBJECT_SPACING_X } from '../constant'
 import type { TransformGroup } from '../types'
 import { clamp, cloneVec3, createVec3 } from './vector'
@@ -45,6 +51,20 @@ export function clampTransformValue(group: TransformGroup, value: number): numbe
     return clamp(value, -ROTATION_ABS_MAX, ROTATION_ABS_MAX)
   }
   return clamp(value, -COORDINATE_ABS_MAX, COORDINATE_ABS_MAX)
+}
+
+/** 收敛整套变换的每个分量；导入模型等外部数据写入场景前必须先过一遍。 */
+export function clampSceneTransform(transform: Transform): Transform {
+  const clampGroup = (group: TransformGroup, value: Vec3): Vec3 => ({
+    x: clampTransformValue(group, value.x),
+    y: clampTransformValue(group, value.y),
+    z: clampTransformValue(group, value.z),
+  })
+  return {
+    position: clampGroup('position', transform.position),
+    rotation: clampGroup('rotation', transform.rotation),
+    scale: clampGroup('scale', transform.scale),
+  }
 }
 
 /** 深拷贝对象，避免载入项目后与接口返回值共享引用。 */

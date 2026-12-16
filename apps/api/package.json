@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@3d-studio/shared": "workspace:*",
+    "@3d-studio/utils": "workspace:*",
     "bcryptjs": "3.0.3",
     "cors": "2.8.6",
     "express": "5.3.0",

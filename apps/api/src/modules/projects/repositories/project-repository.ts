@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { CreateProjectInput, Project, UpdateProjectInput } from '@3d-studio/shared'
-import { writeJsonFileAtomically } from '../../../common/json-file.js'
+import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import type { ProjectListQuery, ProjectListResult } from '../../../types/index.js'
 import {
   PROJECT_FILE_FORMAT_VERSION,
@@ -155,16 +155,11 @@ export class ProjectRepository {
   }
 
   private ensureProjectsDirectory(): void {
-    fs.mkdirSync(this.projectsDir, { recursive: true, mode: 0o700 })
+    ensureDirectory(this.projectsDir)
   }
 
   private readProjectFile(filePath: string): ProjectFile {
-    let raw: unknown
-    try {
-      raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown
-    } catch (error) {
-      throw new Error(`项目文件 ${path.basename(filePath)} 不是有效 JSON`, { cause: error })
-    }
+    const raw = readJsonFile<unknown>(filePath, '项目文件')
 
     const parsed = projectFileSchema.safeParse(raw)
     if (!parsed.success) {

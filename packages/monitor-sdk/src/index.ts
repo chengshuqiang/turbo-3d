@@ -1,17 +1,25 @@
-export { BrowserMonitor } from './monitor.js'
+export { BrowserMonitor } from './core/browser-monitor.js'
+export { resolveMonitorOptions } from './core/resolve-options.js'
 export type {
   MonitorCategory,
+  MonitorCustom,
+  MonitorCustomValue,
+  MonitorError,
   MonitorEvent,
+  MonitorMetric,
   MonitorOptions,
+  MonitorPage,
+  ResolvedMonitorOptions,
   RouterAdapter,
   RouterLocationLike,
+  StorageLike,
   TrackEvent,
   VueAppAdapter,
   VueErrorHandler,
-} from './types.js'
+} from './types/index.js'
 
-import { BrowserMonitor } from './monitor.js'
-import type { MonitorOptions, TrackEvent } from './types.js'
+import { BrowserMonitor } from './core/browser-monitor.js'
+import type { MonitorOptions, TrackEvent } from './types/index.js'
 
 let defaultMonitor: BrowserMonitor | undefined
 

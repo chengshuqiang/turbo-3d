@@ -1,4 +1,5 @@
 {
+  // 构建配置复用开发配置，仅在发布时排除测试文件
   "extends": "./tsconfig.json",
   "exclude": ["src/**/*.test.ts"]
 }

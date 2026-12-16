@@ -1,11 +1,16 @@
 {
+  // 从根配置继承严格模式与模块解析策略
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // 浏览器环境：需要 DOM 与 vite/client 类型
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
+    // Vue SFC 的模板类型检查由 vue-tsc 完成，这里不直接输出
     "jsx": "preserve",
     "noEmit": true,
+    // 允许组件内的 import 带 .ts / .vue 扩展名
     "allowImportingTsExtensions": true,
+    // 源码别名 `@/` 指向 src，与 vite.config.ts 的 resolve.alias 保持一致
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]

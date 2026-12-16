@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
+// apps/api 的单元 / 集成测试配置。
 export default defineConfig({
   test: {
     environment: 'node',

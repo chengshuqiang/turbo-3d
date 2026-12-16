@@ -13,6 +13,7 @@
     "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
   },
   "dependencies": {
+    "@3d-studio/utils": "workspace:*",
     "cors": "2.8.6",
     "express": "5.3.0",
     "helmet": "8.3.0",

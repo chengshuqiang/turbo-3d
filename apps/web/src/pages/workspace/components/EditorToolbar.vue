@@ -16,7 +16,7 @@ import { PRIMITIVE_LABELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
 import type { PrimitiveType } from '@3d-studio/shared'
 import type { TransformMode } from '@/types'
 
-const props = defineProps<{
+defineProps<{
   showGrid: boolean
   showAxes: boolean
   disabled: boolean
@@ -24,7 +24,6 @@ const props = defineProps<{
   canDuplicate: boolean
   canFocusSelection: boolean
   projectSaved: boolean
-  projectName: string
   isImporting: boolean
   isExporting: boolean
   transformMode: TransformMode
@@ -48,7 +47,6 @@ const emit = defineEmits<{
   'focus-selection': []
   'transform-mode': [mode: TransformMode]
   'import-file': [file: File]
-  'select-import-project': []
   export: [scope: 'scene' | 'selected']
   'generate-views': []
 }>()
@@ -56,10 +54,6 @@ const emit = defineEmits<{
 const fileInput = ref<HTMLInputElement | null>(null)
 
 function requestImport(): void {
-  if (!props.projectSaved) {
-    emit('select-import-project')
-    return
-  }
   fileInput.value?.click()
 }
 
@@ -122,11 +116,7 @@ function handleAddCommand(command: string | number | object): void {
         size="small"
         :loading="isImporting"
         :disabled="isImporting"
-        :title="
-          projectSaved
-            ? `导入到当前项目「${projectName}」；仅支持最大 20 MB 的 GLB`
-            : '请先选择或新建并保存目标项目'
-        "
+        title="选择 GLB 文件并自动创建项目，模型按网格拆分为可编辑对象；仅支持最大 20 MB"
         @click="requestImport"
       >
         导入 GLB

@@ -230,6 +230,25 @@ export class ProjectAssetRepository {
     return null
   }
 
+  /** 复制项目资源目录，使导入模型在副本中保持可读取。 */
+  duplicateProject(sourceProjectId: string, targetProjectId: string): void {
+    const sourceDirectory = this.projectDirectory(sourceProjectId)
+    if (!fs.existsSync(sourceDirectory)) {
+      return
+    }
+    const targetDirectory = this.projectDirectory(targetProjectId)
+    fs.mkdirSync(targetDirectory, { recursive: true, mode: 0o700 })
+    for (const entry of fs.readdirSync(sourceDirectory, { withFileTypes: true })) {
+      if (!entry.isFile()) {
+        continue
+      }
+      fs.copyFileSync(
+        path.join(sourceDirectory, entry.name),
+        path.join(targetDirectory, entry.name),
+      )
+    }
+  }
+
   removeProject(projectId: string): void {
     fs.rmSync(this.projectDirectory(projectId), { recursive: true, force: true })
   }

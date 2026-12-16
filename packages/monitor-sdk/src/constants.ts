@@ -1,29 +1,49 @@
-export const DEFAULT_FLUSH_INTERVAL_MS = 10_000
+/** 批量上报间隔默认值与上限（毫秒）。 */
+export const DEFAULT_REPORT_INTERVAL_MS = 10_000
+export const MAX_REPORT_INTERVAL_MS = 300_000
+
+/** 单批事件数与本地队列上限。 */
 export const DEFAULT_BATCH_SIZE = 20
-export const DEFAULT_MAX_QUEUE_SIZE = 500
-export const MAX_FLUSH_INTERVAL_MS = 300_000
-export const MAX_QUEUE_SIZE_LIMIT = 10_000
 export const MAX_BATCH_SIZE_LIMIT = 500
+export const DEFAULT_MAX_QUEUE_SIZE = 500
+export const MAX_QUEUE_SIZE_LIMIT = 10_000
+
+/** 上报接口路径，固定由 baseUrl 拼接。 */
+export const EVENTS_API_PATH = '/api/v1/events'
+
+/** 刷新判定：卸载时写入标记，下次加载在窗口期内命中即视为刷新。 */
+export const PAGE_SESSION_STORAGE_KEY = 'monitor:page-session'
+export const REFRESH_DETECTION_WINDOW_MS = 15_000
+
+/** 字段长度上限。 */
 export const MAX_TEXT_LENGTH = 256
-export const MAX_CUSTOM_PROPERTIES = 20
-export const MAX_CUSTOM_NAME_LENGTH = 80
-export const MAX_CUSTOM_KEY_LENGTH = 64
-export const MAX_APPLICATION_LENGTH = 100
+export const MAX_APP_NAME_LENGTH = 100
+export const MAX_APP_ID_LENGTH = 64
 export const MAX_ENVIRONMENT_LENGTH = 80
-export const MAX_ERROR_NAME_LENGTH = 80
+export const MAX_PAGE_NAME_LENGTH = 120
 export const MAX_ROUTE_NAME_LENGTH = 100
 export const MAX_PATH_SEGMENT_LENGTH = 80
+export const MAX_ERROR_NAME_LENGTH = 80
 export const MAX_METHOD_LENGTH = 12
 export const MAX_METRIC_NAME_LENGTH = 80
 export const MAX_METRIC_UNIT_LENGTH = 20
+
+/** 自定义属性条数与键长度上限。 */
+export const MAX_CUSTOM_PROPERTIES = 20
+export const MAX_CUSTOM_NAME_LENGTH = 80
+export const MAX_CUSTOM_KEY_LENGTH = 64
+
+/** 动态路径参数识别：长随机串视为 ID 并脱敏。 */
 export const MIN_DYNAMIC_PATH_ID_LENGTH = 24
 export const DYNAMIC_PATH_ID = new RegExp(`^[A-Za-z0-9_-]{${MIN_DYNAMIC_PATH_ID_LENGTH},}$`)
 
+/** 首屏性能指标：导航计时字段到指标名的映射。 */
 export const PERFORMANCE_METRICS = [
   { name: 'domContentLoaded', field: 'domContentLoadedEventEnd' },
   { name: 'load', field: 'loadEventEnd' },
 ] as const
 
+/** 隐私脱敏规则，命中即丢弃或替换。 */
 export const SECRET_KEY =
   /(?:authorization|cookie|csrf|password|passwd|secret|session|token|credential|auth|email|phone|user.?id|form|body|header)/i
 export const SECRET_ASSIGNMENT =

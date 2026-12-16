@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Plus, Refresh } from '@element-plus/icons-vue'
-import { PAGE_SIZE_OPTIONS } from '@3d-studio/shared'
-import type { ProjectSummary } from '@3d-studio/shared'
-import { formatDateTime } from '@/utils/format'
+import { ArrowDown, Plus, Refresh } from '@element-plus/icons-vue'
+import { PAGE_SIZE_OPTIONS, PROJECT_TEMPLATES } from '@3d-studio/shared'
+import type { ProjectSummary, ProjectTemplateId } from '@3d-studio/shared'
+import { formatDateTime } from '@3d-studio/utils'
 
 defineProps<{
   modelValue: boolean
@@ -13,8 +13,8 @@ defineProps<{
   loading: boolean
   opening: boolean
   deletingId: string | null
+  duplicatingId: string | null
   error: string | null
-  selectingImportTarget: boolean
 }>()
 
 const emit = defineEmits<{
@@ -22,37 +22,55 @@ const emit = defineEmits<{
   refresh: []
   'change-page': [page: number, pageSize: number]
   open: [id: string]
+  duplicate: [id: string]
   remove: [project: ProjectSummary]
-  'new-project': []
+  'new-project': [templateId: ProjectTemplateId]
 }>()
+
+function handleTemplateCommand(command: string | number | object): void {
+  if (typeof command !== 'string') {
+    return
+  }
+  const template = PROJECT_TEMPLATES.find((item) => item.id === command)
+  if (template) {
+    emit('new-project', template.id)
+  }
+}
 </script>
 
 <template>
   <el-drawer
     :model-value="modelValue"
     title="项目库"
-    size="560px"
+    size="720px"
     @update:model-value="(visible: boolean) => emit('update:modelValue', visible)"
   >
     <div class="library">
       <div class="library__toolbar">
         <span class="library__count">共 {{ total }} 个项目 · 数据保存在本机</span>
         <div class="library__actions">
-          <el-button :icon="Plus" size="small" @click="emit('new-project')">新建项目</el-button>
+          <el-dropdown trigger="click" @command="handleTemplateCommand">
+            <el-button :icon="Plus" size="small">
+              新建项目
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="template in PROJECT_TEMPLATES"
+                  :key="template.id"
+                  :command="template.id"
+                >
+                  {{ template.label }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-button :icon="Refresh" size="small" :loading="loading" @click="emit('refresh')">
             刷新
           </el-button>
         </div>
       </div>
-
-      <el-alert
-        v-if="selectingImportTarget"
-        class="library__error"
-        title="请选择要导入模型的项目；也可以新建场景并先保存，再导入文件。"
-        type="info"
-        show-icon
-        :closable="false"
-      />
 
       <el-alert
         v-if="error"
@@ -70,15 +88,23 @@ const emit = defineEmits<{
         height="calc(100vh - 220px)"
         empty-text="还没有保存过项目"
       >
-        <el-table-column prop="name" label="场景名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="objectCount" label="对象" width="70" align="center" />
-        <el-table-column label="更新时间" width="160">
+        <el-table-column prop="name" label="场景名称" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="objectCount" label="对象" width="60" align="center" />
+        <el-table-column label="更新时间" width="150">
           <template #default="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" align="right">
+        <el-table-column label="操作" width="160" align="right">
           <template #default="{ row }">
             <el-button link type="primary" :disabled="opening" @click="emit('open', row.id)">
               打开
+            </el-button>
+            <el-button
+              link
+              type="primary"
+              :loading="duplicatingId === row.id"
+              @click="emit('duplicate', row.id)"
+            >
+              复制
             </el-button>
             <el-button
               link

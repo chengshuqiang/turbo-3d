@@ -5,6 +5,7 @@ import type { ProjectSummary } from '@3d-studio/shared'
 import {
   createProject,
   deleteProject,
+  duplicateProject,
   fetchProject,
   fetchProjectList,
   updateProject,
@@ -13,6 +14,7 @@ import { describeError } from '@/api/errors'
 import {
   MESSAGE_DELETE_SUCCESS,
   MESSAGE_DISMISS_MS,
+  MESSAGE_DUPLICATE_SUCCESS,
   MESSAGE_OPEN_SUCCESS,
   MESSAGE_SAVE_REQUIRED,
   MESSAGE_SAVE_SUCCESS,
@@ -42,6 +44,7 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
   const isSaving = ref(false)
   const isOpening = ref(false)
   const deletingId = ref<string | null>(null)
+  const duplicatingId = ref<string | null>(null)
   const listError = ref<string | null>(null)
 
   async function refresh(): Promise<void> {
@@ -120,6 +123,20 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
     }
   }
 
+  async function duplicate(projectId: string): Promise<void> {
+    duplicatingId.value = projectId
+    try {
+      await duplicateProject(projectId)
+      showSuccess(MESSAGE_DUPLICATE_SUCCESS)
+      page.value = FIRST_PAGE
+      await refresh()
+    } catch (error) {
+      showError(describeError(error))
+    } finally {
+      duplicatingId.value = null
+    }
+  }
+
   async function remove(projectId: string): Promise<void> {
     deletingId.value = projectId
     try {
@@ -143,11 +160,13 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
     isSaving,
     isOpening,
     deletingId,
+    duplicatingId,
     listError,
     refresh,
     changePage,
     save,
     open,
     remove,
+    duplicate,
   }
 }

@@ -1,20 +1,31 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
+    // 统一编译目标：Node 22 与主流浏览器均原生支持 ES2022。
     "target": "ES2022",
+    // 源码按 ESM 编写，打包器（tsc / vite）负责最终产物。
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // 严格模式必须全仓库统一，避免包之间类型口径不一致。
     "strict": true,
+    // 未使用的变量 / 参数直接报错，防止死代码堆积。
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    // 覆写父类方法必须显式 override，避免重命名后静默失效。
     "noImplicitOverride": true,
+    // switch 分支必须显式 break / return。
     "noFallthroughCasesInSwitch": true,
+    // 文件名大小写不一致在 Windows 上不报错、Linux 上会挂，提前拦住。
     "forceConsistentCasingInFileNames": true,
     "esModuleInterop": true,
+    // 跳过第三方 .d.ts 检查，缩短类型检查时间。
     "skipLibCheck": true,
+    // 允许 import JSON（主题、种子数据等）。
     "resolveJsonModule": true,
     "isolatedModules": true,
+    // 类型导入必须显式写 import type，配合 bundler 做擦除。
     "verbatimModuleSyntax": true,
+    // 类字段按标准语义初始化，避免 useDefineForClassFields 差异。
     "useDefineForClassFields": true
   }
 }

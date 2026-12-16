@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@3d-studio/shared": "workspace:*",
+    "@3d-studio/utils": "workspace:*",
     "@3d-studio/monitor-sdk": "workspace:*",
     "@element-plus/icons-vue": "2.3.2",
     "@vueuse/core": "15.1.0",

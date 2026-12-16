@@ -5,6 +5,7 @@ import type {
   ProjectSummary,
   SceneObject,
   Transform,
+  Vec3,
 } from '@3d-studio/shared'
 
 /** 变换面板中的三个分组。 */
@@ -13,6 +14,22 @@ export type TransformMode = 'translate' | 'rotate' | 'scale'
 
 /** 三维向量的轴键。 */
 export type AxisKey = 'x' | 'y' | 'z'
+
+/** 导入 GLB 中扫描到的一个网格节点。 */
+export interface GlbMeshDescriptor {
+  /** 从 `gltf.scene` 根节点起的子节点索引链，如 `0/3/1`。 */
+  nodePath: string
+  /** 节点自带名称，可能为空。 */
+  name: string
+  /** 节点在世界空间中的位置；旋转与缩放在渲染时从资源重新计算。 */
+  position: Vec3
+}
+
+/** GLB 扫描结果；蒙皮网格会被跳过，数量用于导入提示。 */
+export interface GlbInspection {
+  meshes: GlbMeshDescriptor[]
+  skippedSkinnedCount: number
+}
 
 /** 项目列表查询参数。 */
 export interface ProjectListQuery {
@@ -56,18 +73,13 @@ export interface SceneViewportApi {
   getCameraState: () => CameraState | null
   applyCameraState: (state: CameraState | null) => void
   exportGlb: (objectId?: string) => Promise<ArrayBuffer>
-  validateGlb: (data: ArrayBuffer) => Promise<void>
+  inspectGlb: (data: ArrayBuffer) => Promise<GlbInspection>
 }
 
 /** SceneViewport 通过 defineExpose 暴露给父组件的方法。 */
 export type SceneViewportExposed = Pick<
   SceneViewportApi,
-  | 'resetView'
-  | 'focusSelected'
-  | 'getCameraState'
-  | 'applyCameraState'
-  | 'exportGlb'
-  | 'validateGlb'
+  'resetView' | 'focusSelected' | 'getCameraState' | 'applyCameraState' | 'exportGlb' | 'inspectGlb'
 >
 
 /** 视口初始化参数：DOM 引用由组件持有，钩子负责管理 Three.js 生命周期。 */
@@ -100,10 +112,12 @@ export interface ProjectLibraryApi {
   isSaving: Ref<boolean>
   isOpening: Ref<boolean>
   deletingId: Ref<string | null>
+  duplicatingId: Ref<string | null>
   listError: Ref<string | null>
   refresh: () => Promise<void>
   changePage: (nextPage: number, nextPageSize: number) => Promise<void>
   save: () => Promise<boolean>
   open: (projectId: string) => Promise<boolean>
   remove: (projectId: string) => Promise<void>
+  duplicate: (projectId: string) => Promise<void>
 }

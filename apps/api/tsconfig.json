@@ -1,7 +1,10 @@
 {
+  // 从根配置继承严格模式与模块解析策略
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // 服务端代码只依赖 Node 内置类型，不引入浏览器全局
     "types": ["node"],
+    // 类型检查由本配置负责；真正的构建见 tsconfig.build.json
     "noEmit": true
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]

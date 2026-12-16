@@ -26,6 +26,7 @@ describe('business OpenAPI document', () => {
     expect(document.openapi).toBe('3.1.0')
     expect(document.paths).toHaveProperty('/auth/login')
     expect(document.paths).toHaveProperty('/projects/{id}/assets/{assetId}')
+    expect(document.paths).toHaveProperty('/projects/{id}/duplicate')
     expect(document.paths).toHaveProperty('/projects/{id}/generations/{taskId}')
     expect(document.components.schemas.AuthCredentials?.required).toEqual(['email', 'password'])
     expect(document.components.schemas.CreateGenerationTaskInput?.required).toEqual([

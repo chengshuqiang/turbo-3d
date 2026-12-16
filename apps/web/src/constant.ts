@@ -36,6 +36,7 @@ export const WEBGL_UNSUPPORTED_MESSAGE =
 export const MESSAGE_SAVE_SUCCESS = '项目已保存到本地'
 export const MESSAGE_OPEN_SUCCESS = '项目已载入'
 export const MESSAGE_DELETE_SUCCESS = '项目已删除'
+export const MESSAGE_DUPLICATE_SUCCESS = '项目已复制'
 export const MESSAGE_SAVE_REQUIRED = '请先填写场景名称'
 export const MESSAGE_OBJECT_LIMIT_REACHED = '已达到单个场景的对象数量上限'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'

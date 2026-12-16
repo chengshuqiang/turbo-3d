@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import session from 'express-session'
 import { z } from 'zod'
 import { AUTH_SESSION_MAX_AGE_MS } from '../../../common/constant.js'
-import { writeJsonFileAtomically } from '../../../common/json-file.js'
 
 const SESSION_FILE_FORMAT_VERSION = 1
 const sessionFileSchema = z.strictObject({
@@ -56,7 +56,7 @@ export class JsonSessionStore extends session.Store {
   constructor(filePath: string) {
     super()
     this.filePath = filePath
-    fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
+    ensureDirectory(path.dirname(filePath))
     if (!fs.existsSync(filePath)) {
       this.writeFile({ formatVersion: SESSION_FILE_FORMAT_VERSION, sessions: [] })
     }
@@ -191,12 +191,7 @@ export class JsonSessionStore extends session.Store {
   }
 
   private readFile(): SessionFile {
-    let raw: unknown
-    try {
-      raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as unknown
-    } catch (error) {
-      throw new Error('会话 JSON 文件无法读取或解析', { cause: error })
-    }
+    const raw = readJsonFile<unknown>(this.filePath, '会话 JSON 文件')
     const parsed = sessionFileSchema.safeParse(raw)
     if (!parsed.success) {
       throw new Error('会话 JSON 文件结构无效', { cause: parsed.error })
