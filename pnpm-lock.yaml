@@ -97,7 +97,7 @@ importers:
         specifier: 7.3.2
         version: 7.3.2
       tsc-alias:
-        specifier: ^1.9.12
+        specifier: 1.9.12
         version: 1.9.12
       tsx:
         specifier: 4.23.15
@@ -146,7 +146,7 @@ importers:
         specifier: 7.3.2
         version: 7.3.2
       tsc-alias:
-        specifier: ^1.9.12
+        specifier: 1.9.12
         version: 1.9.12
       tsx:
         specifier: 4.23.15
