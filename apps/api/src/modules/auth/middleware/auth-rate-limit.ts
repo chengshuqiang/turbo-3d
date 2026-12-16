@@ -1,9 +1,9 @@
 import rateLimit from 'express-rate-limit'
-import { ApiError } from '../../../common/api-error.js'
+import { ApiError } from '../../../common/api-error.ts'
 import {
   AUTH_RATE_LIMIT_MAX_REQUESTS,
   AUTH_RATE_LIMIT_WINDOW_MS,
-} from '../../../common/constant.js'
+} from '../../../common/constant.ts'
 
 /** 注册和登录共用的 IP 限流器；每个应用实例拥有独立计数器。 */
 export function createAuthRateLimiter() {

@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import type { GenerationTaskController } from '../controllers/generation-task-controller.js'
+import type { GenerationTaskController } from '../controllers/generation-task-controller.ts'
 
 export function createGenerationTaskRouter(controller: GenerationTaskController): Router {
   const router = Router({ mergeParams: true })

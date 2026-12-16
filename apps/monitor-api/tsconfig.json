@@ -13,6 +13,8 @@
     "noUncheckedIndexedAccess": true,
     // 类型检查使用本配置，构建见 tsconfig.build.json
     "noEmit": true,
+    // 源码内相对导入统一直写 .ts 后缀，构建阶段再改写成 .js
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]

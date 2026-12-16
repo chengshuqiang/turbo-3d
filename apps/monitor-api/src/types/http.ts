@@ -1,7 +1,7 @@
 import type { Express, Request } from 'express'
-import type { MonitorConfig } from './config.js'
-import type { LogFields, LogSeverity } from './storage.js'
-import type { MonitorStorage } from '../storage.js'
+import type { MonitorConfig } from './config.ts'
+import type { LogFields, LogSeverity } from './storage.ts'
+import type { MonitorStorage } from '../storage.ts'
 
 /** createApp 需要的配置子集。 */
 export type AppOptions = Pick<

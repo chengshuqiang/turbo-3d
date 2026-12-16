@@ -17,8 +17,8 @@ import {
   DEFAULT_PORT,
   DEFAULT_REQUEST_TIMEOUT_MS,
   DEFAULT_TRUST_PROXY_HOPS,
-} from '../common/constant.js'
-import type { AppConfig, NodeEnv } from '../types/index.js'
+} from '../common/constant.ts'
+import type { AppConfig, NodeEnv } from '../types/index.ts'
 
 /** 环境变量文件名，按优先级从高到低加载；后加载的不会覆盖已存在的变量。 */
 const ENV_FILE_CANDIDATES = ['.env.local', '.env'] as const

@@ -6,6 +6,9 @@
     // 输出 Node 可直接运行的 ESM，需要 NodeNext 解析
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    // 源码相对导入写 .ts，构建产物改写成 .js 扩展名
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "rootDir": "src",
     "outDir": "dist",
     "sourceMap": true,

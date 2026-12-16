@@ -1,8 +1,8 @@
 import type { ErrorRequestHandler } from 'express'
-import { API_PREFIX } from '../constants.js'
-import { MonitorApiError } from '../api-error.js'
-import type { ErrorHandlerOptions } from '../types/http.js'
-import { errorBody, isBodyParserError } from '../utils/http.js'
+import { API_PREFIX } from '../constants.ts'
+import { MonitorApiError } from '../api-error.ts'
+import type { ErrorHandlerOptions } from '../types/http.ts'
+import { errorBody, isBodyParserError } from '../utils/http.ts'
 
 /** 统一错误出口：对外只暴露稳定的错误码与安全文案。 */
 export function errorHandler(options: ErrorHandlerOptions): ErrorRequestHandler {

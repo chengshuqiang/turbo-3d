@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
 import { AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
-import { ApiError } from '../common/api-error.js'
+import { ApiError } from '../common/api-error.ts'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

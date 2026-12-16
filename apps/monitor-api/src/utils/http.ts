@@ -1,4 +1,4 @@
-import type { ErrorBody } from '../types/http.js'
+import type { ErrorBody } from '../types/http.ts'
 
 export function errorBody(requestId: string, code: string, message: string): ErrorBody {
   return { error: { code, message, ...(requestId ? { requestId } : {}) } }

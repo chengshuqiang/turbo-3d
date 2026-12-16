@@ -38,6 +38,10 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 | 校验     | zod                                       | 所有外部输入必须经 schema 校验，禁止信任 `req.body`                                                                                                                               |
 | 监控     | 独立 SDK 与 API                           | `packages/monitor-sdk` 不读取业务会话；`apps/monitor-api` 独立配置、存储、日志与查询凭据，不依赖业务模块                                                                          |
 
+后端（`apps/api`、`apps/monitor-api`）源码内的相对导入统一书写 **`.ts`** 扩展名，由
+`allowImportingTsExtensions` + `rewriteRelativeImportExtensions` 在构建阶段改写成 `.js`；
+不得写 `.js` 后缀，也不得省略后缀（Node ESM 运行时会找不到模块）。
+
 ## 3. 项目结构
 
 ```

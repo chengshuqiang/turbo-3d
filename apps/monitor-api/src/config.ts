@@ -17,8 +17,8 @@ import {
   MAX_REQUEST_BYTES,
   MAX_RETENTION_DAYS,
   MIN_QUERY_TOKEN_LENGTH,
-} from './constants.js'
-import type { LogLevel, MonitorConfig } from './types/config.js'
+} from './constants.ts'
+import type { LogLevel, MonitorConfig } from './types/config.ts'
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(moduleDirectory, '..')

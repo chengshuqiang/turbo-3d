@@ -3,9 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
-import { ApiError } from '../../../common/api-error.js'
-import type { UserEntity } from '../models/user-entity.js'
-import type { LegacyUserRecord } from '../types.js'
+import { ApiError } from '../../../common/api-error.ts'
+import type { UserEntity } from '../models/user-entity.ts'
+import type { LegacyUserRecord } from '../types.ts'
 
 const USER_FILE_FORMAT_VERSION = 1
 const userRecordSchema = z.strictObject({

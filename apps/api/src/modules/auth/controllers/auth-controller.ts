@@ -2,17 +2,17 @@ import { randomBytes } from 'node:crypto'
 import type { Request, RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import type { AuthSessionResponse, CsrfTokenResponse } from '@3d-studio/shared'
-import { ApiError } from '../../../common/api-error.js'
+import { ApiError } from '../../../common/api-error.ts'
 import {
   AUTH_SESSION_COOKIE_NAME,
   HTTP_STATUS_CREATED,
   HTTP_STATUS_NO_CONTENT,
   HTTP_STATUS_OK,
-} from '../../../common/constant.js'
-import { parseOrThrow } from '../../../common/validation.js'
-import { authCredentialsSchema } from '../dto/auth-dto.js'
-import type { AuthService } from '../services/auth-service.js'
-import type { AuthControllerDependencies } from '../types.js'
+} from '../../../common/constant.ts'
+import { parseOrThrow } from '../../../common/validation.ts'
+import { authCredentialsSchema } from '../dto/auth-dto.ts'
+import type { AuthService } from '../services/auth-service.ts'
+import type { AuthControllerDependencies } from '../types.ts'
 
 function regenerateSession(req: Request): Promise<void> {
   return new Promise((resolve, reject) => {

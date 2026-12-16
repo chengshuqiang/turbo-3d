@@ -1,8 +1,8 @@
 import type { Request, RequestHandler } from 'express'
-import { ApiError } from '../../../common/api-error.js'
-import { parseOrThrow } from '../../../common/validation.js'
-import { createGenerationTaskSchema } from '../dto/generation-dto.js'
-import type { GenerationTaskService } from '../services/generation-task-service.js'
+import { ApiError } from '../../../common/api-error.ts'
+import { parseOrThrow } from '../../../common/validation.ts'
+import { createGenerationTaskSchema } from '../dto/generation-dto.ts'
+import type { GenerationTaskService } from '../services/generation-task-service.ts'
 
 function getParam(req: Request, key: string): string {
   const value = req.params[key]

@@ -1,4 +1,4 @@
-import type { MonitorCategory, MonitorEvent } from './domain.js'
+import type { MonitorCategory, MonitorEvent } from './domain.ts'
 
 export interface EventQuery {
   from: string

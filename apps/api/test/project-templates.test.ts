@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROJECT_TEMPLATES, createProjectTemplateScene } from '@3d-studio/shared'
-import { sceneObjectSchema } from '../src/modules/projects/dto/project-dto.js'
+import { sceneObjectSchema } from '../src/modules/projects/dto/project-dto.ts'
 
 describe('project template contract', () => {
   it('every template object passes the API scene object schema', () => {

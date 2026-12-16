@@ -4,8 +4,8 @@ import path from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME, MAX_IMPORTED_NODE_COUNT } from '@3d-studio/shared'
 import type { Project } from '@3d-studio/shared'
-import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.js'
-import type { TestContext } from './helpers/create-test-context.js'
+import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.ts'
+import type { TestContext } from './helpers/create-test-context.ts'
 
 const PROJECTS_URL = `${API_PREFIX}/projects`
 

@@ -4,8 +4,8 @@ import path from 'node:path'
 import type request from 'supertest'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody, Project, ProjectListResponse, SceneObject } from '@3d-studio/shared'
-import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.js'
-import type { TestContext } from './helpers/create-test-context.js'
+import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.ts'
+import type { TestContext } from './helpers/create-test-context.ts'
 
 const PROJECTS_URL = `${API_PREFIX}/projects`
 const HTTP_STATUS_OK = 200

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import { API_PREFIX } from '@3d-studio/shared'
-import { createTestContext } from './helpers/create-test-context.js'
+import { createTestContext } from './helpers/create-test-context.ts'
 
 describe('business OpenAPI document', () => {
   const contexts: ReturnType<typeof createTestContext>[] = []

@@ -3,8 +3,8 @@ import path from 'node:path'
 import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import session from 'express-session'
 import { z } from 'zod'
-import { AUTH_SESSION_MAX_AGE_MS } from '../../../common/constant.js'
-import type { LegacySessionRecord } from '../types.js'
+import { AUTH_SESSION_MAX_AGE_MS } from '../../../common/constant.ts'
+import type { LegacySessionRecord } from '../types.ts'
 
 const SESSION_FILE_FORMAT_VERSION = 1
 const sessionFileSchema = z.strictObject({

@@ -1,4 +1,4 @@
-export type { MonitorConfig, LogLevel, LogSeverity } from './config.js'
+export type { MonitorConfig, LogLevel, LogSeverity } from './config.ts'
 export type {
   MonitorCategory,
   MonitorCustom,
@@ -7,7 +7,7 @@ export type {
   MonitorEvent,
   MonitorMetric,
   MonitorPage,
-} from './domain.js'
+} from './domain.ts'
 export type {
   AccessLogOptions,
   AppOptions,
@@ -19,6 +19,6 @@ export type {
   RateLimitOptions,
   RateWindow,
   RequestIdStore,
-} from './http.js'
-export type { EventQuery, EventQueryResult } from './query.js'
-export type { LogEntry, LogFields, PinoDestination, StorageOptions } from './storage.js'
+} from './http.ts'
+export type { EventQuery, EventQueryResult } from './query.ts'
+export type { LogEntry, LogFields, PinoDestination, StorageOptions } from './storage.ts'

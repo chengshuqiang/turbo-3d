@@ -7,7 +7,7 @@ import {
   createAuthenticatedAgent,
   createTestContext,
   type TestContext,
-} from './helpers/create-test-context.js'
+} from './helpers/create-test-context.ts'
 
 const AUTH_URL = `${API_PREFIX}/auth`
 const PROJECTS_URL = `${API_PREFIX}/projects`

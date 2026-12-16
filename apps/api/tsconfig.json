@@ -5,7 +5,9 @@
     // 服务端代码只依赖 Node 内置类型，不引入浏览器全局
     "types": ["node"],
     // 类型检查由本配置负责；真正的构建见 tsconfig.build.json
-    "noEmit": true
+    "noEmit": true,
+    // 源码内相对导入统一直写 .ts 后缀，构建阶段再改写成 .js
+    "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
 }

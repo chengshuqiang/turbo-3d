@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { RequestHandler } from 'express'
-import { REQUEST_ID_HEADER, REQUEST_ID_PATTERN } from '../common/constant.js'
+import { REQUEST_ID_HEADER, REQUEST_ID_PATTERN } from '../common/constant.ts'
 
 /**
  * 为每个请求分配 ID：优先复用客户端传入的合法 ID，否则生成 UUID。

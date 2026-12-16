@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express'
-import { MAX_TRACKED_CLIENTS } from '../constants.js'
-import type { RateLimitOptions, RateWindow } from '../types/http.js'
-import { errorBody } from '../utils/http.js'
+import { MAX_TRACKED_CLIENTS } from '../constants.ts'
+import type { RateLimitOptions, RateWindow } from '../types/http.ts'
+import { errorBody } from '../utils/http.ts'
 
 /** 固定窗口限流，按客户端地址计数并限制内存中的客户端数量。 */
 export function rateLimit(options: RateLimitOptions): RequestHandler {

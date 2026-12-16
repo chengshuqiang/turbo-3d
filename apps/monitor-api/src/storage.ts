@@ -5,17 +5,17 @@ import { createInterface } from 'node:readline'
 import { DAY_MS, dateOffset, daySpan, isValidDate, utcDate } from '@3d-studio/utils'
 import pino from 'pino'
 import type { Logger } from 'pino'
-import { MonitorApiError } from './api-error.js'
-import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from './constants.js'
-import type { MonitorEvent } from './types/domain.js'
-import type { EventQuery, EventQueryResult } from './types/query.js'
+import { MonitorApiError } from './api-error.ts'
+import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from './constants.ts'
+import type { MonitorEvent } from './types/domain.ts'
+import type { EventQuery, EventQueryResult } from './types/query.ts'
 import type {
   LogEntry,
   LogFields,
   LogSeverity,
   PinoDestination,
   StorageOptions,
-} from './types/storage.js'
+} from './types/storage.ts'
 
 export class MonitorStorage {
   private readonly locks = new Map<string, Promise<void>>()

@@ -12,7 +12,7 @@ import {
 } from '@3d-studio/shared'
 import type { SceneAssetFormat, SceneAssetResponse } from '@3d-studio/shared'
 import { z } from 'zod'
-import { ApiError } from '../../../common/api-error.js'
+import { ApiError } from '../../../common/api-error.ts'
 
 const ASSET_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i

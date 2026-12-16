@@ -1,6 +1,6 @@
 import type { Request, RequestHandler } from 'express'
-import { ApiError } from '../../../common/api-error.js'
-import type { ProjectAssetService } from '../services/project-asset-service.js'
+import { ApiError } from '../../../common/api-error.ts'
+import type { ProjectAssetService } from '../services/project-asset-service.ts'
 
 function getParam(req: Request, key: string): string {
   const value = req.params[key]

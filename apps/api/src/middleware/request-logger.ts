@@ -5,7 +5,7 @@ import {
   HEALTH_ROUTE,
   HTTP_STATUS_CLIENT_ERROR,
   HTTP_STATUS_SERVER_ERROR,
-} from '../common/constant.js'
+} from '../common/constant.ts'
 
 const NANOSECONDS_PER_MILLISECOND = 1_000_000
 const HEALTH_PATH = `${API_PREFIX}${HEALTH_ROUTE}`

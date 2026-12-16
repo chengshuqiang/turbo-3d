@@ -4,8 +4,8 @@ import {
   PROJECT_NAME_MAX_LENGTH,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
-import { cameraSchema, sceneObjectSchema } from '../dto/project-dto.js'
-import type { ProjectEntity } from './project-entity.js'
+import { cameraSchema, sceneObjectSchema } from '../dto/project-dto.ts'
+import type { ProjectEntity } from './project-entity.ts'
 
 export const PROJECT_FILE_FORMAT_VERSION = 1
 

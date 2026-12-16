@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import type { HealthResponse } from '@3d-studio/shared'
-import { SERVICE_VERSION } from '../common/constant.js'
+import { SERVICE_VERSION } from '../common/constant.ts'
 
 const HTTP_STATUS_SERVICE_UNAVAILABLE = 503
 

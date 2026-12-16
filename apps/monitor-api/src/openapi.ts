@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EventBatchSchema, MonitorEventSchema } from './schemas/monitor-event.js'
+import { EventBatchSchema, MonitorEventSchema } from './schemas/monitor-event.ts'
 
 function componentSchema(schema: z.ZodType): Record<string, unknown> {
   const { $schema: _schemaDialect, ...generated } = z.toJSONSchema(schema, {

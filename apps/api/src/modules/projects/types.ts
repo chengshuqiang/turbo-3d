@@ -1,10 +1,10 @@
 /** 项目模块内部类型：控制器/路由装配依赖与仓储契约。 */
 
 import type { Logger } from 'pino'
-import type { ProjectService } from './services/project-service.js'
-import type { ProjectAssetController } from './controllers/project-asset-controller.js'
-import type { GenerationTaskController } from './controllers/generation-task-controller.js'
-import type { ProjectController } from './controllers/project-controller.js'
+import type { ProjectService } from './services/project-service.ts'
+import type { ProjectAssetController } from './controllers/project-asset-controller.ts'
+import type { GenerationTaskController } from './controllers/generation-task-controller.ts'
+import type { ProjectController } from './controllers/project-controller.ts'
 
 /** ProjectController 的构造依赖。 */
 export interface ProjectControllerDeps {

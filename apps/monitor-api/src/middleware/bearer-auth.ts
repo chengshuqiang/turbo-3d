@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express'
-import type { RequestIdStore } from '../types/http.js'
-import { constantTimeEqual } from '../utils/auth.js'
-import { errorBody } from '../utils/http.js'
+import type { RequestIdStore } from '../types/http.ts'
+import { constantTimeEqual } from '../utils/auth.ts'
+import { errorBody } from '../utils/http.ts'
 
 /** 查询接口使用独立的 Bearer 令牌，与浏览器采集通道分离。 */
 export function bearerAuth(token: string, requestIds: RequestIdStore): RequestHandler {

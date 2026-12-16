@@ -4,7 +4,7 @@ import type { GenerationTaskResponse } from '@3d-studio/shared'
 import { readJsonFileIfExists, writeTextFile } from '@3d-studio/utils/node'
 import { JSON_INDENT_SPACES } from '@3d-studio/utils'
 import { z } from 'zod'
-import { ApiError } from '../../../common/api-error.js'
+import { ApiError } from '../../../common/api-error.ts'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const generationTaskSchema = z.strictObject({

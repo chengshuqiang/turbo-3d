@@ -1,14 +1,14 @@
 import { API_PREFIX } from '@3d-studio/shared'
 import { z } from 'zod'
-import { SERVICE_NAME, SERVICE_VERSION } from './common/constant.js'
-import { authCredentialsSchema } from './modules/auth/dto/auth-dto.js'
+import { SERVICE_NAME, SERVICE_VERSION } from './common/constant.ts'
+import { authCredentialsSchema } from './modules/auth/dto/auth-dto.ts'
 import {
   cameraSchema,
   createProjectSchema,
   sceneObjectSchema,
   updateProjectSchema,
-} from './modules/projects/dto/project-dto.js'
-import { createGenerationTaskSchema } from './modules/projects/dto/generation-dto.js'
+} from './modules/projects/dto/project-dto.ts'
+import { createGenerationTaskSchema } from './modules/projects/dto/generation-dto.ts'
 
 const uuidSchema = z.uuid()
 const timestampSchema = z.iso.datetime()
