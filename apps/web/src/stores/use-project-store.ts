@@ -21,16 +21,16 @@ import {
   DUPLICATE_OBJECT_SUFFIX,
   OBJECT_NAME_START_INDEX,
   OBJECT_DUPLICATE_OFFSET_X,
-} from '../constant'
-import type { AxisKey, LoadedProject, TransformGroup } from '../types'
-import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '../utils/camera'
-import { createSceneObjectId } from '../utils/id'
+} from '@/constant'
+import type { AxisKey, LoadedProject, TransformGroup } from '@/types'
+import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '@/utils/camera'
+import { createSceneObjectId } from '@/utils/id'
 import {
   clampSceneTransform,
   clampTransformValue,
   cloneSceneObject,
   createDefaultTransform,
-} from '../utils/transform'
+} from '@/utils/transform'
 
 /**
  * 场景状态唯一来源。

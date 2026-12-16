@@ -8,8 +8,8 @@ import {
   AUTH_SUBMIT_REGISTER,
   AUTH_TITLE_LOGIN,
   AUTH_TITLE_REGISTER,
-} from '../constant'
-import type { AuthFormApi } from '../types'
+} from '@/pages/auth/constant'
+import type { AuthFormApi } from '@/pages/auth/types'
 
 /**
  * 登录页表单钩子：负责模式切换、校验与提交。

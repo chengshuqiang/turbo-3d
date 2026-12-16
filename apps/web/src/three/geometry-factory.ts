@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { withGeometryDefaults } from '@3d-studio/shared'
 import type { PrimitiveType, SceneObject } from '@3d-studio/shared'
-import { PLANE_BASE_ROTATION_X } from '../constant'
+import { PLANE_BASE_ROTATION_X } from '@/constant'
 
 /**
  * 按类型与可选参数创建基础几何体。

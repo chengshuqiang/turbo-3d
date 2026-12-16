@@ -1,7 +1,7 @@
 /** 登录页专属类型。 */
 
 import type { Ref } from 'vue'
-import type { AuthFormMode } from '../../types'
+import type { AuthFormMode } from '@/types'
 
 /** 登录页表单状态（邮箱/密码）。 */
 export interface AuthFormModel {

@@ -21,7 +21,7 @@ import type {
   SceneViewportExposed,
   TransformGroup,
   TransformMode,
-} from '../../types'
+} from '@/types'
 
 /** GLB 导出范围：整个场景或当前选中对象。 */
 export type ExportScope = 'scene' | 'selected'

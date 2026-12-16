@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clamp, formatNumber, isSameVec3, roundTo, withAxis } from '../../../src/utils/vector'
+import { clamp, formatNumber, isSameVec3, roundTo, withAxis } from '@/utils/vector'
 
 describe('vector 工具', () => {
   it('clamp 收敛越界值与非法数字', () => {

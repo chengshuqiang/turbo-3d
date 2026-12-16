@@ -1,6 +1,6 @@
 import { API_PREFIX } from '@3d-studio/shared'
 import type { AuthCredentials, AuthSessionResponse, CsrfTokenResponse } from '@3d-studio/shared'
-import { httpClient } from './http'
+import { httpClient } from '@/api/http'
 
 const AUTH_PATH = `${API_PREFIX}/auth`
 

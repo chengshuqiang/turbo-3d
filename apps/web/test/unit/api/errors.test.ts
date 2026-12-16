@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AxiosError } from 'axios'
 import type { ApiErrorBody } from '@3d-studio/shared'
-import { ApiRequestError, describeError } from '../../../src/api/errors'
+import { ApiRequestError, describeError } from '@/api/errors'
 
 function buildAxiosError(partial: Partial<AxiosError<ApiErrorBody>>): AxiosError<ApiErrorBody> {
   return partial as AxiosError<ApiErrorBody>

@@ -8,8 +8,8 @@ import type {
   SceneAssetResponse,
   UpdateProjectInput,
 } from '@3d-studio/shared'
-import type { ProjectListQuery } from '../types'
-import { httpClient } from './http'
+import type { ProjectListQuery } from '@/types'
+import { httpClient } from '@/api/http'
 
 const PROJECTS_PATH = `${API_PREFIX}/projects`
 

@@ -4,7 +4,7 @@ import {
   MAX_REFERENCE_IMAGE_BYTES,
   MAX_REFERENCE_IMAGE_DIMENSION,
 } from '@3d-studio/shared'
-import { useThreeViewGeneration } from '../hooks/use-three-view-generation'
+import { useThreeViewGeneration } from '@/pages/workspace/hooks/use-three-view-generation'
 
 const props = defineProps<{
   modelValue: boolean

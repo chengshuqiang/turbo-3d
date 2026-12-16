@@ -2,8 +2,8 @@ import { computed, ref, watch } from 'vue'
 import { GEOMETRY_PARAMETERS_BY_TYPE } from '@3d-studio/shared'
 import type { GeometryParameterKey, Vec3 } from '@3d-studio/shared'
 import type { TransformGroup } from '@/types'
-import { AXIS_KEYS } from '../constant'
-import type { PropertyEditorApi, PropertyEditorOptions } from '../types'
+import { AXIS_KEYS } from '@/pages/workspace/constant'
+import type { PropertyEditorApi, PropertyEditorOptions } from '@/pages/workspace/types'
 
 /**
  * 属性面板钩子：名称草稿、几何参数派生与三个变换分组的逐轴提交。

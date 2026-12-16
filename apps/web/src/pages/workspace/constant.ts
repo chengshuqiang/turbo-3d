@@ -3,8 +3,8 @@
  * 跨页面通用常量放 `src/constant.ts`，跨端边界值放 `@3d-studio/shared`。
  */
 
-import type { AxisKey, TransformMode, TransformModeOption } from '../../types'
-import type { ThreeViewField } from './types'
+import type { AxisKey, TransformMode, TransformModeOption } from '@/types'
+import type { ThreeViewField } from '@/pages/workspace/types'
 
 /** 项目库分页起始页码。 */
 export const FIRST_PAGE_INDEX = 1

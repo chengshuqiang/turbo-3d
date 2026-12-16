@@ -15,8 +15,8 @@ import { ref } from 'vue'
 import { MAX_SCENE_ASSET_BYTES, PRIMITIVE_LABELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
 import type { PrimitiveType } from '@3d-studio/shared'
 import type { TransformMode } from '@/types'
-import { GLB_FILE_ACCEPT, TRANSFORM_MODE_OPTIONS } from '../constant'
-import { useEditorToolbar } from '../hooks/use-editor-toolbar'
+import { GLB_FILE_ACCEPT, TRANSFORM_MODE_OPTIONS } from '@/pages/workspace/constant'
+import { useEditorToolbar } from '@/pages/workspace/hooks/use-editor-toolbar'
 
 defineProps<{
   showGrid: boolean

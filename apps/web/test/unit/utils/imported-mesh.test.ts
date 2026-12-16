@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OBJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
-import { createImportedSceneObjects } from '../../../src/utils/imported-mesh'
+import { createImportedSceneObjects } from '@/utils/imported-mesh'
 
 const ASSET_ID = '6f3c1a4e-3d2b-4a4f-9f0f-2c1b7d8e9a01'
 

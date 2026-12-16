@@ -1,6 +1,6 @@
 import type { AxiosError } from 'axios'
 import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
-import { MESSAGE_DEFAULT_ERROR } from '../constant'
+import { MESSAGE_DEFAULT_ERROR } from '@/constant'
 
 const NETWORK_ERROR_CODE = 'NETWORK_ERROR'
 const TIMEOUT_ERROR_CODE = 'TIMEOUT'

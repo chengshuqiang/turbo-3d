@@ -24,8 +24,8 @@ import {
   IMPORT_OBJECT_FALLBACK_NAME,
   IMPORT_PROJECT_DESCRIPTION,
   IMPORT_PROJECT_FALLBACK_NAME,
-} from '../constant'
-import type { ExportScope, GlbTransferApi, GlbTransferOptions } from '../types'
+} from '@/pages/workspace/constant'
+import type { ExportScope, GlbTransferApi, GlbTransferOptions } from '@/pages/workspace/types'
 
 /** 扫描不到网格时（例如只有线/点）退回整文件单对象，保持旧行为。 */
 function createWholeFileObject(assetId: string, name: string): SceneObject {

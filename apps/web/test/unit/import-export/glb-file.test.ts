@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportGlb, parseGlb } from '../../../src/three/glb-file'
+import { exportGlb, parseGlb } from '@/three/glb-file'
 
 class NodeFileReader {
   result: ArrayBuffer | string | null = null

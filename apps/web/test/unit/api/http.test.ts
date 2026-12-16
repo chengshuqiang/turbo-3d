@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AxiosHeaders } from 'axios'
 import type { AxiosAdapter } from 'axios'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
-import { httpClient, normalizeBaseUrl, setCsrfToken } from '../../../src/api/http'
+import { httpClient, normalizeBaseUrl, setCsrfToken } from '@/api/http'
 
 describe('normalizeBaseUrl', () => {
   it('保留不含前缀的服务地址', () => {

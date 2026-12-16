@@ -15,8 +15,8 @@ import {
   PNG_MIN_BYTES,
   PNG_SIGNATURE,
   PNG_WIDTH_OFFSET,
-} from '../constant'
-import type { ImageDimensions } from '../types'
+} from '@/constant'
+import type { ImageDimensions } from '@/types'
 
 function matchSignature(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
   return signature.every((value, index) => bytes[offset + index] === value)

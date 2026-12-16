@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { useProjectStore } from '@/stores/use-project-store'
 import type { SceneViewportExposed } from '@/types'
-import type { ViewControlsApi } from '../types'
+import type { ViewControlsApi } from '@/pages/workspace/types'
 
 /**
  * 视图辅助钩子：网格/坐标轴开关与视角动作。

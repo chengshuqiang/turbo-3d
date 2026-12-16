@@ -5,7 +5,7 @@ import type { ProjectSummary, ProjectTemplateId } from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { createSceneObjectId } from '@/utils/id'
-import type { ProjectActionsApi, ProjectActionsOptions } from '../types'
+import type { ProjectActionsApi, ProjectActionsOptions } from '@/pages/workspace/types'
 
 /**
  * 项目动作钩子：保存、新建、打开、删除、登出与“未保存修改”确认。

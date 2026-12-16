@@ -1,6 +1,6 @@
 import type { CameraState } from '@3d-studio/shared'
-import { CAMERA_DEFAULT_POSITION, CAMERA_DEFAULT_TARGET, CAMERA_STATE_PRECISION } from '../constant'
-import { isSameVec3, roundTo } from './vector'
+import { CAMERA_DEFAULT_POSITION, CAMERA_DEFAULT_TARGET, CAMERA_STATE_PRECISION } from '@/constant'
+import { isSameVec3, roundTo } from '@/utils/vector'
 
 /**
  * 默认视角状态。

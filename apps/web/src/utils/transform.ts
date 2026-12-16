@@ -7,9 +7,9 @@ import type {
   Transform,
   Vec3,
 } from '@3d-studio/shared'
-import { NEW_OBJECT_SPACING_X } from '../constant'
-import type { TransformGroup } from '../types'
-import { clamp, cloneVec3, createVec3 } from './vector'
+import { NEW_OBJECT_SPACING_X } from '@/constant'
+import type { TransformGroup } from '@/types'
+import { clamp, cloneVec3, createVec3 } from '@/utils/vector'
 
 /**
  * 新建对象的默认变换：立方体/球体/圆柱体落在网格平面上，平面贴合地面。

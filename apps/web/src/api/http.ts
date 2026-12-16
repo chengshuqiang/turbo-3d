@@ -2,8 +2,8 @@ import axios from 'axios'
 import type { AxiosError, AxiosInstance } from 'axios'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody } from '@3d-studio/shared'
-import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '../constant'
-import { ApiRequestError } from './errors'
+import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constant'
+import { ApiRequestError } from '@/api/errors'
 
 /**
  * 归一化服务地址。

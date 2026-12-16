@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { DEFAULT_OBJECT_COLOR, SCALE_MIN, SCENE_MAX_OBJECTS } from '@3d-studio/shared'
 import type { CameraState, Project } from '@3d-studio/shared'
-import { useProjectStore } from '../../../src/stores/use-project-store'
+import { useProjectStore } from '@/stores/use-project-store'
 import {
   CAMERA_DEFAULT_POSITION,
   CAMERA_DEFAULT_TARGET,
   DEFAULT_PROJECT_NAME,
   OBJECT_DUPLICATE_OFFSET_X,
-} from '../../../src/constant'
+} from '@/constant'
 
 function createProject(overrides: Partial<Project> = {}): Project {
   return {

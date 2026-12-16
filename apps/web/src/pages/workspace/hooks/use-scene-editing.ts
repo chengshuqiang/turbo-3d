@@ -3,7 +3,7 @@ import type { GeometryParameterKey, PrimitiveType, Transform } from '@3d-studio/
 import { useProjectStore } from '@/stores/use-project-store'
 import type { AxisKey, TransformGroup } from '@/types'
 import { MESSAGE_DISMISS_MS, MESSAGE_OBJECT_LIMIT_REACHED } from '@/constant'
-import type { SceneEditingApi } from '../types'
+import type { SceneEditingApi } from '@/pages/workspace/types'
 
 /**
  * 场景对象编辑钩子：把组件事件转成 Pinia 动作，并在达到上限时统一提示。

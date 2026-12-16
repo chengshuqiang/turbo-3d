@@ -6,14 +6,14 @@ import { createProjectGenerationTask, uploadProjectAsset } from '@/api/project-a
 import { describeError } from '@/api/errors'
 import { MESSAGE_DISMISS_MS } from '@/constant'
 import { readImageDimensions } from '@/utils/image'
-import { THREE_VIEW_FIELDS } from '../constant'
+import { THREE_VIEW_FIELDS } from '@/pages/workspace/constant'
 import type {
   ThreeViewGenerationApi,
   ThreeViewGenerationOptions,
   ThreeViewInput,
   ThreeViewInputs,
   ThreeViewKey,
-} from '../types'
+} from '@/pages/workspace/types'
 
 function createViewState(): ThreeViewInputs {
   return Object.fromEntries(

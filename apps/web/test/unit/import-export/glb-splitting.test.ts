@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { collectGlbMeshes, findNodeByPath } from '../../../src/three/glb-file'
+import { collectGlbMeshes, findNodeByPath } from '@/three/glb-file'
 
 const material = new THREE.MeshStandardMaterial()
 

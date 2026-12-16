@@ -1,6 +1,6 @@
 import { nextTick, ref } from 'vue'
 import type { SceneObject } from '@3d-studio/shared'
-import type { ObjectRenameApi, ObjectRenameOptions } from '../types'
+import type { ObjectRenameApi, ObjectRenameOptions } from '@/pages/workspace/types'
 
 /**
  * 对象列表重命名钩子：维护“正在编辑的 id + 草稿名称”，提交时由页面转成 store 动作。

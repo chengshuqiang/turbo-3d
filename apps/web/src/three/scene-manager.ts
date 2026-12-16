@@ -39,10 +39,15 @@ import {
   SHADOW_CAMERA_FAR,
   SHADOW_CAMERA_NEAR,
   SHADOW_MAP_SIZE,
-} from '../constant'
-import { createGeometry, getMeshBaseRotation, isDoubleSided } from './geometry-factory'
-import { collectGlbMeshes, exportGlb as exportGlbFile, findNodeByPath, parseGlb } from './glb-file'
-import type { ManagedObject, SceneManagerOptions } from './types'
+} from '@/constant'
+import { createGeometry, getMeshBaseRotation, isDoubleSided } from '@/three/geometry-factory'
+import {
+  collectGlbMeshes,
+  exportGlb as exportGlbFile,
+  findNodeByPath,
+  parseGlb,
+} from '@/three/glb-file'
+import type { ManagedObject, SceneManagerOptions } from '@/three/types'
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
   const materials = Array.isArray(material) ? material : [material]

@@ -2,9 +2,9 @@
 import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Loading } from '@element-plus/icons-vue'
-import AuthPage from './pages/auth/index.vue'
-import WorkspacePage from './pages/workspace/index.vue'
-import { useAuthStore } from './stores/use-auth-store'
+import AuthPage from '@/pages/auth/index.vue'
+import WorkspacePage from '@/pages/workspace/index.vue'
+import { useAuthStore } from '@/stores/use-auth-store'
 
 const authStore = useAuthStore()
 const { status } = storeToRefs(authStore)

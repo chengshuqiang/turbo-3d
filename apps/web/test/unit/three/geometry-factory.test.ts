@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRIMITIVE_TYPES, withGeometryDefaults } from '@3d-studio/shared'
-import { createGeometry } from '../../../src/three/geometry-factory'
+import { createGeometry } from '@/three/geometry-factory'
 
 describe('createGeometry', () => {
   it.each(PRIMITIVE_TYPES)('builds a valid %s mesh', (type) => {

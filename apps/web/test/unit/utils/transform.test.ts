@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SCALE_MAX, SCALE_MIN } from '@3d-studio/shared'
-import {
-  clampTransformValue,
-  cloneSceneObject,
-  createDefaultTransform,
-} from '../../../src/utils/transform'
+import { clampTransformValue, cloneSceneObject, createDefaultTransform } from '@/utils/transform'
 
 describe('transform 工具', () => {
   it('立方体默认落在网格平面上', () => {

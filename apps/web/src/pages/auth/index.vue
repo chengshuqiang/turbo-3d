@@ -10,8 +10,8 @@ import {
   AUTH_PASSWORD_MAX_LENGTH,
   AUTH_PLACEHOLDER_EMAIL,
   AUTH_PLACEHOLDER_PASSWORD,
-} from './constant'
-import { useAuthForm } from './hooks/use-auth-form'
+} from '@/pages/auth/constant'
+import { useAuthForm } from '@/pages/auth/hooks/use-auth-form'
 
 const auth = useAuthStore()
 const formRef = ref<FormInstance>()

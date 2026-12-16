@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AuthSessionResponse } from '@3d-studio/shared'
-import { ApiRequestError } from '../../../src/api/errors'
-import { useAuthStore } from '../../../src/stores/use-auth-store'
+import { ApiRequestError } from '@/api/errors'
+import { useAuthStore } from '@/stores/use-auth-store'
 
 const authApi = vi.hoisted(() => ({
   fetchCsrfToken: vi.fn(),
@@ -13,7 +13,7 @@ const authApi = vi.hoisted(() => ({
   setCsrfToken: vi.fn(),
 }))
 
-vi.mock('../../../src/api/auth-api', () => ({
+vi.mock('@/api/auth-api', () => ({
   fetchCsrfToken: authApi.fetchCsrfToken,
   fetchCurrentSession: authApi.fetchCurrentSession,
   login: authApi.login,
@@ -21,7 +21,7 @@ vi.mock('../../../src/api/auth-api', () => ({
   register: authApi.register,
 }))
 
-vi.mock('../../../src/api/http', () => ({
+vi.mock('@/api/http', () => ({
   AUTH_SESSION_EXPIRED_EVENT: 'session-expired-test',
   setCsrfToken: authApi.setCsrfToken,
 }))

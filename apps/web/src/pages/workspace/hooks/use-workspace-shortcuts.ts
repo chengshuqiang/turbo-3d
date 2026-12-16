@@ -1,8 +1,8 @@
 import { useEventListener } from '@vueuse/core'
 import { useProjectStore } from '@/stores/use-project-store'
 import { useAuthStore } from '@/stores/use-auth-store'
-import { DUPLICATE_SHORTCUT_KEY, TRANSFORM_SHORTCUT_MODES } from '../constant'
-import type { WorkspaceShortcutOptions } from '../types'
+import { DUPLICATE_SHORTCUT_KEY, TRANSFORM_SHORTCUT_MODES } from '@/pages/workspace/constant'
+import type { WorkspaceShortcutOptions } from '@/pages/workspace/types'
 
 /** 输入类元素聚焦时不抢占快捷键。 */
 const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]'

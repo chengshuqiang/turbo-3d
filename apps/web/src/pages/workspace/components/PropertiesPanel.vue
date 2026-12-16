@@ -9,7 +9,7 @@ import {
   SCALE_MIN,
 } from '@3d-studio/shared'
 import type { GeometryParameterKey, SceneObject } from '@3d-studio/shared'
-import Vector3Field from './Vector3Field.vue'
+import Vector3Field from '@/pages/workspace/components/Vector3Field.vue'
 import {
   COLOR_PRESET,
   EMPTY_SELECTION_HINT,
@@ -17,8 +17,8 @@ import {
   TRANSFORM_INPUT_STEP,
 } from '@/constant'
 import type { AxisKey, TransformGroup } from '@/types'
-import { EMPTY_STATE_IMAGE_SIZE } from '../constant'
-import { usePropertyEditor } from '../hooks/use-property-editor'
+import { EMPTY_STATE_IMAGE_SIZE } from '@/pages/workspace/constant'
+import { usePropertyEditor } from '@/pages/workspace/hooks/use-property-editor'
 
 const props = defineProps<{
   object: SceneObject | null

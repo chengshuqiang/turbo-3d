@@ -1,5 +1,5 @@
 import type { Vec3 } from '@3d-studio/shared'
-import { NUMBER_PRECISION } from '../constant'
+import { NUMBER_PRECISION } from '@/constant'
 
 /** 限定数值范围，避免 NaN/Infinity 进入场景。 */
 export function clamp(value: number, min: number, max: number): number {

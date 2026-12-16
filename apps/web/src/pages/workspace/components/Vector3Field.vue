@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Vec3 } from '@3d-studio/shared'
 import type { AxisKey } from '@/types'
-import { AXIS_KEYS } from '../constant'
+import { AXIS_KEYS } from '@/pages/workspace/constant'
 
 const props = withDefaults(
   defineProps<{

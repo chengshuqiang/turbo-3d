@@ -1,6 +1,6 @@
 import { PRIMITIVE_TYPES } from '@3d-studio/shared'
 import type { PrimitiveType } from '@3d-studio/shared'
-import type { EditorToolbarApi, EditorToolbarOptions } from '../types'
+import type { EditorToolbarApi, EditorToolbarOptions } from '@/pages/workspace/types'
 
 /**
  * 建模工具栏钩子：把下拉命令、文件选择转换成页面事件。

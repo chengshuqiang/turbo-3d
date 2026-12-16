@@ -2,8 +2,8 @@
 import { Delete, Hide, View } from '@element-plus/icons-vue'
 import { OBJECT_NAME_MAX_LENGTH, PRIMITIVE_LABELS } from '@3d-studio/shared'
 import type { SceneObject } from '@3d-studio/shared'
-import { EMPTY_STATE_IMAGE_SIZE } from '../constant'
-import { useObjectRename } from '../hooks/use-object-rename'
+import { EMPTY_STATE_IMAGE_SIZE } from '@/pages/workspace/constant'
+import { useObjectRename } from '@/pages/workspace/hooks/use-object-rename'
 
 defineProps<{
   objects: SceneObject[]
