@@ -1,21 +1,7 @@
-import { useEffect, useState } from 'react'
 import { Button, Input, Select, Switch, Tag } from 'antd'
 import { DASHBOARD_SUBTITLE, DASHBOARD_TITLE, RANGE_PRESETS } from '../constants'
-import type { MonitorQueryRange } from '../types'
-import { formatDateTime } from '@3d-studio/utils'
-
-interface AppHeaderProps {
-  days: number
-  onDaysChange: (days: number) => void
-  app: string
-  onAppChange: (app: string) => void
-  autoRefresh: boolean
-  onAutoRefreshChange: (value: boolean) => void
-  onRefresh: () => void
-  onOpenSettings: () => void
-  loading: boolean
-  range: MonitorQueryRange
-}
+import { useAppHeader } from '../hooks/use-app-header'
+import type { AppHeaderProps } from '../types'
 
 export function AppHeader({
   days,
@@ -29,11 +15,7 @@ export function AppHeader({
   loading,
   range,
 }: AppHeaderProps) {
-  const [draftApp, setDraftApp] = useState(app)
-
-  useEffect(() => {
-    setDraftApp(app)
-  }, [app])
+  const { draftApp, setDraftApp, commitApp, updatedAtLabel } = useAppHeader(app, onAppChange)
 
   return (
     <header className="topbar">
@@ -52,8 +34,8 @@ export function AppHeader({
         <Input
           value={draftApp}
           onChange={(event) => setDraftApp(event.target.value)}
-          onPressEnter={() => onAppChange(draftApp.trim())}
-          onBlur={() => onAppChange(draftApp.trim())}
+          onPressEnter={commitApp}
+          onBlur={commitApp}
           placeholder="按应用名过滤，回车生效"
           allowClear
           style={{ width: 220 }}
@@ -70,7 +52,7 @@ export function AppHeader({
 
       <div className="topbar-meta">
         <Tag color="green">{`${range.from} ~ ${range.to}`}</Tag>
-        <span className="topbar-timestamp">{`更新于 ${formatDateTime(new Date().toISOString())}`}</span>
+        <span className="topbar-timestamp">{`更新于 ${updatedAtLabel}`}</span>
       </div>
     </header>
   )

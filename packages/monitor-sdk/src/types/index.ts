@@ -17,4 +17,16 @@ export type {
   VueAppAdapter,
   VueErrorHandler,
 } from './options.js'
+export type {
+  Cleanup,
+  EventFactoryContext,
+  EventQueueOptions,
+  EventSink,
+  MonitorContext,
+  NetworkCollectorOptions,
+  PageLifecycleHooks,
+  PageSessionDependencies,
+  RouteChangeHooks,
+  XhrRequestState,
+} from './runtime.js'
 export type { PageSessionMarker, PageSessionStartOptions, PageSessionView } from './session.js'

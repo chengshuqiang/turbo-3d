@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Vec3 } from '@3d-studio/shared'
 import type { AxisKey } from '@/types'
+import { AXIS_KEYS } from '../constant'
 
 const props = withDefaults(
   defineProps<{
@@ -17,8 +18,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [value: Vec3] }>()
 
-const AXES: readonly AxisKey[] = ['x', 'y', 'z']
-
 function handleChange(axis: AxisKey, value: number | null | undefined): void {
   const next = typeof value === 'number' && Number.isFinite(value) ? value : props.modelValue[axis]
   if (next === props.modelValue[axis]) {
@@ -32,7 +31,7 @@ function handleChange(axis: AxisKey, value: number | null | undefined): void {
   <div class="vector-field">
     <span class="vector-field__label">{{ label }}</span>
     <div class="vector-field__inputs">
-      <div v-for="axis in AXES" :key="axis" class="vector-field__item">
+      <div v-for="axis in AXIS_KEYS" :key="axis" class="vector-field__item">
         <span class="vector-field__axis" :class="`vector-field__axis--${axis}`">
           {{ axis.toUpperCase() }}
         </span>

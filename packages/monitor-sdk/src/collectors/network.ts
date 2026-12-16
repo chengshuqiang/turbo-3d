@@ -1,19 +1,11 @@
-import type { EventSink } from '../core/context.js'
-import type { Cleanup } from '../utils/dom.js'
+import type {
+  Cleanup,
+  EventSink,
+  NetworkCollectorOptions,
+  XhrRequestState,
+} from '../types/runtime.js'
 import { noop } from '../utils/dom.js'
 import { clampDuration, nowMs } from '../utils/time.js'
-
-export interface NetworkCollectorOptions {
-  sink: EventSink
-  clock?: (() => number) | undefined
-  fetch?: typeof fetch | undefined
-  XMLHttpRequest?: typeof XMLHttpRequest | undefined
-}
-
-interface XhrRequestState {
-  method: string
-  startedAt: number
-}
 
 /** 采集 fetch / XMLHttpRequest 的耗时与状态；不读取请求体、响应体与 header。 */
 export function collectNetwork(options: NetworkCollectorOptions): Cleanup {

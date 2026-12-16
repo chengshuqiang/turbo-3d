@@ -4,6 +4,7 @@ import { ZodError } from 'zod'
 import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
 import { ApiError } from '../common/api-error.js'
 import { toErrorDetails } from '../common/validation.js'
+import type { BodyParserError } from './types.js'
 
 /** body-parser 抛出的错误带有这些类型标识。 */
 const BODY_PARSER_MALFORMED_JSON = 'entity.parse.failed'
@@ -13,10 +14,6 @@ const HTTP_STATUS_VALIDATION_ERROR = 400
 const HTTP_STATUS_NOT_FOUND = 404
 const HTTP_STATUS_PAYLOAD_TOO_LARGE = 413
 const HTTP_STATUS_INTERNAL_ERROR = 500
-
-interface BodyParserError extends Error {
-  type?: string
-}
 
 function isBodyParserError(error: unknown): error is BodyParserError {
   return error instanceof Error && typeof (error as BodyParserError).type === 'string'

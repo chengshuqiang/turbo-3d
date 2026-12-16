@@ -1,0 +1,87 @@
+import { ElMessage } from 'element-plus'
+import type { GeometryParameterKey, PrimitiveType, Transform } from '@3d-studio/shared'
+import { useProjectStore } from '@/stores/use-project-store'
+import type { AxisKey, TransformGroup } from '@/types'
+import { MESSAGE_DISMISS_MS, MESSAGE_OBJECT_LIMIT_REACHED } from '@/constant'
+import type { SceneEditingApi } from '../types'
+
+/**
+ * 场景对象编辑钩子：把组件事件转成 Pinia 动作，并在达到上限时统一提示。
+ * 状态仍由 `useProjectStore` 持有，组件不复制任何业务状态。
+ */
+export function useSceneEditing(): SceneEditingApi {
+  const store = useProjectStore()
+
+  function notifyWarning(message: string): void {
+    ElMessage({ type: 'warning', message, duration: MESSAGE_DISMISS_MS })
+  }
+
+  function addObject(type: PrimitiveType): void {
+    if (!store.addObject(type)) {
+      notifyWarning(MESSAGE_OBJECT_LIMIT_REACHED)
+    }
+  }
+
+  function duplicateSelected(): void {
+    if (!store.duplicateSelectedObject()) {
+      notifyWarning(MESSAGE_OBJECT_LIMIT_REACHED)
+    }
+  }
+
+  /** 资源加载失败的对象无法参与渲染，移除并提示原因。 */
+  function handleAssetError(id: string, message: string): void {
+    store.removeObject(id)
+    ElMessage.error(message)
+  }
+
+  function select(id: string | null): void {
+    store.selectObject(id)
+  }
+
+  function rename(id: string, name: string): void {
+    store.renameObject(id, name)
+  }
+
+  function updateTransform(id: string, group: TransformGroup, axis: AxisKey, value: number): void {
+    store.updateTransformAxis(id, group, axis, value)
+  }
+
+  function setColor(id: string, color: string): void {
+    store.setObjectColor(id, color)
+  }
+
+  function setGeometryParameter(id: string, key: GeometryParameterKey, value: number): void {
+    store.setGeometryParameter(id, key, value)
+  }
+
+  function commitTransform(id: string, transform: Transform): void {
+    store.setObjectTransform(id, transform)
+  }
+
+  function setVisible(id: string, visible: boolean): void {
+    store.setObjectVisible(id, visible)
+  }
+
+  function toggleVisible(id: string): void {
+    store.toggleObjectVisible(id)
+  }
+
+  function removeObject(id: string): void {
+    store.removeObject(id)
+  }
+
+  return {
+    addObject,
+    duplicateSelected,
+    select,
+    rename,
+    updateTransform,
+    setColor,
+    setGeometryParameter,
+    commitTransform,
+    setVisible,
+    toggleVisible,
+    removeObject,
+    handleAssetError,
+  }
+}

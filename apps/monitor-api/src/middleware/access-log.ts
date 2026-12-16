@@ -1,11 +1,6 @@
 import type { RequestHandler } from 'express'
 import { API_PREFIX } from '../constants.js'
-import type { LogRecorder, RequestIdStore } from '../types/http.js'
-
-export interface AccessLogOptions {
-  requestIds: RequestIdStore
-  record: LogRecorder
-}
+import type { AccessLogOptions } from '../types/http.js'
 
 /**
  * 访问日志：只记录请求方法、路由模板、状态码与耗时。

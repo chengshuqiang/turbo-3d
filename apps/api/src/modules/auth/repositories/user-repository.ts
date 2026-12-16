@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import { ApiError } from '../../../common/api-error.js'
 import type { UserEntity } from '../models/user-entity.js'
+import type { LegacyUserRecord } from '../types.js'
 
 const USER_FILE_FORMAT_VERSION = 1
 const userRecordSchema = z.strictObject({
@@ -35,13 +36,6 @@ const userFileSchema = z
 
 type UserRecord = z.infer<typeof userRecordSchema>
 type UserFile = z.infer<typeof userFileSchema>
-
-export interface LegacyUserRecord {
-  id: string
-  email: string
-  password_hash: string
-  created_at: string
-}
 
 function toEntity(user: UserRecord): UserEntity {
   return {

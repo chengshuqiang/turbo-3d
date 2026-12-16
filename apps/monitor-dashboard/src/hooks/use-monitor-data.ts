@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { queryAllCategories } from '../api/monitor-client'
 import { AUTO_REFRESH_MS } from '../constants'
-import type { DataStatus, MonitorClientConfig, MonitorQueryRange, MonitorSnapshot } from '../types'
+import type { DataStatus, MonitorClientConfig, MonitorDataResult, MonitorSnapshot } from '../types'
 import { buildSnapshot } from '../utils/aggregate'
 import { resolveRange } from '../utils/query'
-
-export interface MonitorDataResult {
-  status: DataStatus
-  error?: string
-  snapshot?: MonitorSnapshot
-  range: MonitorQueryRange
-  reload: () => void
-}
 
 /** 大屏数据流：按分类并发查询 → 聚合。仅使用真实 monitor-api。 */
 export function useMonitorData(

@@ -10,18 +10,8 @@ import {
   containsSensitiveContent,
   sanitizeEvent,
 } from '../schemas/monitor-event.js'
-import type { MonitorStorage } from '../storage.js'
-import type { RequestIdStore } from '../types/http.js'
+import type { EventRouterOptions } from '../types/http.js'
 import { errorBody } from '../utils/http.js'
-
-export interface EventRouterOptions {
-  storage: MonitorStorage
-  queryToken: string
-  requestIds: RequestIdStore
-  rateWindowMs: number
-  rateMaxRequests: number
-  maxRequestBytes: number
-}
 
 /** `/api/v1/events`：浏览器批量上报（无凭证）与只读查询（Bearer）。 */
 export function createEventsRouter(options: EventRouterOptions): Router {

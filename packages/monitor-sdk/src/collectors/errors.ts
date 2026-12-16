@@ -1,7 +1,6 @@
 import { MAX_ERROR_NAME_LENGTH } from '../constants.js'
-import type { EventSink } from '../core/context.js'
 import type { VueAppAdapter, VueErrorHandler } from '../types/options.js'
-import type { Cleanup } from '../utils/dom.js'
+import type { Cleanup, EventSink } from '../types/runtime.js'
 import { addListener, noop } from '../utils/dom.js'
 import { describeError } from '../utils/error.js'
 import { sanitizeText } from '../utils/privacy.js'

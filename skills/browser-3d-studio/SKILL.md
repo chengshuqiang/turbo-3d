@@ -8,10 +8,15 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 本文件是本仓库的**唯一工程规范来源**。任何 AI 编码任务或人工改动都应先读本文件，再动代码。
 规范与代码冲突时，以本文件为准并同步修正代码；规范需要演进时，先改本文件。
 
+**每次提问都必须先完整读取本文件**（从头读到尾，不允许只看摘要、凭记忆或跳读），
+再检索代码、给出方案并动手修改；只改到一半就重新提问时，也要重新确认相关章节。
+**修改完成后不要直接提交代码**：不执行 `git commit` / `git push`，先汇报改动，等人工确认。
+
 ## 1. 适用场景
 
 - 新增/修改建模工作区功能（几何体、变换、外观、对象列表、项目库）。
 - 调整前后端 API 契约、数据模型、校验规则。
+- 调整文件分层：类型归属、常量归属、组件与 hooks / composables 的职责划分。
 - 排查 Three.js 渲染、拾取、资源释放、窗口尺寸变化问题。
 - 补充单元测试、调整 lint/format/typecheck 配置。
 
@@ -64,7 +69,16 @@ apps/api                  Express API
   src/app.ts / server.ts  应用装配与服务启动/关闭
   test/                   supertest 接口测试
 apps/monitor-api           独立遥测 API、数据存储与日志
+  src/types               config / domain / http / query / storage 分文件
+  src/schemas             zod 校验 schema
+apps/monitor-dashboard     React 监控大屏（Ant Design + ECharts）
+  src/components          展示与图表组件（不含业务逻辑）
+  src/hooks               数据拉取与图表生命周期（“hooks”层）
+  src/types               大屏专属类型
+  src/constants.ts        大屏专属常量
+  src/utils               聚合与查询区间等纯函数
 packages/shared           **业务 API 契约唯一来源**（类型 + 边界常量）
+packages/utils            跨应用通用工具（时间格式化、Node 文件读写、通用常量）
 packages/monitor-sdk      独立浏览器遥测 SDK
 docs/                     架构、API、3D、监控与运维文档
 skills/                   项目专属规范（本文件）
@@ -72,15 +86,48 @@ skills/                   项目专属规范（本文件）
 
 新增文件必须落在既有分层内，不得在 `apps/web/src` 顶层新增散装脚本。
 
-## 4. 类型与常量约定
+## 4. 类型与常量约定（模块就近）
 
 1. **API 契约只在 `packages/shared` 定义**。前端不得自行声明一份 `Project`，后端不得声明另一份。
-2. 前端复用类型放 `apps/web/src/types/index.ts`；后端内部类型放 `apps/api/src/types/index.ts`。
-3. 所有常量进 `constant.ts`：数值边界、颜色、超时、尺寸、文案。**禁止魔鬼数字**。
+2. **类型就近声明**：`interface` / `type` / 字面量联合只能放在所属模块自己的类型文件中，不得写在
+   `.vue` / `.tsx` / 路由 / 工具函数里就地声明并导出业务类型。
+
+   | 归属          | 类型文件位置                                                                                            |
+   | ------------- | ------------------------------------------------------------------------------------------------------- |
+   | 业务 API 契约 | `packages/shared/src/types.ts`                                                                          |
+   | 业务后端模块  | `apps/api/src/modules/<module>/dto/*`（输入/响应）、`models/*`（持久化 Entity）、`apps/api/src/types/*` |
+   | 遥测后端      | `apps/monitor-api/src/types/{config,domain,http,query,storage}.ts`                                      |
+   | Vue 前端      | `apps/web/src/types/index.ts`，页面专属类型放 `pages/<page>/types.ts`                                   |
+   | React 大屏    | `apps/monitor-dashboard/src/types/index.ts`（或按领域拆分子文件）                                       |
+   | 工具包 / SDK  | `packages/<pkg>/src/types/*`                                                                            |
+
+   禁止用一个超大 `types.ts` 承载所有领域；新增类型时先判断它属于哪个模块，再落到对应文件。
+
+3. **常量就近**：常量写进所属模块的 `constant.ts` / `constants.ts`（前端 `apps/web/src/constant.ts`、
+   大屏 `apps/monitor-dashboard/src/constants.ts`、后端 `apps/api/src/common/constant.ts`、
+   `apps/monitor-api/src/constants.ts`、各包各自的常量文件）。**禁止魔鬼数字**。
+   - 通用时间换算（`DAY_MS` / `HOUR_MS`）、格式化精度、文件权限等来自 `@3d-studio/utils`。
+   - 禁止把 A 模块的常量写在 B 模块文件里，也禁止在实现文件中临时 `const` 一个可复用常量。
 4. 跨端一致的边界（分页、名称长度、缩放范围、颜色正则）必须来自 `@3d-studio/shared`。
 5. 禁止无说明的 `any`；外部数据先 `unknown` 再校验/窄化。
 
-## 5. API 约定
+## 5. UI 组件与 hooks 分层（强制）
+
+1. `.vue` / `.tsx` 只保留**模板（JSX）结构、样式与最小编排**：展示、事件透传、插槽/子组件组合。
+2. 以下 TS 代码必须收敛到 hooks 层，组件内不再出现：
+   - 数据请求、轮询/自动刷新、重试与错误归一化；
+   - 派生数据（聚合、排序、图表 option、格式化结果组装）；
+   - 生命周期编排（`onMounted` / `useEffect` 中的订阅、定时器、资源释放）；
+   - 复杂 `watch` / 副作用与 Three.js / ECharts 实例管理。
+3. 落点：
+   - Vue：`apps/web/src/composables/*`（跨页面复用）或 `pages/<page>/hooks/*`（页面专属）。
+   - React：`apps/monitor-dashboard/src/hooks/*`（如 `use-monitor-data`、`use-echarts`）。
+4. hook 返回扁平的只读状态 + 显式动作（`{ status, data, error, reload }`），不返回可变内部对象；
+   组件通过 props / 事件消费，禁止在组件里复制业务状态。
+5. hook 内的类型声明放对应 `types/`，常量放对应 `constant.ts`，hook 内只引用不重复定义。
+6. 纯函数（格式化、聚合、几何计算）放 `utils/`，hook 负责编排；`utils/` 必须可单测且不依赖组件上下文。
+
+## 6. API 约定
 
 - 前缀固定 `/api/v1`（`API_PREFIX`），资源为 `/projects`。
 - 端点：
@@ -115,7 +162,7 @@ skills/                   项目专属规范（本文件）
 - 用户项目访问控制由后端强制执行；其他用户的项目不得通过响应区分其是否存在。
 - SQLite 用户、会话和项目迁移到 JSON 文件时必须校验并完整写入，再将旧数据库归档；若旧项目没有 owner，由首个注册用户认领。
 
-## 6. 状态管理约定
+## 7. 状态管理约定
 
 - `useProjectStore` 是场景状态的**唯一来源**：`objects / selectedId / projectId / projectName / camera / isDirty`。
 - `useAuthStore` 持有当前用户、认证状态和内存 CSRF token；不得持久化认证状态，页面启动必须先恢复服务端会话再挂载建模工作区。
@@ -131,7 +178,7 @@ skills/                   项目专属规范（本文件）
 - 异步流程（保存/载入/删除/分页）放在 `composables/use-project-library.ts`，组件不直接调 Axios。
 - 请求地址只允许出现在 `src/api/http.ts`（来自 `VITE_API_BASE_URL`），禁止在组件写 URL。
 
-## 7. 3D 场景生命周期（强制）
+## 8. 3D 场景生命周期（强制）
 
 1. `SceneManager` 由 `useSceneViewport` 创建，`onBeforeUnmount` 必须调用 `dispose()`。
 2. `ResizeObserver` 监听容器尺寸，`renderer.setSize(w, h, false)` 配合 CSS 100% 尺寸。
@@ -147,7 +194,7 @@ skills/                   项目专属规范（本文件）
 10. WebGL 不可用时必须走降级 UI（`useWebglSupport`），不得抛白屏。
 11. 指针拾取需区分“点击”和“拖拽旋转”（`CLICK_DRAG_THRESHOLD_PX`）。
 
-## 8. 持久化与日志规范
+## 9. 持久化与日志规范
 
 - 场景项目位于 `DATA_DIR/projects/<UUID>.json`，用户资料位于 `DATA_DIR/users.json`，服务端会话位于 `DATA_DIR/sessions.json`；均为 UTF-8 可读 JSON。
 - 导入模型与三视图资源位于 `DATA_DIR/assets/<project UUID>/`，二进制文件与项目 JSON 分离；项目删除时清理对应资源。资源 API 必须先校验登录和项目所有权，不允许客户端提供磁盘路径。
@@ -163,14 +210,14 @@ skills/                   项目专属规范（本文件）
 - 监控日志由 `apps/monitor-api` 独立写入 `MONITOR_LOG_DIR/<type>/YYYY-MM-DD-NNN.jsonl`，UTC 日期、大小轮转及保留清理；不得复用业务日志目录或查询令牌。事件数据按 UTC 日期分区并按配置保留。
 - `data/`、`logs/`、`*.db`、`.env` 必须在 `.gitignore` 中，禁止提交用户作品。
 
-## 9. 错误处理
+## 10. 错误处理
 
 - 后端：业务错误抛 `ApiError`；zod 失败由中间件转 400；未知异常转 500 并记录堆栈。
 - 前端：Axios 拦截器把任何失败归一化为 `ApiRequestError`，UI 只用 `describeError()` 取文案；项目 API 的 401 必须清理当前内存认证状态并提示重新登录。
 - 每个异步入口必须覆盖：加载态、成功反馈、失败提示（`ElMessage`），不得静默失败。
 - 危险操作（删除项目、丢弃未保存修改）必须二次确认。
 
-## 10. 无障碍与样式
+## 11. 无障碍与样式
 
 - 可交互元素使用语义标签或补 `role` / `tabindex` / `aria-label` / `aria-pressed`。
 - 状态不能只用颜色表达：隐藏对象同时加删除线与图标；选中项同时有背景与边框。
@@ -181,7 +228,7 @@ skills/                   项目专属规范（本文件）
   `--warning-color`、`--error-color`、`--text-color*`、`--bg-color*`、`--border-color`）；
   组件布局可使用对应的 `--app-*` 派生变量；禁止在组件里写 `!important`。
 
-## 11. 测试要求
+## 12. 测试要求
 
 - 纯逻辑（`utils/*`）、store、错误归一化必须有单元测试（vitest，node 环境）。
 - 测试集中放在各应用/包的 `test/` 目录，按模块归类；Web 测试位于 `apps/web/test/unit/`，不得在生产源码目录旁散落测试文件。
@@ -192,7 +239,7 @@ skills/                   项目专属规范（本文件）
 - 监控 API OpenAPI 文档由运行时 Zod Schema 生成，地址为 `/openapi.json`；文档变更必须有契约测试。
 - 提交前 `lint-staged` 只检查暂存文件；完整校验用 `pnpm lint && pnpm typecheck && pnpm test && pnpm build`。
 
-## 12. 命令
+## 13. 命令
 
 ```bash
 pnpm install          # 安装依赖（Node >= 22.12）
@@ -207,10 +254,14 @@ pnpm format           # Prettier 写入
 pnpm format:check     # Prettier 校验
 ```
 
-## 13. 禁止事项
+## 14. 禁止事项
 
 - 禁止引入需要本地 C++ 编译的原生依赖（含 `better-sqlite3`），会破坏安装可复现性。
 - 禁止在组件内硬编码 API 地址、颜色、尺寸、分页大小。
+- 禁止在 `.vue` / `.tsx` 里堆 TS 业务逻辑（请求、轮询、派生聚合、副作用编排），必须收敛到 `composables/` 或 `hooks/`。
+- 禁止在组件、路由、工具函数里就地声明并导出业务 `interface` / `type`；类型必须落到对应模块的 `types/` / `dto/` / `models/`。
+- 禁止为实现方便在实现文件中临时定义可复用常量；常量必须落到对应模块的 `constant.ts` / `constants.ts`（通用常量来自 `@3d-studio/utils`）。
+- 禁止在完成修改后自动执行 `git commit` / `git push`；先汇报改动摘要，由人工确认后再提交。
 - 禁止绕过 `SceneManager` 直接在组件操作 Three.js 对象。
 - 禁止在 Gizmo 拖动过程中每帧把临时 Three.js 状态写入 store；只在拖动结束时提交一次完整变换。
 - 禁止在前端路由/组件中代替后端授权；禁止将 Session/认证 JWT/CSRF token 写入 Web Storage。

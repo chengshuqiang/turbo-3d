@@ -4,8 +4,7 @@ import type { AuthCredentials, AuthUser } from '@3d-studio/shared'
 import { fetchCsrfToken, fetchCurrentSession, login, logout, register } from '../api/auth-api'
 import { AUTH_SESSION_EXPIRED_EVENT, setCsrfToken } from '../api/http'
 import { ApiRequestError, describeError } from '../api/errors'
-
-export type AuthStatus = 'initializing' | 'authenticated' | 'anonymous' | 'error'
+import type { AuthStatus } from '../types'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)

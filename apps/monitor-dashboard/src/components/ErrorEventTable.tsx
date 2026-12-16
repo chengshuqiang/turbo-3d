@@ -1,6 +1,6 @@
 import { Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
-import type { ErrorRow } from '../types'
+import type { ErrorEventTableProps, ErrorRow } from '../types'
 import { formatDateTime } from '@3d-studio/utils'
 
 const columns: TableProps<ErrorRow>['columns'] = [
@@ -31,7 +31,7 @@ const columns: TableProps<ErrorRow>['columns'] = [
   { title: 'appId', dataIndex: 'appId', key: 'appId', width: 140 },
 ]
 
-export function ErrorEventTable({ rows }: { rows: ErrorRow[] }) {
+export function ErrorEventTable({ rows }: ErrorEventTableProps) {
   return (
     <Table<ErrorRow>
       size="small"

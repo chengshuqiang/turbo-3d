@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
-import { Alert, Button, ConfigProvider, Modal, Spin, theme } from 'antd'
+import { Alert, Button, ConfigProvider, Modal, Spin } from 'antd'
 import { AppHeader } from './components/AppHeader'
 import { ChartPanel } from './components/ChartPanel'
 import { ConfigGate } from './components/ConfigGate'
@@ -10,36 +9,29 @@ import { CategoryChart } from './components/charts/CategoryChart'
 import { DurationChart } from './components/charts/DurationChart'
 import { ErrorTypeChart } from './components/charts/ErrorTypeChart'
 import { TrendChart } from './components/charts/TrendChart'
-import { DEFAULT_APP, DEFAULT_QUERY_TOKEN, DEFAULT_RANGE_DAYS } from './constants'
-import { useMonitorData } from './hooks/use-monitor-data'
-import type { MonitorClientConfig } from './types'
-
-function readInitialConfig(): MonitorClientConfig | null {
-  if (!DEFAULT_QUERY_TOKEN || DEFAULT_QUERY_TOKEN.startsWith('replace')) return null
-  return {
-    baseUrl: import.meta.env.VITE_MONITOR_API_BASE_URL?.trim() || 'http://127.0.0.1:4010',
-    token: DEFAULT_QUERY_TOKEN,
-  }
-}
+import { DASHBOARD_THEME } from './constants'
+import { useDashboard } from './hooks/use-dashboard'
 
 export function App() {
-  const [baseConfig, setBaseConfig] = useState<MonitorClientConfig | null>(readInitialConfig)
-  const [days, setDays] = useState<number>(DEFAULT_RANGE_DAYS)
-  const [appFilter, setAppFilter] = useState(DEFAULT_APP)
-  const [autoRefresh, setAutoRefresh] = useState(true)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-
-  const config = useMemo<MonitorClientConfig | null>(
-    () => (baseConfig ? { ...baseConfig, app: appFilter } : null),
-    [baseConfig, appFilter],
-  )
-  const { status, error, snapshot, range, reload } = useMonitorData(config, days, autoRefresh)
-
-  const handleConfigure = useCallback((next: MonitorClientConfig) => {
-    setBaseConfig(next)
-    setAppFilter(next.app ?? '')
-    setSettingsOpen(false)
-  }, [])
+  const {
+    baseConfig,
+    config,
+    days,
+    setDays,
+    appFilter,
+    setAppFilter,
+    autoRefresh,
+    setAutoRefresh,
+    settingsOpen,
+    openSettings,
+    closeSettings,
+    applyConfig,
+    status,
+    error,
+    snapshot,
+    range,
+    reload,
+  } = useDashboard()
 
   const content = config ? (
     <div className="dashboard">
@@ -51,7 +43,7 @@ export function App() {
         autoRefresh={autoRefresh}
         onAutoRefreshChange={setAutoRefresh}
         onRefresh={reload}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={openSettings}
         loading={status === 'loading'}
         range={range}
       />
@@ -111,37 +103,15 @@ export function App() {
     </div>
   ) : (
     <div className="gate">
-      <ConfigGate initial={baseConfig} onSubmit={handleConfigure} />
+      <ConfigGate initial={baseConfig} onSubmit={applyConfig} />
     </div>
   )
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: theme.darkAlgorithm,
-        token: {
-          colorPrimary: '#12b981',
-          colorBgBase: '#070b16',
-          colorTextBase: '#e2e8f0',
-          borderRadius: 10,
-          fontFamily:
-            "'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif",
-        },
-      }}
-    >
+    <ConfigProvider theme={DASHBOARD_THEME}>
       {content}
-      <Modal
-        title="监控服务配置"
-        open={settingsOpen}
-        footer={null}
-        onCancel={() => setSettingsOpen(false)}
-      >
-        <ConfigGate
-          initial={baseConfig}
-          compact
-          onSubmit={handleConfigure}
-          onCancel={() => setSettingsOpen(false)}
-        />
+      <Modal title="监控服务配置" open={settingsOpen} footer={null} onCancel={closeSettings}>
+        <ConfigGate initial={baseConfig} compact onSubmit={applyConfig} onCancel={closeSettings} />
       </Modal>
     </ConfigProvider>
   )

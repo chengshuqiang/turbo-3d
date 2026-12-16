@@ -3,6 +3,7 @@ import { ArrowDown, Plus, Refresh } from '@element-plus/icons-vue'
 import { PAGE_SIZE_OPTIONS, PROJECT_TEMPLATES } from '@3d-studio/shared'
 import type { ProjectSummary, ProjectTemplateId } from '@3d-studio/shared'
 import { formatDateTime } from '@3d-studio/utils'
+import { PROJECT_LIBRARY_DRAWER_SIZE } from '../constant'
 
 defineProps<{
   modelValue: boolean
@@ -42,7 +43,7 @@ function handleTemplateCommand(command: string | number | object): void {
   <el-drawer
     :model-value="modelValue"
     title="项目库"
-    size="720px"
+    :size="PROJECT_LIBRARY_DRAWER_SIZE"
     @update:model-value="(visible: boolean) => emit('update:modelValue', visible)"
   >
     <div class="library">

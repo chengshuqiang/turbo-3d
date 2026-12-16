@@ -1,11 +1,4 @@
-import type { ReactNode } from 'react'
-
-interface ChartPanelProps {
-  title: string
-  subtitle?: string
-  extra?: ReactNode
-  children: ReactNode
-}
+import type { ChartPanelProps } from '../types'
 
 /** 大屏统一面板：标题 + 说明 + 内容。 */
 export function ChartPanel({ title, subtitle, extra, children }: ChartPanelProps) {

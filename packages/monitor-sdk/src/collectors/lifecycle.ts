@@ -1,10 +1,5 @@
-import type { Cleanup } from '../utils/dom.js'
+import type { Cleanup, PageLifecycleHooks } from '../types/runtime.js'
 import { addListener, noop } from '../utils/dom.js'
-
-export interface PageLifecycleHooks {
-  leave(): void
-  resume(): void
-}
 
 /** 页面卸载 / bfcache 恢复监听。 */
 export function collectPageLifecycle(hooks: PageLifecycleHooks): Cleanup {

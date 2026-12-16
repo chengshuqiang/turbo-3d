@@ -1,6 +1,7 @@
-import type { Request } from 'express'
+import type { Express, Request } from 'express'
 import type { MonitorConfig } from './config.js'
 import type { LogFields, LogSeverity } from './storage.js'
+import type { MonitorStorage } from '../storage.js'
 
 /** createApp 需要的配置子集。 */
 export type AppOptions = Pick<
@@ -39,3 +40,38 @@ export interface RequestIdStore {
 }
 
 export type LogRecorder = (type: string, level: LogSeverity, fields: LogFields) => void
+
+/** 应用装配结果：Express 实例与存储句柄。 */
+export interface MonitorApp {
+  app: Express
+  storage: MonitorStorage
+}
+
+/** 访问日志中间件参数。 */
+export interface AccessLogOptions {
+  requestIds: RequestIdStore
+  record: LogRecorder
+}
+
+/** 错误处理中间件参数。 */
+export interface ErrorHandlerOptions {
+  requestIds: RequestIdStore
+  record: LogRecorder
+}
+
+/** 固定窗口限流参数。 */
+export interface RateLimitOptions {
+  windowMs: number
+  maxRequests: number
+  requestIds: RequestIdStore
+}
+
+/** 事件路由参数：上报与查询共用同一份限额配置。 */
+export interface EventRouterOptions {
+  storage: MonitorStorage
+  queryToken: string
+  requestIds: RequestIdStore
+  rateWindowMs: number
+  rateMaxRequests: number
+  maxRequestBytes: number
+}

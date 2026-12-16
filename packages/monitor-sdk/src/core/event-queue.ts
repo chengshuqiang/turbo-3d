@@ -1,13 +1,6 @@
 import { EVENTS_API_PATH } from '../constants.js'
 import type { MonitorEvent } from '../types/event.js'
-
-export interface EventQueueOptions {
-  baseUrl: string
-  batchSize: number
-  maxQueueSize: number
-  sampleRate: number
-  fetch?: typeof fetch | undefined
-}
+import type { EventQueueOptions } from '../types/runtime.js'
 
 /** 有界事件队列：采样、批量、失败回填与丢弃最旧。 */
 export class EventQueue {

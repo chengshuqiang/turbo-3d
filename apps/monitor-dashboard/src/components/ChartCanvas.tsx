@@ -1,11 +1,7 @@
-import type { EChartsCoreOption } from 'echarts/core'
 import { useEcharts } from '../hooks/use-echarts'
+import type { ChartCanvasProps } from '../types'
 
-interface ChartCanvasProps {
-  option: EChartsCoreOption
-  height?: number
-}
-
+/** ECharts 容器：实例生命周期由 `useEcharts` 管理。 */
 export function ChartCanvas({ option, height = 260 }: ChartCanvasProps) {
   const containerRef = useEcharts(option)
   return <div className="chart-canvas" style={{ height }} ref={containerRef} />

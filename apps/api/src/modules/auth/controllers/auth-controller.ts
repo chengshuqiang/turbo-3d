@@ -12,12 +12,7 @@ import {
 import { parseOrThrow } from '../../../common/validation.js'
 import { authCredentialsSchema } from '../dto/auth-dto.js'
 import type { AuthService } from '../services/auth-service.js'
-
-interface AuthControllerDependencies {
-  service: AuthService
-  secureCookies: boolean
-  securityLogger: Logger
-}
+import type { AuthControllerDependencies } from '../types.js'
 
 function regenerateSession(req: Request): Promise<void> {
   return new Promise((resolve, reject) => {

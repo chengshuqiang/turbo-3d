@@ -1,6 +1,7 @@
 import { PAGE_SESSION_STORAGE_KEY, REFRESH_DETECTION_WINDOW_MS } from '../constants.js'
 import type { MonitorPage } from '../types/event.js'
 import type { StorageLike } from '../types/options.js'
+import type { PageSessionDependencies } from '../types/runtime.js'
 import type {
   PageSessionMarker,
   PageSessionStartOptions,
@@ -8,11 +9,6 @@ import type {
 } from '../types/session.js'
 import { resolvePageName } from '../utils/route.js'
 import { nowMs, toIsoString } from '../utils/time.js'
-
-export interface PageSessionDependencies {
-  storage?: StorageLike | undefined
-  now?: (() => number) | undefined
-}
 
 /**
  * 页面会话：记录页面名称、进入 / 离开时间、刷新时间与刷新次数。

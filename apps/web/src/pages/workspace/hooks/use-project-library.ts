@@ -20,8 +20,7 @@ import {
   MESSAGE_SAVE_SUCCESS,
 } from '@/constant'
 import type { ProjectLibraryApi, ProjectLibraryOptions } from '@/types'
-
-const FIRST_PAGE = 1
+import { FIRST_PAGE_INDEX as FIRST_PAGE } from '../constant'
 
 function showSuccess(message: string): void {
   ElMessage({ type: 'success', message, duration: MESSAGE_DISMISS_MS })

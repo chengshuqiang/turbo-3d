@@ -1,13 +1,11 @@
 import { DEFAULT_OBJECT_COLOR, OBJECT_NAME_MAX_LENGTH, SCENE_MAX_OBJECTS } from '@3d-studio/shared'
 import type { SceneObject } from '@3d-studio/shared'
+import { IMPORTED_MESH_FALLBACK_NAME } from '../constant'
 import type { GlbMeshDescriptor } from '../types'
 import { createSceneObjectId } from './id'
 import { sanitizeName } from './text'
 import { clampSceneTransform } from './transform'
 import { createVec3 } from './vector'
-
-/** 网格节点无名称时的兜底前缀。 */
-export const IMPORTED_MESH_FALLBACK_NAME = '网格'
 
 /**
  * 把 GLB 中扫描到的网格转换成独立场景对象，实现“导入即拆分”。

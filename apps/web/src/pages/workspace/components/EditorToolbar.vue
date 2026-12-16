@@ -12,9 +12,11 @@ import {
   Upload,
 } from '@element-plus/icons-vue'
 import { ref } from 'vue'
-import { PRIMITIVE_LABELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
+import { MAX_SCENE_ASSET_BYTES, PRIMITIVE_LABELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
 import type { PrimitiveType } from '@3d-studio/shared'
 import type { TransformMode } from '@/types'
+import { GLB_FILE_ACCEPT, TRANSFORM_MODE_OPTIONS } from '../constant'
+import { useEditorToolbar } from '../hooks/use-editor-toolbar'
 
 defineProps<{
   showGrid: boolean
@@ -29,15 +31,6 @@ defineProps<{
   transformMode: TransformMode
 }>()
 
-const TRANSFORM_MODES: readonly { value: TransformMode; label: string; shortcut: string }[] = [
-  { value: 'translate', label: '移动', shortcut: 'G' },
-  { value: 'rotate', label: '旋转', shortcut: 'R' },
-  { value: 'scale', label: '缩放', shortcut: 'S' },
-]
-const primitiveTypesByCommand = new Map<string, PrimitiveType>(
-  PRIMITIVE_TYPES.map((type) => [type, type]),
-)
-
 const emit = defineEmits<{
   add: [type: PrimitiveType]
   duplicate: []
@@ -51,32 +44,16 @@ const emit = defineEmits<{
   'generate-views': []
 }>()
 
+const { handleFileChange, handleAddCommand } = useEditorToolbar({
+  onAdd: (type) => emit('add', type),
+  onImportFile: (file) => emit('import-file', file),
+})
+
+/** 文件选择框由组件持有，钩子只处理选中后的结果。 */
 const fileInput = ref<HTMLInputElement | null>(null)
 
 function requestImport(): void {
   fileInput.value?.click()
-}
-
-function handleFileChange(event: Event): void {
-  const input = event.target
-  if (!(input instanceof HTMLInputElement)) {
-    return
-  }
-  const file = input.files?.[0]
-  if (file) {
-    emit('import-file', file)
-  }
-  input.value = ''
-}
-
-function handleAddCommand(command: string | number | object): void {
-  if (typeof command !== 'string') {
-    return
-  }
-  const type = primitiveTypesByCommand.get(command)
-  if (type) {
-    emit('add', type)
-  }
 }
 </script>
 
@@ -116,7 +93,7 @@ function handleAddCommand(command: string | number | object): void {
         size="small"
         :loading="isImporting"
         :disabled="isImporting"
-        title="选择 GLB 文件并自动创建项目，模型按网格拆分为可编辑对象；仅支持最大 20 MB"
+        :title="`选择 GLB 文件并自动创建项目，模型按网格拆分为可编辑对象；仅支持最大 ${MAX_SCENE_ASSET_BYTES / 1024 / 1024} MB`"
         @click="requestImport"
       >
         导入 GLB
@@ -134,7 +111,7 @@ function handleAddCommand(command: string | number | object): void {
         ref="fileInput"
         class="toolbar__file-input"
         type="file"
-        accept=".glb,model/gltf-binary"
+        :accept="GLB_FILE_ACCEPT"
         aria-label="选择 GLB 文件"
         @change="handleFileChange"
       />
@@ -166,7 +143,7 @@ function handleAddCommand(command: string | number | object): void {
       <span class="toolbar__group-label">变换</span>
       <el-button-group>
         <el-button
-          v-for="mode in TRANSFORM_MODES"
+          v-for="mode in TRANSFORM_MODE_OPTIONS"
           :key="mode.value"
           size="small"
           :type="transformMode === mode.value ? 'primary' : 'default'"

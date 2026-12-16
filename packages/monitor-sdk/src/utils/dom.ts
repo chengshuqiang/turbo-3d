@@ -1,4 +1,4 @@
-export type Cleanup = () => void
+import type { Cleanup } from '../types/runtime.js'
 
 const noop: Cleanup = () => {}
 

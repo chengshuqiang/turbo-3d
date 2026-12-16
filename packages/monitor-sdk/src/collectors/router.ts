@@ -1,10 +1,6 @@
-import type { RouterAdapter, RouterLocationLike } from '../types/options.js'
-import type { Cleanup } from '../utils/dom.js'
+import type { RouterAdapter } from '../types/options.js'
+import type { Cleanup, RouteChangeHooks } from '../types/runtime.js'
 import { noop } from '../utils/dom.js'
-
-export interface RouteChangeHooks {
-  change(to: RouterLocationLike, from: RouterLocationLike): void
-}
 
 /** 路由切换监听：用于切分页面会话。 */
 export function collectRouter(router: RouterAdapter | undefined, hooks: RouteChangeHooks): Cleanup {

@@ -1,12 +1,6 @@
 import { Router } from 'express'
-import type { RequestHandler } from 'express'
 import { requireAuthenticatedUser } from '../../../middleware/require-authenticated-user.js'
-import type { AuthController } from '../controllers/auth-controller.js'
-
-interface AuthRouterDependencies {
-  controller: AuthController
-  rateLimiter: RequestHandler
-}
+import type { AuthRouterDependencies } from '../types.js'
 
 /** 仅声明认证端点与限流顺序，不包含持久化或业务逻辑。 */
 export function createAuthRouter({ controller, rateLimiter }: AuthRouterDependencies): Router {

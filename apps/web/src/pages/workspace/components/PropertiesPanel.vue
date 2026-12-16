@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
 import { Delete } from '@element-plus/icons-vue'
 import {
   COORDINATE_ABS_MAX,
-  GEOMETRY_PARAMETERS_BY_TYPE,
+  OBJECT_NAME_MAX_LENGTH,
   PRIMITIVE_LABELS,
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
 } from '@3d-studio/shared'
-import type { GeometryParameterKey, SceneObject, Vec3 } from '@3d-studio/shared'
+import type { GeometryParameterKey, SceneObject } from '@3d-studio/shared'
 import Vector3Field from './Vector3Field.vue'
 import {
   COLOR_PRESET,
@@ -18,6 +17,8 @@ import {
   TRANSFORM_INPUT_STEP,
 } from '@/constant'
 import type { AxisKey, TransformGroup } from '@/types'
+import { EMPTY_STATE_IMAGE_SIZE } from '../constant'
+import { usePropertyEditor } from '../hooks/use-property-editor'
 
 const props = defineProps<{
   object: SceneObject | null
@@ -32,78 +33,25 @@ const emit = defineEmits<{
   remove: [id: string]
 }>()
 
-const AXES: readonly AxisKey[] = ['x', 'y', 'z']
-
-const nameDraft = ref('')
-const geometryParameters = computed(() =>
-  props.object && props.object.type !== 'importedMesh'
-    ? GEOMETRY_PARAMETERS_BY_TYPE[props.object.type]
-    : [],
-)
-
-watch(
-  () => props.object?.name ?? '',
-  (name) => {
-    nameDraft.value = name
-  },
-  { immediate: true },
-)
-
-function commitName(): void {
-  const target = props.object
-  if (!target) {
-    return
-  }
-  if (nameDraft.value.trim() === '') {
-    nameDraft.value = target.name
-    return
-  }
-  emit('rename', target.id, nameDraft.value)
-}
-
-function handleColorChange(value: string | null): void {
-  if (!props.object) {
-    return
-  }
-  emit('color', props.object.id, value ?? props.object.color)
-}
-
-function getGeometryValue(key: GeometryParameterKey, defaultValue: number): number {
-  return props.object?.geometry?.[key] ?? defaultValue
-}
-
-function handleGeometryChange(key: GeometryParameterKey, value: number | undefined): void {
-  if (!props.object || typeof value !== 'number' || !Number.isFinite(value)) {
-    return
-  }
-  emit('geometry-parameter', props.object.id, key, value)
-}
-
-function handleVisibleChange(value: string | number | boolean): void {
-  if (!props.object) {
-    return
-  }
-  emit('visible', props.object.id, Boolean(value))
-}
-
-function handleVectorUpdate(group: TransformGroup, next: Vec3): void {
-  const target = props.object
-  if (!target) {
-    return
-  }
-  const current = target.transform[group]
-  for (const axis of AXES) {
-    if (next[axis] !== current[axis]) {
-      emit('transform', target.id, group, axis, next[axis])
-    }
-  }
-}
-
-function handleRemove(): void {
-  if (props.object) {
-    emit('remove', props.object.id)
-  }
-}
+const {
+  nameDraft,
+  geometryParameters,
+  commitName,
+  handleColorChange,
+  getGeometryValue,
+  handleGeometryChange,
+  handleVisibleChange,
+  handleVectorUpdate,
+  handleRemove,
+} = usePropertyEditor({
+  object: () => props.object,
+  onRename: (id, name) => emit('rename', id, name),
+  onTransform: (id, group, axis, value) => emit('transform', id, group, axis, value),
+  onColor: (id, color) => emit('color', id, color),
+  onGeometryParameter: (id, key, value) => emit('geometry-parameter', id, key, value),
+  onVisible: (id, visible) => emit('visible', id, visible),
+  onRemove: (id) => emit('remove', id),
+})
 </script>
 
 <template>
@@ -126,7 +74,7 @@ function handleRemove(): void {
           <el-form-item label="名称">
             <el-input
               v-model="nameDraft"
-              maxlength="60"
+              :maxlength="OBJECT_NAME_MAX_LENGTH"
               placeholder="对象名称"
               @change="commitName"
               @blur="commitName"
@@ -211,7 +159,7 @@ function handleRemove(): void {
         </el-button>
       </div>
 
-      <el-empty v-else :description="EMPTY_SELECTION_HINT" :image-size="72" />
+      <el-empty v-else :description="EMPTY_SELECTION_HINT" :image-size="EMPTY_STATE_IMAGE_SIZE" />
     </el-scrollbar>
   </section>
 </template>

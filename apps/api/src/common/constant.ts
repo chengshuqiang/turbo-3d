@@ -17,6 +17,9 @@ export const DEFAULT_BODY_LIMIT = '1mb'
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
 export const DEFAULT_TRUST_PROXY_HOPS = 0
 
+/** CORS 预检结果缓存时间（秒）。 */
+export const CORS_MAX_AGE_SECONDS = 600
+
 /** 日志文件名与脱敏字段。 */
 export const LOG_MAX_FILE_BYTES = 10 * 1024 * 1024
 export const LOG_RETENTION_DAYS = 30

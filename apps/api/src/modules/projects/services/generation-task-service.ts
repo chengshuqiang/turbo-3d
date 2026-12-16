@@ -3,10 +3,7 @@ import { ApiError } from '../../../common/api-error.js'
 import type { ProjectAssetRepository } from '../repositories/project-asset-repository.js'
 import type { GenerationTaskRepository } from '../repositories/generation-task-repository.js'
 import type { ProjectService } from './project-service.js'
-
-export interface ThreeViewGenerationProvider {
-  isConfigured(): boolean
-}
+import type { ThreeViewGenerationProvider } from '../types.js'
 
 class UnconfiguredGenerationProvider implements ThreeViewGenerationProvider {
   isConfigured(): boolean {

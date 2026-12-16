@@ -1,3 +1,5 @@
+import { theme } from 'antd'
+import type { ThemeConfig } from 'antd'
 import type { MonitorCategory } from './types'
 
 /** 查询覆盖的事件分类，与大屏聚合口径一致。 */
@@ -45,6 +47,34 @@ export const CHART_COLORS = [
   '#f43f5e',
   '#64748b',
 ] as const
+
+/** 图表统一主题色：坐标轴文字、轴线、分割线与饼图描边。 */
+export const CHART_HEIGHT = 280
+export const CHART_AXIS_TEXT_COLOR = '#94a3b8'
+export const CHART_AXIS_LINE_COLOR = 'rgba(148, 163, 184, 0.3)'
+export const CHART_SPLIT_LINE_COLOR = 'rgba(148, 163, 184, 0.16)'
+export const CHART_PIE_BORDER_COLOR = '#0b1224'
+export const CHART_PIE_LABEL_COLOR = '#cbd5f5'
+export const CHART_PIE_LABEL_LINE_COLOR = 'rgba(148, 163, 184, 0.4)'
+
+/** 接口失败率的告警阈值。 */
+export const API_FAILURE_RATE_WARNING = 0.05
+
+/** 查询令牌最小长度，与 monitor-api 的配置校验保持一致。 */
+export const QUERY_TOKEN_MIN_LENGTH = 32
+
+/** 大屏 antd 主题：暗色底 + 品牌绿。 */
+export const DASHBOARD_THEME: ThemeConfig = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: '#12b981',
+    colorBgBase: '#070b16',
+    colorTextBase: '#e2e8f0',
+    borderRadius: 10,
+    fontFamily:
+      "'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif",
+  },
+}
 
 export const DASHBOARD_TITLE = '前端监控大屏'
 export const DASHBOARD_SUBTITLE = '页面生命周期 · 刷新 · 错误分类 · 接口质量'

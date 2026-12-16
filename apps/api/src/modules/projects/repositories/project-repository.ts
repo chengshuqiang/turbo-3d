@@ -11,13 +11,10 @@ import {
 } from '../models/project-file.js'
 import type { ProjectFile } from '../models/project-file.js'
 import type { ProjectEntity } from '../models/project-entity.js'
+import type { FirstUserLookup } from '../types.js'
 
 const PROJECT_FILE_EXTENSION = '.json'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-export interface FirstUserLookup {
-  findFirstUserId(): string | null
-}
 
 /** 场景项目以独立 JSON 文件持久化。 */
 export class ProjectRepository {

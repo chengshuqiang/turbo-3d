@@ -1,6 +1,5 @@
 import cors from 'cors'
 import express from 'express'
-import type { Express } from 'express'
 import helmet from 'helmet'
 import { API_PREFIX, MONITOR_REQUEST_ID_HEADER } from './constants.js'
 import { accessLog } from './middleware/access-log.js'
@@ -10,13 +9,8 @@ import { createOpenApiDocument } from './openapi.js'
 import { createEventsRouter } from './routes/events.js'
 import { healthHandler } from './routes/health.js'
 import { MonitorStorage } from './storage.js'
-import type { AppOptions, LogRecorder, LogSeverity } from './types/index.js'
+import type { AppOptions, LogRecorder, LogSeverity, MonitorApp } from './types/index.js'
 import { errorBody } from './utils/http.js'
-
-export interface MonitorApp {
-  app: Express
-  storage: MonitorStorage
-}
 
 export function createApp(options: AppOptions): MonitorApp {
   const app = express()

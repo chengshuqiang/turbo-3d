@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { PRIMITIVE_LABELS } from '@3d-studio/shared'
 import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
+import { useScenePropsSync } from '@/composables/use-scene-props-sync'
 import { useSceneViewport } from '@/composables/use-scene-viewport'
 import { useWebglSupport } from '@/composables/use-webgl-support'
 import { fetchProjectAsset } from '@/api/project-api'
@@ -62,55 +63,19 @@ const {
 
 // 每个 watcher 都把 isReady 作为触发源之一：SceneManager 尚未创建时先跳过，
 // 创建完成后由 isReady 变化触发一次补发，避免初始状态丢失。
-watch(
-  [() => props.objects, isReady],
-  () => {
-    if (isReady.value) {
-      syncObjects(props.objects)
-    }
-  },
-  { deep: true, immediate: true },
-)
-
-watch(
-  [() => props.selectedId, isReady],
-  () => {
-    if (isReady.value) {
-      setSelected(props.selectedId)
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  [() => props.showGrid, isReady],
-  () => {
-    if (isReady.value) {
-      setGridVisible(props.showGrid)
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  [() => props.showAxes, isReady],
-  () => {
-    if (isReady.value) {
-      setAxesVisible(props.showAxes)
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  [() => props.transformMode, isReady],
-  () => {
-    if (isReady.value) {
-      setTransformMode(props.transformMode)
-    }
-  },
-  { immediate: true },
-)
+useScenePropsSync({
+  objects: () => props.objects,
+  selectedId: () => props.selectedId,
+  showGrid: () => props.showGrid,
+  showAxes: () => props.showAxes,
+  transformMode: () => props.transformMode,
+  isReady,
+  syncObjects,
+  setSelected,
+  setGridVisible,
+  setAxesVisible,
+  setTransformMode,
+})
 
 defineExpose<SceneViewportExposed>({
   resetView,

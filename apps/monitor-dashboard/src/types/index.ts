@@ -1,5 +1,8 @@
 /** 监控大屏使用的领域类型，字段与 monitor-sdk / monitor-api 契约保持一致。 */
 
+import type { ReactNode } from 'react'
+import type { EChartsCoreOption } from 'echarts/core'
+
 export type MonitorCategory =
   'page' | 'route' | 'performance' | 'js-error' | 'resource-error' | 'api' | 'custom'
 
@@ -128,4 +131,139 @@ export interface MonitorSnapshot {
   errorTypeCounts: NameCount[]
   durationRanking: PageSessionRow[]
   errorRows: ErrorRow[]
+}
+
+/** monitor-api 的错误响应体，仅取读取提示所需字段。 */
+export interface ErrorPayload {
+  error?: { code?: string; message?: string }
+}
+
+/** 数据流钩子的返回值。 */
+export interface MonitorDataResult {
+  status: DataStatus
+  error?: string
+  snapshot?: MonitorSnapshot
+  range: MonitorQueryRange
+  reload: () => void
+}
+
+/** 大屏配置表单值（antd Form 字段）。 */
+export interface ConfigGateFormValues {
+  baseUrl: string
+  token: string
+  app?: string
+}
+
+/** 配置表单组件 props。 */
+export interface ConfigGateProps {
+  initial?: MonitorClientConfig | null
+  onSubmit: (config: MonitorClientConfig) => void
+  onCancel?: () => void
+  compact?: boolean
+}
+
+/** 配置表单钩子的返回值。 */
+export interface ConfigGateApi {
+  initialValues: ConfigGateFormValues
+  submit: (values: ConfigGateFormValues) => void
+}
+
+/** 顶部栏组件 props。 */
+export interface AppHeaderProps {
+  days: number
+  onDaysChange: (days: number) => void
+  app: string
+  onAppChange: (app: string) => void
+  autoRefresh: boolean
+  onAutoRefreshChange: (value: boolean) => void
+  onRefresh: () => void
+  onOpenSettings: () => void
+  loading: boolean
+  range: MonitorQueryRange
+}
+
+/** 顶部栏钩子的返回值：应用名草稿与“更新于”时间。 */
+export interface AppHeaderState {
+  draftApp: string
+  setDraftApp: (value: string) => void
+  commitApp: () => void
+  updatedAtLabel: string
+}
+
+/** 指标卡数据。 */
+export interface MetricItem {
+  label: string
+  value: string
+  hint: string
+  tone?: 'brand' | 'warning' | 'danger'
+}
+
+/** 指标卡组件 props。 */
+export interface MetricOverviewProps {
+  summary: MonitorSummary
+}
+
+/** 图表面板组件 props。 */
+export interface ChartPanelProps {
+  title: string
+  subtitle?: string
+  extra?: ReactNode
+  children: ReactNode
+}
+
+/** ECharts 容器组件 props。 */
+export interface ChartCanvasProps {
+  option: EChartsCoreOption
+  height?: number
+}
+
+/** 趋势图组件 props。 */
+export interface TrendChartProps {
+  points: TrendPoint[]
+}
+
+/** 分类分布图组件 props。 */
+export interface CategoryChartProps {
+  counts: CategoryCount[]
+}
+
+/** 错误类型分布图组件 props。 */
+export interface ErrorTypeChartProps {
+  counts: NameCount[]
+}
+
+/** 停留时长排行图组件 props。 */
+export interface DurationChartProps {
+  rows: PageSessionRow[]
+}
+
+/** 错误明细表组件 props。 */
+export interface ErrorEventTableProps {
+  rows: ErrorRow[]
+}
+
+/** 页面会话表组件 props。 */
+export interface PageSessionTableProps {
+  rows: PageSessionRow[]
+}
+
+/** 大屏根组件的状态与动作（由 `use-dashboard` 提供）。 */
+export interface DashboardApi {
+  baseConfig: MonitorClientConfig | null
+  config: MonitorClientConfig | null
+  days: number
+  setDays: (days: number) => void
+  appFilter: string
+  setAppFilter: (app: string) => void
+  autoRefresh: boolean
+  setAutoRefresh: (value: boolean) => void
+  settingsOpen: boolean
+  openSettings: () => void
+  closeSettings: () => void
+  applyConfig: (config: MonitorClientConfig) => void
+  status: DataStatus
+  error?: string
+  snapshot?: MonitorSnapshot
+  range: MonitorQueryRange
+  reload: () => void
 }

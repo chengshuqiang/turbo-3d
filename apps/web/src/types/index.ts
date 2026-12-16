@@ -12,6 +12,25 @@ import type {
 export type TransformGroup = 'position' | 'rotation' | 'scale'
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
+/** 认证状态：启动恢复会话期间为 initializing。 */
+export type AuthStatus = 'initializing' | 'authenticated' | 'anonymous' | 'error'
+
+/** 图片像素尺寸，用于三视图上传前的边界校验。 */
+export interface ImageDimensions {
+  width: number
+  height: number
+}
+
+/** 登录页的两种表单模式。 */
+export type AuthFormMode = 'login' | 'register'
+
+/** 工具栏变换模式按钮的展示配置。 */
+export interface TransformModeOption {
+  value: TransformMode
+  label: string
+  shortcut: string
+}
+
 /** 三维向量的轴键。 */
 export type AxisKey = 'x' | 'y' | 'z'
 
@@ -91,6 +110,24 @@ export interface SceneViewportOptions {
   onTransformChange?: (id: string, transform: Transform) => void
   loadAsset?: (assetId: string) => Promise<ArrayBuffer>
   onAssetError?: (objectId: string, error: Error) => void
+}
+
+/**
+ * 视口 props → Three.js 的同步参数。
+ * 组件只提供取值函数与视口动作，同步时机由 composable 负责。
+ */
+export interface SceneSyncOptions {
+  objects: () => SceneObject[]
+  selectedId: () => string | null
+  showGrid: () => boolean
+  showAxes: () => boolean
+  transformMode: () => TransformMode
+  isReady: Ref<boolean>
+  syncObjects: (objects: SceneObject[]) => void
+  setSelected: (id: string | null) => void
+  setGridVisible: (visible: boolean) => void
+  setAxesVisible: (visible: boolean) => void
+  setTransformMode: (mode: TransformMode) => void
 }
 
 /** 项目库钩子的回调约定，避免钩子直接依赖 store。 */

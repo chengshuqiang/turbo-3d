@@ -8,6 +8,17 @@ export type {
   MonitorMetric,
   MonitorPage,
 } from './domain.js'
-export type { AppOptions, ErrorBody, LogRecorder, RateWindow, RequestIdStore } from './http.js'
+export type {
+  AccessLogOptions,
+  AppOptions,
+  ErrorBody,
+  ErrorHandlerOptions,
+  EventRouterOptions,
+  LogRecorder,
+  MonitorApp,
+  RateLimitOptions,
+  RateWindow,
+  RequestIdStore,
+} from './http.js'
 export type { EventQuery, EventQueryResult } from './query.js'
-export type { LogFields, StorageOptions } from './storage.js'
+export type { LogEntry, LogFields, PinoDestination, StorageOptions } from './storage.js'

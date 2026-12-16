@@ -2,26 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { openDatabase } from './database.js'
 import type { AppConfig } from '../types/index.js'
-import type { ProjectRepository } from '../modules/projects/repositories/project-repository.js'
+import type { LegacyDatabaseTable, LegacyMigrationTargets } from '../types/legacy.js'
 import type { ProjectEntity } from '../modules/projects/models/project-entity.js'
-import type {
-  LegacySessionRecord,
-  JsonSessionStore,
-} from '../modules/auth/repositories/json-session-store.js'
-import type {
-  LegacyUserRecord,
-  UserRepository,
-} from '../modules/auth/repositories/user-repository.js'
-
-interface LegacyDatabaseTable {
-  name: string
-}
-
-interface LegacyMigrationTargets {
-  users: UserRepository
-  sessions: JsonSessionStore
-  projects: ProjectRepository
-}
+import type { LegacySessionRecord, LegacyUserRecord } from '../modules/auth/types.js'
 
 function hasTable(db: ReturnType<typeof openDatabase>, name: string): boolean {
   const table = db

@@ -1,6 +1,5 @@
 import { PERFORMANCE_METRICS } from '../constants.js'
-import type { EventSink } from '../core/context.js'
-import type { Cleanup } from '../utils/dom.js'
+import type { Cleanup, EventSink } from '../types/runtime.js'
 import { addListener, noop } from '../utils/dom.js'
 
 /** 采集首屏导航计时，每个指标只上报一次。 */

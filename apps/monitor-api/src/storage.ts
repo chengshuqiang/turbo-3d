@@ -3,21 +3,19 @@ import { appendFile, mkdir, readdir, rmdir, stat, unlink } from 'node:fs/promise
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 import { DAY_MS, dateOffset, daySpan, isValidDate, utcDate } from '@3d-studio/utils'
-import pino, { type Logger } from 'pino'
+import pino from 'pino'
+import type { Logger } from 'pino'
 import { MonitorApiError } from './api-error.js'
 import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from './constants.js'
 import type { MonitorEvent } from './types/domain.js'
 import type { EventQuery, EventQueryResult } from './types/query.js'
-import type { LogFields, LogSeverity, StorageOptions } from './types/storage.js'
-
-type PinoDestination = ReturnType<typeof pino.destination>
-
-interface LogEntry {
-  bytes: number
-  index: number
-  logger: Logger
-  destination: PinoDestination
-}
+import type {
+  LogEntry,
+  LogFields,
+  LogSeverity,
+  PinoDestination,
+  StorageOptions,
+} from './types/storage.js'
 
 export class MonitorStorage {
   private readonly locks = new Map<string, Promise<void>>()

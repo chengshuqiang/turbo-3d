@@ -127,3 +127,27 @@ export const COLOR_PRESET = [
 
 /** 分页尺寸遵循项目统一约定：20/50/100/200，默认 20（来源 shared 常量）。 */
 export const DEFAULT_LIST_LIMIT = 20
+
+/** 导入 GLB 时节点无名称的兜底前缀。 */
+export const IMPORTED_MESH_FALLBACK_NAME = '网格'
+
+/**
+ * 三视图图片尺寸解析参数（PNG/JPEG 文件头格式魔数，非可调业务参数）。
+ * 只读取头部信息，避免为了校验尺寸把整图解码进内存。
+ */
+export const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47] as const
+export const PNG_MIN_BYTES = 24
+export const PNG_WIDTH_OFFSET = 16
+export const PNG_HEIGHT_OFFSET = 20
+export const JPEG_START_MARKER = [0xff, 0xd8] as const
+export const JPEG_MARKER_PREFIX = 0xff
+export const JPEG_SOS_MARKER = 0xda
+export const JPEG_SOF_MARKER_MIN = 0xc0
+export const JPEG_SOF_MARKER_MAX = 0xc3
+export const JPEG_MIN_BYTES = 12
+export const JPEG_SEGMENT_HEADER_BYTES = 2
+export const JPEG_MARKER_LOOKAHEAD_BYTES = 4
+export const JPEG_MIN_SEGMENT_BYTES = 2
+export const JPEG_SOF_MIN_SEGMENT_BYTES = 7
+export const JPEG_HEIGHT_OFFSET = 5
+export const JPEG_WIDTH_OFFSET = 7

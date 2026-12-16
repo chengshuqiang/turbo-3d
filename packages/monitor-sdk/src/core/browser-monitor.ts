@@ -10,13 +10,11 @@ import type {
   ResolvedMonitorOptions,
   RouterLocationLike,
 } from '../types/options.js'
-import type { Cleanup } from '../utils/dom.js'
+import type { Cleanup, EventFactoryContext, MonitorContext } from '../types/runtime.js'
 import { resolveSessionStorage } from '../utils/storage.js'
 import { routeName, routePath } from '../utils/route.js'
-import type { MonitorContext } from './context.js'
 import { EventQueue } from './event-queue.js'
 import { createEvent } from './event-factory.js'
-import type { EventFactoryContext } from './event-factory.js'
 import { PageSession } from './page-session.js'
 import { resolveMonitorOptions } from './resolve-options.js'
 

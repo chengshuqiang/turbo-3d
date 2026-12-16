@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
 import { Delete, Hide, View } from '@element-plus/icons-vue'
-import { PRIMITIVE_LABELS } from '@3d-studio/shared'
+import { OBJECT_NAME_MAX_LENGTH, PRIMITIVE_LABELS } from '@3d-studio/shared'
 import type { SceneObject } from '@3d-studio/shared'
+import { EMPTY_STATE_IMAGE_SIZE } from '../constant'
+import { useObjectRename } from '../hooks/use-object-rename'
 
 defineProps<{
   objects: SceneObject[]
@@ -16,37 +17,8 @@ const emit = defineEmits<{
   remove: [id: string]
 }>()
 
-const editingId = ref<string | null>(null)
-const draftName = ref('')
-const nameInputRef = ref<{ focus: () => void } | null>(null)
-
-/**
- * v-for 中不能使用字符串 ref（Vue 会收集为数组），这里用函数式 ref
- * 只保留当前正在编辑的输入框实例。
- */
-function setNameInputRef(instance: unknown): void {
-  nameInputRef.value = instance as { focus: () => void } | null
-}
-
-async function startRename(object: SceneObject): Promise<void> {
-  editingId.value = object.id
-  draftName.value = object.name
-  await nextTick()
-  nameInputRef.value?.focus()
-}
-
-function commitRename(): void {
-  if (!editingId.value) {
-    return
-  }
-  const targetId = editingId.value
-  editingId.value = null
-  emit('rename', targetId, draftName.value)
-}
-
-function cancelRename(): void {
-  editingId.value = null
-}
+const { editingId, draftName, setNameInputRef, startRename, commitRename, cancelRename } =
+  useObjectRename({ onRename: (id, name) => emit('rename', id, name) })
 </script>
 
 <template>
@@ -84,7 +56,7 @@ function cancelRename(): void {
               :ref="setNameInputRef"
               v-model="draftName"
               size="small"
-              maxlength="60"
+              :maxlength="OBJECT_NAME_MAX_LENGTH"
               @keydown.enter.prevent="commitRename"
               @keydown.esc.prevent="cancelRename"
               @blur="commitRename"
@@ -122,7 +94,11 @@ function cancelRename(): void {
         </li>
       </ul>
 
-      <el-empty v-else description="暂无对象，先从工具栏添加几何体" :image-size="72" />
+      <el-empty
+        v-else
+        description="暂无对象，先从工具栏添加几何体"
+        :image-size="EMPTY_STATE_IMAGE_SIZE"
+      />
     </el-scrollbar>
   </section>
 </template>

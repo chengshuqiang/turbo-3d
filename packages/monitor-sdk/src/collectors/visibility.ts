@@ -1,5 +1,4 @@
-import type { EventSink } from '../core/context.js'
-import type { Cleanup } from '../utils/dom.js'
+import type { Cleanup, EventSink } from '../types/runtime.js'
 import { addListener, noop } from '../utils/dom.js'
 
 /** 页面可见性变化：切到后台立即 flush，避免事件滞留。 */

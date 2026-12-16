@@ -1,16 +1,8 @@
 import { Router } from 'express'
-import type { ProjectController } from '../controllers/project-controller.js'
 import { requireAuthenticatedUser } from '../../../middleware/require-authenticated-user.js'
-import type { ProjectAssetController } from '../controllers/project-asset-controller.js'
 import { createProjectAssetRouter } from './project-asset-route.js'
-import type { GenerationTaskController } from '../controllers/generation-task-controller.js'
 import { createGenerationTaskRouter } from './generation-task-route.js'
-
-interface ProjectRouterDeps {
-  controller: ProjectController
-  assetController: ProjectAssetController
-  generationTaskController: GenerationTaskController
-}
+import type { ProjectRouterDeps } from '../types.js'
 
 /** HTTP 路由只负责把资源路径映射到 Controller。 */
 export function createProjectRouter({

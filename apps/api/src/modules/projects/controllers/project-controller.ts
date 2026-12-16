@@ -10,6 +10,7 @@ import {
 } from '../dto/project-dto.js'
 import { parseOrThrow } from '../../../common/validation.js'
 import type { ProjectService } from '../services/project-service.js'
+import type { ProjectControllerDeps } from '../types.js'
 
 const HTTP_STATUS_OK = 200
 
@@ -27,11 +28,6 @@ function getUserId(req: Request): string {
     throw ApiError.unauthorized()
   }
   return authenticatedUserId
-}
-
-interface ProjectControllerDeps {
-  service: ProjectService
-  logger: Logger
 }
 
 /** 负责 HTTP DTO 校验、状态码与响应映射，不直接访问持久层。 */

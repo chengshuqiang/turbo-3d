@@ -1,3 +1,5 @@
+import type pino from 'pino'
+import type { Logger } from 'pino'
 import type { LogLevel, LogSeverity } from './config.js'
 
 export interface StorageOptions {
@@ -22,3 +24,14 @@ export interface LogFields {
 }
 
 export type { LogSeverity }
+
+/** pino 日志目标句柄类型，供轮转时复用。 */
+export type PinoDestination = ReturnType<typeof pino.destination>
+
+/** 单个日志文件在内存中的句柄状态。 */
+export interface LogEntry {
+  bytes: number
+  index: number
+  logger: Logger
+  destination: PinoDestination
+}

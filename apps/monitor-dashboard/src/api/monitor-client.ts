@@ -1,5 +1,6 @@
 import { EVENT_CATEGORIES, QUERY_PAGE_LIMIT } from '../constants'
 import type {
+  ErrorPayload,
   EventQueryResult,
   MonitorCategory,
   MonitorClientConfig,
@@ -16,10 +17,6 @@ export class MonitorRequestError extends Error {
     super(message)
     this.name = 'MonitorRequestError'
   }
-}
-
-interface ErrorPayload {
-  error?: { code?: string; message?: string }
 }
 
 async function readErrorPayload(response: Response): Promise<ErrorPayload> {

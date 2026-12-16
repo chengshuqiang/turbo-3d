@@ -4,6 +4,7 @@ import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-stud
 import session from 'express-session'
 import { z } from 'zod'
 import { AUTH_SESSION_MAX_AGE_MS } from '../../../common/constant.js'
+import type { LegacySessionRecord } from '../types.js'
 
 const SESSION_FILE_FORMAT_VERSION = 1
 const sessionFileSchema = z.strictObject({
@@ -19,12 +20,6 @@ const sessionFileSchema = z.strictObject({
 
 type SessionFile = z.infer<typeof sessionFileSchema>
 type StoredSession = SessionFile['sessions'][number]
-
-export interface LegacySessionRecord {
-  sid: string
-  sess: string
-  expires_at: number
-}
 
 function isSessionData(value: unknown): value is session.SessionData {
   if (typeof value !== 'object' || value === null || !('cookie' in value)) {

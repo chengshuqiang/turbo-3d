@@ -1,52 +1,21 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import type { FormInstance, FormRules } from 'element-plus'
+import { ref } from 'vue'
+import type { FormInstance } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { APP_SUBTITLE, APP_TITLE } from '@/constant'
 import { useAuthStore } from '@/stores/use-auth-store'
+import {
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_FORM_RULES,
+  AUTH_PASSWORD_MAX_LENGTH,
+  AUTH_PLACEHOLDER_EMAIL,
+  AUTH_PLACEHOLDER_PASSWORD,
+} from './constant'
+import { useAuthForm } from './hooks/use-auth-form'
 
 const auth = useAuthStore()
 const formRef = ref<FormInstance>()
-const mode = ref<'login' | 'register'>('login')
-const form = reactive({ email: '', password: '' })
-const isRegistering = computed(() => mode.value === 'register')
-const title = computed(() => (isRegistering.value ? '创建本地账户' : '登录到 3D Studio'))
-const submitText = computed(() => (isRegistering.value ? '创建账户' : '登录'))
-
-const rules: FormRules = {
-  email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入有效邮箱', trigger: 'blur' },
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 12, message: '密码至少需要 12 个字符', trigger: 'blur' },
-    { max: 72, message: '密码不能超过 72 个字符', trigger: 'blur' },
-  ],
-}
-
-async function submit(): Promise<void> {
-  if (!formRef.value) {
-    return
-  }
-  try {
-    await formRef.value.validate()
-  } catch {
-    return
-  }
-
-  const credentials = { email: form.email.trim(), password: form.password }
-  if (isRegistering.value) {
-    await auth.signUp(credentials)
-  } else {
-    await auth.signIn(credentials)
-  }
-}
-
-function toggleMode(): void {
-  mode.value = isRegistering.value ? 'login' : 'register'
-  auth.errorMessage = ''
-}
+const { form, isRegistering, title, submitText, submit, toggleMode } = useAuthForm(formRef)
 </script>
 
 <template>
@@ -86,7 +55,7 @@ function toggleMode(): void {
       <el-form
         ref="formRef"
         :model="form"
-        :rules="rules"
+        :rules="AUTH_FORM_RULES"
         label-position="top"
         @submit.prevent="submit"
       >
@@ -96,8 +65,8 @@ function toggleMode(): void {
             :prefix-icon="User"
             type="email"
             autocomplete="email"
-            placeholder="name@example.com"
-            maxlength="254"
+            :placeholder="AUTH_PLACEHOLDER_EMAIL"
+            :maxlength="AUTH_EMAIL_MAX_LENGTH"
             :disabled="auth.isSubmitting"
           />
         </el-form-item>
@@ -107,8 +76,8 @@ function toggleMode(): void {
             :prefix-icon="Lock"
             type="password"
             :autocomplete="isRegistering ? 'new-password' : 'current-password'"
-            placeholder="至少 12 个字符"
-            maxlength="72"
+            :placeholder="AUTH_PLACEHOLDER_PASSWORD"
+            :maxlength="AUTH_PASSWORD_MAX_LENGTH"
             show-password
             :disabled="auth.isSubmitting"
             @keyup.enter="submit"

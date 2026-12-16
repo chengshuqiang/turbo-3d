@@ -5,16 +5,11 @@ import {
   MAX_METRIC_UNIT_LENGTH,
 } from '../constants.js'
 import type { MonitorEvent, TrackEvent } from '../types/event.js'
+import type { EventFactoryContext } from '../types/runtime.js'
 import type { PageSessionView } from '../types/session.js'
 import { createEventId } from '../utils/id.js'
 import { sanitizeCustom, sanitizePage, sanitizeText } from '../utils/privacy.js'
 import { clampDuration } from '../utils/time.js'
-
-export interface EventFactoryContext {
-  appName: string
-  appId: string
-  environment: string
-}
 
 /** 把业务入参转换为可上报事件，所有可变文本在这里完成清洗。 */
 export function createEvent(
