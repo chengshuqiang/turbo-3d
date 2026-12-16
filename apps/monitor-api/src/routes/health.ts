@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import type { MonitorStorage } from '../storage.ts'
+import type { MonitorStorage } from '@/storage'
 
 /** 健康检查：数据目录与日志目录可写即可用。 */
 export function healthHandler(storage: MonitorStorage): RequestHandler {

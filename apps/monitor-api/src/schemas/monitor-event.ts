@@ -24,8 +24,8 @@ import {
   MAX_REFRESH_COUNT,
   MAX_ROUTE_NAME_LENGTH,
   MAX_TIMESTAMP_LENGTH,
-} from '../constants.ts'
-import type { MonitorEvent } from '../types/domain.ts'
+} from '@/constants'
+import type { MonitorEvent } from '@/types/domain'
 
 /** 敏感字段名：命中即拒绝写入。 */
 const FORBIDDEN_KEY =

@@ -1,16 +1,16 @@
 import type { Request, RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import { DEFAULT_PAGE_SIZE, type ProjectListResponse } from '@3d-studio/shared'
-import { ApiError } from '../../../common/api-error.ts'
-import { HTTP_STATUS_CREATED, HTTP_STATUS_NO_CONTENT } from '../../../common/constant.ts'
+import { ApiError } from '@/common/api-error'
+import { HTTP_STATUS_CREATED, HTTP_STATUS_NO_CONTENT } from '@/common/constant'
 import {
   createProjectSchema,
   listProjectsQuerySchema,
   updateProjectSchema,
-} from '../dto/project-dto.ts'
-import { parseOrThrow } from '../../../common/validation.ts'
-import type { ProjectService } from '../services/project-service.ts'
-import type { ProjectControllerDeps } from '../types.ts'
+} from '@/modules/projects/dto/project-dto'
+import { parseOrThrow } from '@/common/validation'
+import type { ProjectService } from '@/modules/projects/services/project-service'
+import type { ProjectControllerDeps } from '@/modules/projects/types'
 
 const HTTP_STATUS_OK = 200
 

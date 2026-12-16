@@ -1,8 +1,8 @@
 import pino from 'pino'
 import type { DestinationStream, Level, Logger, StreamEntry } from 'pino'
-import { LOG_REDACT_PATHS, SERVICE_NAME, SERVICE_VERSION } from './common/constant.ts'
-import { DailyLogStream } from './common/daily-log-stream.ts'
-import type { AppConfig } from './types/index.ts'
+import { LOG_REDACT_PATHS, SERVICE_NAME, SERVICE_VERSION } from '@/common/constant'
+import { DailyLogStream } from '@/common/daily-log-stream'
+import type { AppConfig } from '@/types/index'
 
 /** 开发环境的可读输出配置。 */
 const PRETTY_OPTIONS = {

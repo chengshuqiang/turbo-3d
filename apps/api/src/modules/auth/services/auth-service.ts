@@ -1,9 +1,9 @@
 import bcrypt from 'bcryptjs'
 import type { AuthCredentials, AuthUser } from '@3d-studio/shared'
-import { BCRYPT_SALT_ROUNDS } from '../../../common/constant.ts'
-import { ApiError } from '../../../common/api-error.ts'
-import type { UserEntity } from '../models/user-entity.ts'
-import type { UserRepository } from '../repositories/user-repository.ts'
+import { BCRYPT_SALT_ROUNDS } from '@/common/constant'
+import { ApiError } from '@/common/api-error'
+import type { UserEntity } from '@/modules/auth/models/user-entity'
+import type { UserRepository } from '@/modules/auth/repositories/user-repository'
 
 const DUMMY_PASSWORD_HASH = '$2b$12$l9OK8veLcG0xIoILtAW07uj6HUcgfE3gPI1JBBVZbgjI5Dlck6EVG'
 

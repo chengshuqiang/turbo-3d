@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { CreateProjectDto, UpdateProjectDto } from '../dto/project-dto.ts'
-import { ApiError } from '../../../common/api-error.ts'
-import type { ProjectRepository } from '../repositories/project-repository.ts'
-import type { ProjectListQuery, ProjectListResult } from '../../../types/index.ts'
+import type { CreateProjectDto, UpdateProjectDto } from '@/modules/projects/dto/project-dto'
+import { ApiError } from '@/common/api-error'
+import type { ProjectRepository } from '@/modules/projects/repositories/project-repository'
+import type { ProjectListQuery, ProjectListResult } from '@/types/index'
 import type { Project } from '@3d-studio/shared'
 import { createCarSceneSeed, PROJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
-import type { ProjectAssetRepository } from '../repositories/project-asset-repository.ts'
+import type { ProjectAssetRepository } from '@/modules/projects/repositories/project-asset-repository'
 
 const DEFAULT_PROJECT_NAME = '我的汽车'
 const DEFAULT_PROJECT_DESCRIPTION =

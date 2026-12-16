@@ -1,7 +1,7 @@
 import express from 'express'
 import { Router } from 'express'
 import { MAX_SCENE_ASSET_BYTES } from '@3d-studio/shared'
-import type { ProjectAssetRouterDeps } from '../types.ts'
+import type { ProjectAssetRouterDeps } from '@/modules/projects/types'
 
 export function createProjectAssetRouter({ controller }: ProjectAssetRouterDeps): Router {
   const router = Router({ mergeParams: true })

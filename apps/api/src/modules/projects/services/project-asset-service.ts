@@ -1,7 +1,7 @@
 import type { SceneAssetResponse } from '@3d-studio/shared'
-import { ApiError } from '../../../common/api-error.ts'
-import type { ProjectService } from './project-service.ts'
-import type { ProjectAssetRepository } from '../repositories/project-asset-repository.ts'
+import { ApiError } from '@/common/api-error'
+import type { ProjectService } from '@/modules/projects/services/project-service'
+import type { ProjectAssetRepository } from '@/modules/projects/repositories/project-asset-repository'
 
 export class ProjectAssetService {
   private readonly projects: ProjectService

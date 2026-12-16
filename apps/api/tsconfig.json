@@ -7,7 +7,12 @@
     // 类型检查由本配置负责；真正的构建见 tsconfig.build.json
     "noEmit": true,
     // 源码内相对导入统一直写 .ts 后缀，构建阶段再改写成 .js
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // `@/` 指向本应用 src；构建阶段由 tsc-alias 改写成产物内的相对路径
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
 }

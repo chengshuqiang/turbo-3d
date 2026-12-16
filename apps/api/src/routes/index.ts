@@ -1,10 +1,10 @@
 import { Router } from 'express'
-import { AUTH_ROUTE, HEALTH_ROUTE, PROJECTS_ROUTE } from '../common/constant.ts'
-import { createAuthRouter } from '../modules/auth/routes/auth-route.ts'
-import { createProjectRouter } from '../modules/projects/routes/project-route.ts'
-import { createHealthRouter } from './health-route.ts'
-import { API_OPENAPI_DOCUMENT } from '../openapi.ts'
-import type { ApiRouterDeps } from '../types/index.ts'
+import { AUTH_ROUTE, HEALTH_ROUTE, PROJECTS_ROUTE } from '@/common/constant'
+import { createAuthRouter } from '@/modules/auth/routes/auth-route'
+import { createProjectRouter } from '@/modules/projects/routes/project-route'
+import { createHealthRouter } from '@/routes/health-route'
+import { API_OPENAPI_DOCUMENT } from '@/openapi'
+import type { ApiRouterDeps } from '@/types/index'
 
 /** 汇总 `/api/v1` 下的所有子路由。新增资源时在此挂载，保持前缀统一。 */
 export function createApiRouter({

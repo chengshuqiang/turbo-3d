@@ -1,6 +1,6 @@
 import type { ZodError, ZodType } from 'zod'
 import type { ApiErrorDetail } from '@3d-studio/shared'
-import { ApiError } from './api-error.ts'
+import { ApiError } from '@/common/api-error'
 
 /** 错误响应里最多回传的字段级明细数量，避免超长响应。 */
 const MAX_ERROR_DETAILS = 10

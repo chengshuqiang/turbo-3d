@@ -1,17 +1,13 @@
 import express from 'express'
 import type { Router } from 'express'
 import { daySpan, isValidDate } from '@3d-studio/utils'
-import { MAX_QUERY_DAYS } from '../constants.ts'
-import { bearerAuth } from '../middleware/bearer-auth.ts'
-import { rateLimit } from '../middleware/rate-limit.ts'
-import { eventQuerySchema } from '../schemas/event-query.ts'
-import {
-  EventBatchSchema,
-  containsSensitiveContent,
-  sanitizeEvent,
-} from '../schemas/monitor-event.ts'
-import type { EventRouterOptions } from '../types/http.ts'
-import { errorBody } from '../utils/http.ts'
+import { MAX_QUERY_DAYS } from '@/constants'
+import { bearerAuth } from '@/middleware/bearer-auth'
+import { rateLimit } from '@/middleware/rate-limit'
+import { eventQuerySchema } from '@/schemas/event-query'
+import { EventBatchSchema, containsSensitiveContent, sanitizeEvent } from '@/schemas/monitor-event'
+import type { EventRouterOptions } from '@/types/http'
+import { errorBody } from '@/utils/http'
 
 /** `/api/v1/events`：浏览器批量上报（无凭证）与只读查询（Bearer）。 */
 export function createEventsRouter(options: EventRouterOptions): Router {

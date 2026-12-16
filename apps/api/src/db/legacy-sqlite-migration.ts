@@ -1,10 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { openDatabase } from './database.ts'
-import type { AppConfig } from '../types/index.ts'
-import type { LegacyDatabaseTable, LegacyMigrationTargets } from '../types/legacy.ts'
-import type { ProjectEntity } from '../modules/projects/models/project-entity.ts'
-import type { LegacySessionRecord, LegacyUserRecord } from '../modules/auth/types.ts'
+import { openDatabase } from '@/db/database'
+import type { AppConfig } from '@/types/index'
+import type { LegacyDatabaseTable, LegacyMigrationTargets } from '@/types/legacy'
+import type { ProjectEntity } from '@/modules/projects/models/project-entity'
+import type { LegacySessionRecord, LegacyUserRecord } from '@/modules/auth/types'
 
 function hasTable(db: ReturnType<typeof openDatabase>, name: string): boolean {
   const table = db

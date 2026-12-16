@@ -1,8 +1,8 @@
 /** 旧 SQLite 数据一次性迁移使用的类型。 */
 
-import type { JsonSessionStore } from '../modules/auth/repositories/json-session-store.ts'
-import type { ProjectRepository } from '../modules/projects/repositories/project-repository.ts'
-import type { UserRepository } from '../modules/auth/repositories/user-repository.ts'
+import type { JsonSessionStore } from '@/modules/auth/repositories/json-session-store'
+import type { ProjectRepository } from '@/modules/projects/repositories/project-repository'
+import type { UserRepository } from '@/modules/auth/repositories/user-repository'
 
 /** `sqlite_master` 查询结果中只关心表名。 */
 export interface LegacyDatabaseTable {

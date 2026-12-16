@@ -1,6 +1,6 @@
 import { DAY_MS } from '@3d-studio/utils'
-import type { LogLevel } from './types/config.ts'
-import type { MonitorCategory } from './types/domain.ts'
+import type { LogLevel } from '@/types/config'
+import type { MonitorCategory } from '@/types/domain'
 
 /** HTTP 层。 */
 export const API_PREFIX = '/api/v1'

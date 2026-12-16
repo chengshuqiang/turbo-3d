@@ -2,8 +2,8 @@
 
 import type { Logger } from 'pino'
 import type { RequestHandler } from 'express'
-import type { AuthService } from './services/auth-service.ts'
-import type { AuthController } from './controllers/auth-controller.ts'
+import type { AuthService } from '@/modules/auth/services/auth-service'
+import type { AuthController } from '@/modules/auth/controllers/auth-controller'
 
 /** AuthController 的构造依赖。 */
 export interface AuthControllerDependencies {

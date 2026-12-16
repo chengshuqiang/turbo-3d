@@ -4,11 +4,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadConfig } from '../src/config/app-config.ts'
-import { migrateLegacySqliteData } from '../src/db/legacy-sqlite-migration.ts'
-import { JsonSessionStore } from '../src/modules/auth/repositories/json-session-store.ts'
-import { UserRepository } from '../src/modules/auth/repositories/user-repository.ts'
-import { ProjectRepository } from '../src/modules/projects/repositories/project-repository.ts'
+import { loadConfig } from '@/config/app-config'
+import { migrateLegacySqliteData } from '@/db/legacy-sqlite-migration'
+import { JsonSessionStore } from '@/modules/auth/repositories/json-session-store'
+import { UserRepository } from '@/modules/auth/repositories/user-repository'
+import { ProjectRepository } from '@/modules/projects/repositories/project-repository'
 
 describe('SQLite 到 JSON 的本地数据迁移', () => {
   let dataDir: string | undefined

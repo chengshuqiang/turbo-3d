@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { requireAuthenticatedUser } from '../../../middleware/require-authenticated-user.ts'
-import type { AuthRouterDependencies } from '../types.ts'
+import { requireAuthenticatedUser } from '@/middleware/require-authenticated-user'
+import type { AuthRouterDependencies } from '@/modules/auth/types'
 
 /** 仅声明认证端点与限流顺序，不包含持久化或业务逻辑。 */
 export function createAuthRouter({ controller, rateLimiter }: AuthRouterDependencies): Router {

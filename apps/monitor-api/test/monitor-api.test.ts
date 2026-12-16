@@ -5,9 +5,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import request from 'supertest'
-import { createApp } from '../src/app.ts'
-import type { MonitorEvent } from '../src/types/index.ts'
-import { MonitorStorage } from '../src/storage.ts'
+import { createApp } from '@/app'
+import type { MonitorEvent } from '@/types/index'
+import { MonitorStorage } from '@/storage'
 
 const fixtures: Array<{ root: string; storage: MonitorStorage }> = []
 const QUERY_TOKEN = 'monitor-query-secret-0123456789-abcdef'

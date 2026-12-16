@@ -1,11 +1,7 @@
 import type { RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import { API_PREFIX } from '@3d-studio/shared'
-import {
-  HEALTH_ROUTE,
-  HTTP_STATUS_CLIENT_ERROR,
-  HTTP_STATUS_SERVER_ERROR,
-} from '../common/constant.ts'
+import { HEALTH_ROUTE, HTTP_STATUS_CLIENT_ERROR, HTTP_STATUS_SERVER_ERROR } from '@/common/constant'
 
 const NANOSECONDS_PER_MILLISECOND = 1_000_000
 const HEALTH_PATH = `${API_PREFIX}${HEALTH_ROUTE}`

@@ -4,7 +4,7 @@ import {
   EVENT_CATEGORIES,
   MAX_APP_NAME_LENGTH,
   MAX_QUERY_RESULTS,
-} from '../constants.ts'
+} from '@/constants'
 
 /** GET /api/v1/events 的查询参数契约。 */
 export function eventQuerySchema() {

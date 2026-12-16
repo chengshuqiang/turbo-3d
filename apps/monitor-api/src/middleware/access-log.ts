@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
-import { API_PREFIX } from '../constants.ts'
-import type { AccessLogOptions } from '../types/http.ts'
+import { API_PREFIX } from '@/constants'
+import type { AccessLogOptions } from '@/types/http'
 
 /**
  * 访问日志：只记录请求方法、路由模板、状态码与耗时。

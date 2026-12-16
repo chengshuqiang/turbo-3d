@@ -3,9 +3,9 @@ import express from 'express'
 import pino from 'pino'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { ApiError } from '../src/common/api-error.ts'
-import { createErrorHandler } from '../src/middleware/error-handler.ts'
-import { createRequestContext } from '../src/middleware/request-context.ts'
+import { ApiError } from '@/common/api-error'
+import { createErrorHandler } from '@/middleware/error-handler'
+import { createRequestContext } from '@/middleware/request-context'
 
 describe('error logging', () => {
   it('omits query parameters from error log paths', async () => {

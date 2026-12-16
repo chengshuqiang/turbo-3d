@@ -1,7 +1,15 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 // apps/api 的单元 / 集成测试配置。
 export default defineConfig({
+  resolve: {
+    // 测试引用源码时与 tsconfig 的 `@/*` 保持一致
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts'],

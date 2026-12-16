@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sceneObjectSchema } from '../src/modules/projects/dto/project-dto.ts'
+import { sceneObjectSchema } from '@/modules/projects/dto/project-dto'
 
 function buildImportedObject(nodePath?: string) {
   return {

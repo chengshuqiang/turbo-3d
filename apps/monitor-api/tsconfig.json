@@ -1,10 +1,12 @@
 {
-  // 监控服务独立配置：直接以 NodeNext 输出 ESM，不依赖根配置
+  // 监控服务独立配置：以 ESM 输出，不依赖根配置
   "compilerOptions": {
     // Node 22 支持 ES2023 语法
     "target": "ES2023",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    // 产物仍是 ESM；用 Bundler 解析是为了让 `@/` 别名可以不带扩展名，
+    // 产物中的真实后缀由 tsconfig.build.json 的 rewriteRelativeImportExtensions + tsc-alias 负责
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
@@ -15,6 +17,11 @@
     "noEmit": true,
     // 源码内相对导入统一直写 .ts 后缀，构建阶段再改写成 .js
     "allowImportingTsExtensions": true,
+    // `@/` 指向本应用 src；构建阶段由 tsc-alias 改写成产物内的相对路径
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    },
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]

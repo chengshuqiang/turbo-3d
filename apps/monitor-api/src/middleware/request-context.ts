@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Request, RequestHandler } from 'express'
-import { MONITOR_REQUEST_ID_HEADER } from '../constants.ts'
-import type { RequestIdStore } from '../types/http.ts'
+import { MONITOR_REQUEST_ID_HEADER } from '@/constants'
+import type { RequestIdStore } from '@/types/http'
 
 class WeakMapRequestIdStore implements RequestIdStore {
   private readonly ids = new WeakMap<Request, string>()

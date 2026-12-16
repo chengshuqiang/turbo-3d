@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { DB_BUSY_TIMEOUT_MS, DB_SCHEMA_VERSION } from '../common/constant.ts'
-import type { AppConfig } from '../types/index.ts'
+import { DB_BUSY_TIMEOUT_MS, DB_SCHEMA_VERSION } from '@/common/constant'
+import type { AppConfig } from '@/types/index'
 
 /**
  * 迁移脚本按版本号顺序执行，版本记录在 `PRAGMA user_version`。

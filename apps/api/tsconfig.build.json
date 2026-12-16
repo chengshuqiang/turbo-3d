@@ -3,9 +3,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    // 输出 Node 可直接运行的 ESM，需要 NodeNext 解析
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    // 产物是 Node 可直接运行的 ESM；用 Bundler 解析是为了让 `@/` 别名可以不带扩展名，
+    // 真正的产物后缀由 rewriteRelativeImportExtensions + tsc-alias 负责
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     // 源码相对导入写 .ts，构建产物改写成 .js 扩展名
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,

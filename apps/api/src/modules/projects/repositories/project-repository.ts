@@ -3,15 +3,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { CreateProjectInput, Project, UpdateProjectInput } from '@3d-studio/shared'
 import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
-import type { ProjectListQuery, ProjectListResult } from '../../../types/index.ts'
+import type { ProjectListQuery, ProjectListResult } from '@/types/index'
 import {
   PROJECT_FILE_FORMAT_VERSION,
   legacyProjectToFile,
   projectFileSchema,
-} from '../models/project-file.ts'
-import type { ProjectFile } from '../models/project-file.ts'
-import type { ProjectEntity } from '../models/project-entity.ts'
-import type { FirstUserLookup } from '../types.ts'
+} from '@/modules/projects/models/project-file'
+import type { ProjectFile } from '@/modules/projects/models/project-file'
+import type { ProjectEntity } from '@/modules/projects/models/project-entity'
+import type { FirstUserLookup } from '@/modules/projects/types'
 
 const PROJECT_FILE_EXTENSION = '.json'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i

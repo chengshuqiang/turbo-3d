@@ -2,9 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { Writable } from 'node:stream'
 import { DAY_MS, utcDate } from '@3d-studio/utils'
-import { LOG_CLEANUP_INTERVAL_MS, LOG_TYPES } from './constant.ts'
-import type { LogType } from './constant.ts'
-import type { DailyLogStreamOptions } from '../types/logging.ts'
+import { LOG_CLEANUP_INTERVAL_MS, LOG_TYPES } from '@/common/constant'
+import type { LogType } from '@/common/constant'
+import type { DailyLogStreamOptions } from '@/types/logging'
 
 const LOG_FILE_PATTERN = /^(app|access|error|security)-(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.log$/
 

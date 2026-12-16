@@ -1,6 +1,6 @@
 import type pino from 'pino'
 import type { Logger } from 'pino'
-import type { LogLevel, LogSeverity } from './config.ts'
+import type { LogLevel, LogSeverity } from '@/types/config'
 
 export interface StorageOptions {
   dataDir: string

@@ -2,9 +2,9 @@ import type { ErrorRequestHandler, RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import { ZodError } from 'zod'
 import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
-import { ApiError } from '../common/api-error.ts'
-import { toErrorDetails } from '../common/validation.ts'
-import type { BodyParserError } from './types.ts'
+import { ApiError } from '@/common/api-error'
+import { toErrorDetails } from '@/common/validation'
+import type { BodyParserError } from '@/middleware/types'
 
 /** body-parser 抛出的错误带有这些类型标识。 */
 const BODY_PARSER_MALFORMED_JSON = 'entity.parse.failed'

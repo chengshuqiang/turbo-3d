@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
-import { loadConfig, loadMonitorEnv } from './config.ts'
-import { createApp } from './app.ts'
+import { loadConfig, loadMonitorEnv } from '@/config'
+import { createApp } from '@/app'
 
 loadMonitorEnv()
 const config = loadConfig()
