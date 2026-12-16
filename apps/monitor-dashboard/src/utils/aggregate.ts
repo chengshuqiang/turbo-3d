@@ -6,7 +6,7 @@ import {
   MAX_PAGE_ROWS,
   MAX_RANKING_ROWS,
   MAX_TREND_BUCKETS,
-} from '../constants'
+} from '@/constants'
 import type {
   CategoryCount,
   ErrorRow,
@@ -16,7 +16,7 @@ import type {
   NameCount,
   PageSessionRow,
   TrendPoint,
-} from '../types'
+} from '@/types'
 
 /** 趋势图横轴：小时桶 `MM-DD HH:00`，天桶 `MM-DD`。 */
 function trendLabel(date: Date, granularity: 'hour' | 'day'): string {

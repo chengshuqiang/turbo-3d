@@ -1,8 +1,8 @@
 import { Empty } from 'antd'
-import { CHART_HEIGHT } from '../../constants'
-import { useDurationChartOption } from '../../hooks/use-chart-options'
-import type { DurationChartProps } from '../../types'
-import { ChartCanvas } from '../ChartCanvas'
+import { CHART_HEIGHT } from '@/constants'
+import { useDurationChartOption } from '@/hooks/use-chart-options'
+import type { DurationChartProps } from '@/types'
+import { ChartCanvas } from '@/components/ChartCanvas'
 
 export function DurationChart({ rows }: DurationChartProps) {
   const option = useDurationChartOption(rows)

@@ -1,6 +1,6 @@
 import { Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
-import type { PageSessionRow, PageSessionTableProps } from '../types'
+import type { PageSessionRow, PageSessionTableProps } from '@/types'
 import { formatCount, formatDateTime, formatDuration } from '@3d-studio/utils'
 
 const columns: TableProps<PageSessionRow>['columns'] = [

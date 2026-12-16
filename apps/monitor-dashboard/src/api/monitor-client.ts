@@ -1,4 +1,4 @@
-import { EVENT_CATEGORIES, QUERY_PAGE_LIMIT } from '../constants'
+import { EVENT_CATEGORIES, QUERY_PAGE_LIMIT } from '@/constants'
 import type {
   ErrorPayload,
   EventQueryResult,
@@ -6,7 +6,7 @@ import type {
   MonitorClientConfig,
   MonitorEvent,
   MonitorQueryRange,
-} from '../types'
+} from '@/types'
 
 export class MonitorRequestError extends Error {
   constructor(

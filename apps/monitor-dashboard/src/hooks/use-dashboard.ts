@@ -1,12 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import {
-  DEFAULT_APP,
-  DEFAULT_BASE_URL,
-  DEFAULT_QUERY_TOKEN,
-  DEFAULT_RANGE_DAYS,
-} from '../constants'
-import { useMonitorData } from './use-monitor-data'
-import type { DashboardApi, MonitorClientConfig } from '../types'
+import { DEFAULT_APP, DEFAULT_BASE_URL, DEFAULT_QUERY_TOKEN, DEFAULT_RANGE_DAYS } from '@/constants'
+import { useMonitorData } from '@/hooks/use-monitor-data'
+import type { DashboardApi, MonitorClientConfig } from '@/types'
 
 /** 首屏配置：只有配置了查询令牌才自动连接，否则展示配置表单。 */
 function readInitialConfig(): MonitorClientConfig | null {

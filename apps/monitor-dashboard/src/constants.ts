@@ -1,6 +1,6 @@
 import { theme } from 'antd'
 import type { ThemeConfig } from 'antd'
-import type { MonitorCategory } from './types'
+import type { MonitorCategory } from '@/types'
 
 /** 查询覆盖的事件分类，与大屏聚合口径一致。 */
 export const EVENT_CATEGORIES = [

@@ -1,4 +1,4 @@
-import type { ChartPanelProps } from '../types'
+import type { ChartPanelProps } from '@/types'
 
 /** 大屏统一面板：标题 + 说明 + 内容。 */
 export function ChartPanel({ title, subtitle, extra, children }: ChartPanelProps) {

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { queryAllCategories } from '../api/monitor-client'
-import { AUTO_REFRESH_MS } from '../constants'
-import type { DataStatus, MonitorClientConfig, MonitorDataResult, MonitorSnapshot } from '../types'
-import { buildSnapshot } from '../utils/aggregate'
-import { resolveRange } from '../utils/query'
+import { queryAllCategories } from '@/api/monitor-client'
+import { AUTO_REFRESH_MS } from '@/constants'
+import type { DataStatus, MonitorClientConfig, MonitorDataResult, MonitorSnapshot } from '@/types'
+import { buildSnapshot } from '@/utils/aggregate'
+import { resolveRange } from '@/utils/query'
 
 /** 大屏数据流：按分类并发查询 → 聚合。仅使用真实 monitor-api。 */
 export function useMonitorData(

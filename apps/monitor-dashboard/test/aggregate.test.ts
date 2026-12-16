@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MonitorEvent } from '../src/types'
-import { buildPageSessions, buildSnapshot, buildTrend, summarize } from '../src/utils/aggregate'
+import type { MonitorEvent } from '@/types'
+import { buildPageSessions, buildSnapshot, buildTrend, summarize } from '@/utils/aggregate'
 
 function createEvent(overrides: Partial<MonitorEvent> = {}): MonitorEvent {
   return {

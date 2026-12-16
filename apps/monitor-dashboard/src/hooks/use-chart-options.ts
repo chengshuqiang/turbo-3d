@@ -9,8 +9,8 @@ import {
   CHART_PIE_LABEL_COLOR,
   CHART_PIE_LABEL_LINE_COLOR,
   CHART_SPLIT_LINE_COLOR,
-} from '../constants'
-import type { CategoryCount, NameCount, PageSessionRow, TrendPoint } from '../types'
+} from '@/constants'
+import type { CategoryCount, NameCount, PageSessionRow, TrendPoint } from '@/types'
 
 /** 事件趋势图 option：事件量与错误量双折线。 */
 export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {

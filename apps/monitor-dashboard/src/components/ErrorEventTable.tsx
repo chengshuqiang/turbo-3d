@@ -1,6 +1,6 @@
 import { Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
-import type { ErrorEventTableProps, ErrorRow } from '../types'
+import type { ErrorEventTableProps, ErrorRow } from '@/types'
 import { formatDateTime } from '@3d-studio/utils'
 
 const columns: TableProps<ErrorRow>['columns'] = [

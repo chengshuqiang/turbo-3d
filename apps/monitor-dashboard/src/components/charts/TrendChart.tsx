@@ -1,8 +1,8 @@
 import { Empty } from 'antd'
-import { CHART_HEIGHT } from '../../constants'
-import { useTrendChartOption } from '../../hooks/use-chart-options'
-import type { TrendChartProps } from '../../types'
-import { ChartCanvas } from '../ChartCanvas'
+import { CHART_HEIGHT } from '@/constants'
+import { useTrendChartOption } from '@/hooks/use-chart-options'
+import type { TrendChartProps } from '@/types'
+import { ChartCanvas } from '@/components/ChartCanvas'
 
 export function TrendChart({ points }: TrendChartProps) {
   const option = useTrendChartOption(points)

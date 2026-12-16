@@ -1,5 +1,5 @@
-import { useMetricItems } from '../hooks/use-metric-items'
-import type { MetricOverviewProps } from '../types'
+import { useMetricItems } from '@/hooks/use-metric-items'
+import type { MetricOverviewProps } from '@/types'
 
 export function MetricOverview({ summary }: MetricOverviewProps) {
   const items = useMetricItems(summary)

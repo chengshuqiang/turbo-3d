@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { formatCount, formatDuration, formatPercent } from '@3d-studio/utils'
-import { API_FAILURE_RATE_WARNING } from '../constants'
-import type { MetricItem, MonitorSummary } from '../types'
+import { API_FAILURE_RATE_WARNING } from '@/constants'
+import type { MetricItem, MonitorSummary } from '@/types'
 
 /** 指标卡派生数据：把聚合结果转成展示项，组件只负责渲染。 */
 export function useMetricItems(summary: MonitorSummary): MetricItem[] {

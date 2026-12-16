@@ -10,7 +10,12 @@
     "noEmit": true,
     // 图表数据按下标取值时必须显式判空
     "noUncheckedIndexedAccess": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    // `@/` 指向 src，与 vite.config.ts 的 resolve.alias 保持一致
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "vite.config.ts"]
 }

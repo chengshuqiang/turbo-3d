@@ -1,8 +1,8 @@
 import { Empty } from 'antd'
-import { CHART_HEIGHT } from '../../constants'
-import { useCategoryChartOption } from '../../hooks/use-chart-options'
-import type { CategoryChartProps } from '../../types'
-import { ChartCanvas } from '../ChartCanvas'
+import { CHART_HEIGHT } from '@/constants'
+import { useCategoryChartOption } from '@/hooks/use-chart-options'
+import type { CategoryChartProps } from '@/types'
+import { ChartCanvas } from '@/components/ChartCanvas'
 
 export function CategoryChart({ counts }: CategoryChartProps) {
   const option = useCategoryChartOption(counts)

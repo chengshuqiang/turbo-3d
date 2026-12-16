@@ -1,7 +1,7 @@
 import { Button, Input, Select, Switch, Tag } from 'antd'
-import { DASHBOARD_SUBTITLE, DASHBOARD_TITLE, RANGE_PRESETS } from '../constants'
-import { useAppHeader } from '../hooks/use-app-header'
-import type { AppHeaderProps } from '../types'
+import { DASHBOARD_SUBTITLE, DASHBOARD_TITLE, RANGE_PRESETS } from '@/constants'
+import { useAppHeader } from '@/hooks/use-app-header'
+import type { AppHeaderProps } from '@/types'
 
 export function AppHeader({
   days,

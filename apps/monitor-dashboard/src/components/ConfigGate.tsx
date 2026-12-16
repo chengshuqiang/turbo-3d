@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input, Typography } from 'antd'
-import { QUERY_TOKEN_MIN_LENGTH } from '../constants'
-import { useConfigGate } from '../hooks/use-config-gate'
-import type { ConfigGateFormValues, ConfigGateProps } from '../types'
+import { QUERY_TOKEN_MIN_LENGTH } from '@/constants'
+import { useConfigGate } from '@/hooks/use-config-gate'
+import type { ConfigGateFormValues, ConfigGateProps } from '@/types'
 
 /**
  * 大屏只消费真实 monitor-api：
