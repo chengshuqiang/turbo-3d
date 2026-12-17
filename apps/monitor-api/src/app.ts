@@ -35,7 +35,9 @@ export function createApp(options: AppOptions): MonitorApp {
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', MONITOR_REQUEST_ID_HEADER],
       exposedHeaders: [MONITOR_REQUEST_ID_HEADER],
-      credentials: false,
+      // sendBeacon 固定以 credentials mode=include 发送，预检要求该响应头为 true；
+      // 这里只回显白名单内的具体 Origin，不会退化成通配符。
+      credentials: true,
       maxAge: 600,
     }),
   )
