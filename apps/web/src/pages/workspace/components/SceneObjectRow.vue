@@ -5,16 +5,14 @@ import type { SceneObject } from '@3d-studio/shared'
 import { useObjectRename } from '@/pages/workspace/hooks/use-object-rename'
 import { HIERARCHY_INDENT_PX } from '@/pages/workspace/constant'
 
-const props = defineProps<{
+defineProps<{
   object: SceneObject
   selected: boolean
   depth: number
 }>()
 
 const emit = defineEmits<{
-  select: [id: string]
-  'toggle-select': [id: string]
-  'range-select': [id: string]
+  activate: [event: MouseEvent]
   rename: [id: string, name: string]
   'toggle-visible': [id: string]
   remove: [id: string]
@@ -25,19 +23,6 @@ const emit = defineEmits<{
 
 const { editingId, draftName, setNameInputRef, startRename, commitRename, cancelRename } =
   useObjectRename({ onRename: (id, name) => emit('rename', id, name) })
-
-/** 单击选中，Ctrl/⌘ 切换多选，Shift 连选（供批量合入组使用）。 */
-function handleSelect(event: MouseEvent): void {
-  if (event.shiftKey) {
-    emit('range-select', props.object.id)
-    return
-  }
-  if (event.ctrlKey || event.metaKey) {
-    emit('toggle-select', props.object.id)
-    return
-  }
-  emit('select', props.object.id)
-}
 </script>
 
 <template>
@@ -81,8 +66,8 @@ function handleSelect(event: MouseEvent): void {
         type="button"
         class="object-item__select"
         :aria-pressed="selected"
-        title="单击选中，Ctrl/⌘ 多选，双击重命名，拖动可移入组"
-        @click="handleSelect"
+        title="单击选中，Ctrl/⌘ 多选，Shift 连选，双击重命名，拖动可移入组"
+        @click="emit('activate', $event)"
         @dblclick="startRename(object)"
       >
         <span class="object-item__name">{{ object.name }}</span>

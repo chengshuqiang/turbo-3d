@@ -28,6 +28,7 @@ const selection = computed(() => store.selection)
 const selectedObject = computed(() => store.selectedObject)
 const selectedGroup = computed(() => store.selectedGroup)
 const selectedObjectIds = computed(() => store.selectedObjectIds)
+const selectedGroupIds = computed(() => store.selectedGroupIds)
 const selectedGroupId = computed(() => store.selectedGroupId)
 const canAddGroup = computed(() => store.canAddGroup)
 const canGroupSelection = computed(() => store.canGroupSelection)
@@ -92,9 +93,7 @@ const {
   addObject,
   duplicateSelected,
   select,
-  toggleSelect,
-  rangeSelect,
-  selectGroup,
+  setSelection,
   rename,
   updateTransform,
   setColor,
@@ -106,7 +105,7 @@ const {
   addGroup,
   groupSelection,
   ungroupSelection,
-  moveNode,
+  moveNodes,
   renameGroup,
   updateGroupTransform,
   setGroupVisible,
@@ -158,22 +157,19 @@ useUnsavedChangesGuard(isDirty)
           :objects="objects"
           :groups="groups"
           :selected-object-ids="selectedObjectIds"
-          :selected-group-id="selectedGroupId"
+          :selected-group-ids="selectedGroupIds"
           :can-add-group="canAddGroup"
           :can-group-selection="canGroupSelection"
-          @select="select"
-          @toggle-select="toggleSelect"
-          @range-select="rangeSelect"
+          @select-nodes="setSelection"
           @rename="rename"
           @toggle-visible="toggleVisible"
           @remove="removeObject"
-          @select-group="selectGroup"
           @rename-group="renameGroup"
           @toggle-group-visible="toggleGroupVisible"
           @ungroup="ungroupSelection"
           @add-group="addGroup"
           @group-selection="groupSelection"
-          @move-node="moveNode"
+          @move-nodes="moveNodes"
         />
       </aside>
 

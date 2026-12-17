@@ -1,5 +1,4 @@
 import { computed, ref } from 'vue'
-import { GROUP_MAX_DEPTH } from '@3d-studio/shared'
 import type { SceneGroup, SceneObject } from '@3d-studio/shared'
 import type {
   SceneHierarchyApi,
@@ -7,18 +6,20 @@ import type {
   SceneHierarchyRow,
 } from '@/pages/workspace/types'
 import type { SceneNodeRef } from '@/types'
-import { getGroupDepth, getGroupSubtreeHeight, isDescendantGroup } from '@/utils/group'
+import { canNestGroup, getNodeParentGroupId, pruneNestedNodes } from '@/utils/group'
 
 /**
- * 场景层级钩子：把组与对象整理成带深度的**扁平行**，并维护折叠与拖拽状态。
+ * 场景层级钩子：把组与对象整理成带深度的**扁平行**，并维护折叠、选择与拖拽状态。
  *
  * 扁平结构让“组 → 子组 → 成员对象”的任意嵌套都能顺序渲染，
- * 拖拽校验（不能拖进自身子树、不能超过嵌套上限）也集中在这里，组件只负责展示。
+ * Shift 连选也直接按行顺序取区间；拖拽校验（不能拖进自身子树、不能超过嵌套上限）同样收敛在这里。
  */
 export function useSceneHierarchy(options: SceneHierarchyOptions): SceneHierarchyApi {
   const collapsedGroupIds = ref<string[]>([])
-  const dragging = ref<SceneNodeRef | null>(null)
+  const draggingNodes = ref<SceneNodeRef[]>([])
   const dropTargetGroupId = ref<string | null>(null)
+  /** Shift 连选的锚点：最近一次单击 / Ctrl 点击的节点。 */
+  const anchorNode = ref<SceneNodeRef | null>(null)
 
   const rows = computed<SceneHierarchyRow[]>(() => {
     const groups = options.groups()
@@ -100,50 +101,79 @@ export function useSceneHierarchy(options: SceneHierarchyOptions): SceneHierarch
     collapsedGroupIds.value = collapsedGroupIds.value.filter((id) => !expanded.has(id))
   }
 
+  function isSameNode(left: SceneNodeRef, right: SceneNodeRef): boolean {
+    return left.kind === right.kind && left.id === right.id
+  }
+
+  /** 按扁平行顺序取锚点到目标之间的连续节点（含组与对象）。 */
+  function resolveRange(node: SceneNodeRef): SceneNodeRef[] {
+    const list = rows.value.map<SceneNodeRef>((row) =>
+      row.kind === 'group'
+        ? { kind: 'group', id: row.group.id }
+        : { kind: 'object', id: row.object.id },
+    )
+    const targetIndex = list.findIndex((item) => isSameNode(item, node))
+    const anchor = anchorNode.value
+    const anchorIndex = anchor ? list.findIndex((item) => isSameNode(item, anchor)) : -1
+    if (targetIndex < 0 || anchorIndex < 0) {
+      return [node]
+    }
+    const start = Math.min(anchorIndex, targetIndex)
+    const end = Math.max(anchorIndex, targetIndex)
+    return list.slice(start, end + 1)
+  }
+
+  function resolveSelection(node: SceneNodeRef, event: MouseEvent): SceneNodeRef[] {
+    if (event.shiftKey) {
+      return resolveRange(node)
+    }
+    anchorNode.value = node
+    if (event.ctrlKey || event.metaKey) {
+      const current = options.selectedNodes()
+      return current.some((item) => isSameNode(item, node))
+        ? current.filter((item) => !isSameNode(item, node))
+        : [...current, node]
+    }
+    return [node]
+  }
+
+  /** 拖拽整批选中项；拖到未选中的节点上时只移动该节点。 */
   function beginDrag(node: SceneNodeRef): void {
-    dragging.value = node
+    const selected = options.selectedNodes()
+    const isSelected = selected.some((item) => isSameNode(item, node))
+    draggingNodes.value = isSelected ? selected : [node]
     dropTargetGroupId.value = null
   }
 
   function endDrag(): void {
-    dragging.value = null
+    draggingNodes.value = []
     dropTargetGroupId.value = null
   }
 
   /** 只有合法的放置目标才高亮，非法目标保持无反馈。 */
   function canDropInto(groupId: string | null): boolean {
-    const node = dragging.value
-    if (!node) {
+    if (draggingNodes.value.length === 0) {
       return false
     }
     const groups = options.groups()
-
-    if (groupId === null) {
-      if (node.kind === 'group') {
-        return groups.some((group) => group.id === node.id && group.parentGroupId !== undefined)
-      }
-      return options
-        .objects()
-        .some((object) => object.id === node.id && object.groupId !== undefined)
+    const objects = options.objects()
+    const nodes = pruneNestedNodes(draggingNodes.value, groups, objects)
+    const moving = nodes.filter((node) => getNodeParentGroupId(node, groups, objects) !== groupId)
+    if (moving.length === 0) {
+      return false
     }
-
+    if (groupId === null) {
+      return true
+    }
     if (!groups.some((group) => group.id === groupId)) {
       return false
     }
-    if (node.kind === 'object') {
-      const object = options.objects().find((item) => item.id === node.id)
-      return Boolean(object && object.groupId !== groupId)
-    }
-
-    const movingGroup = groups.find((group) => group.id === node.id)
-    if (!movingGroup || movingGroup.parentGroupId === groupId) {
-      return false
-    }
-    if (node.id === groupId || isDescendantGroup(groups, groupId, node.id)) {
-      return false
-    }
-    const deepest = getGroupDepth(groups, groupId) + getGroupSubtreeHeight(groups, node.id) + 1
-    return deepest <= GROUP_MAX_DEPTH
+    return moving.every((node) => {
+      if (node.kind === 'object') {
+        return objects.some((object) => object.id === node.id)
+      }
+      return groups.some((group) => group.id === node.id) && canNestGroup(groups, node.id, groupId)
+    })
   }
 
   function setDropTarget(groupId: string | null): void {
@@ -152,11 +182,12 @@ export function useSceneHierarchy(options: SceneHierarchyOptions): SceneHierarch
 
   return {
     rows,
-    dragging,
+    draggingNodes,
     dropTargetGroupId,
     isCollapsed,
     toggleCollapsed,
     revealGroup,
+    resolveSelection,
     beginDrag,
     endDrag,
     setDropTarget,

@@ -343,7 +343,7 @@ describe('useProjectStore', () => {
       scale: { x: 1, y: 1, z: 1 },
     })
     store.selectObject(first.id)
-    store.toggleObjectSelection(second.id)
+    store.toggleNodeSelection({ kind: 'object', id: second.id })
     expect(store.canGroupSelection).toBe(true)
 
     const group = store.groupSelectedObjects()
@@ -457,11 +457,11 @@ describe('useProjectStore', () => {
       scale: { x: 1, y: 1, z: 1 },
     })
 
-    expect(store.moveNodeToGroup({ kind: 'object', id: object.id }, group.id)).toBe(true)
+    expect(store.moveNodesToGroup([{ kind: 'object', id: object.id }], group.id)).toBe(true)
     expect(store.objects[0]?.groupId).toBe(group.id)
     expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
 
-    expect(store.moveNodeToGroup({ kind: 'object', id: object.id }, null)).toBe(true)
+    expect(store.moveNodesToGroup([{ kind: 'object', id: object.id }], null)).toBe(true)
     expect(store.objects[0]?.groupId).toBeUndefined()
     expect(store.objects[0]?.transform.position.x).toBeCloseTo(0, 4)
   })
@@ -479,11 +479,11 @@ describe('useProjectStore', () => {
       scale: { x: 1, y: 1, z: 1 },
     })
 
-    expect(store.moveNodeToGroup({ kind: 'group', id: inner.id }, outer.id)).toBe(true)
+    expect(store.moveNodesToGroup([{ kind: 'group', id: inner.id }], outer.id)).toBe(true)
     expect(store.groups.find((group) => group.id === inner.id)?.parentGroupId).toBe(outer.id)
     expect(getGroupWorldTransform(store.groups[1]!, store.groups).position.x).toBeCloseTo(0, 4)
 
-    expect(store.moveNodeToGroup({ kind: 'group', id: outer.id }, inner.id)).toBe(false)
+    expect(store.moveNodesToGroup([{ kind: 'group', id: outer.id }], inner.id)).toBe(false)
     expect(store.groups.find((group) => group.id === outer.id)?.parentGroupId).toBeUndefined()
   })
 
@@ -499,7 +499,7 @@ describe('useProjectStore', () => {
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 1, y: 1, z: 1 },
     })
-    store.moveNodeToGroup({ kind: 'group', id: inner.id }, outer.id)
+    store.moveNodesToGroup([{ kind: 'group', id: inner.id }], outer.id)
     store.selectGroup(inner.id)
     const object = store.addObject('box')
     if (!object) {
@@ -511,5 +511,104 @@ describe('useProjectStore', () => {
     expect(store.groups.some((group) => group.id === inner.id)).toBe(false)
     expect(store.objects[0]?.groupId).toBe(outer.id)
     expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
+  })
+
+  it('多选对象与组后可整批拖入目标组，世界位置保持不变', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    const movingGroup = store.addGroup()
+    const target = store.addGroup()
+    if (!object || !movingGroup || !target) {
+      throw new Error('创建失败')
+    }
+    store.setGroupTransform(movingGroup.id, {
+      position: { x: 3, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.setGroupTransform(target.id, {
+      position: { x: 8, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+
+    expect(
+      store.moveNodesToGroup(
+        [
+          { kind: 'object', id: object.id },
+          { kind: 'group', id: movingGroup.id },
+        ],
+        target.id,
+      ),
+    ).toBe(true)
+
+    expect(store.objects[0]?.groupId).toBe(target.id)
+    expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
+    expect(store.groups.find((group) => group.id === movingGroup.id)?.parentGroupId).toBe(target.id)
+    const movedGroup = store.groups.find((group) => group.id === movingGroup.id)
+    expect(movedGroup && getGroupWorldTransform(movedGroup, store.groups).position.x).toBeCloseTo(
+      3,
+      4,
+    )
+  })
+
+  it('同一批里组与它的成员一起拖时只移动组，不会重复换算', () => {
+    const store = useProjectStore()
+    const target = store.addGroup()
+    const movingGroup = store.addGroup()
+    if (!target || !movingGroup) {
+      throw new Error('建组失败')
+    }
+    store.setGroupTransform(target.id, {
+      position: { x: 2, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.setGroupTransform(movingGroup.id, {
+      position: { x: 5, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.selectGroup(movingGroup.id)
+    const object = store.addObject('box')
+    if (!object) {
+      throw new Error('对象创建失败')
+    }
+
+    store.moveNodesToGroup(
+      [
+        { kind: 'group', id: movingGroup.id },
+        { kind: 'object', id: object.id },
+      ],
+      target.id,
+    )
+
+    expect(store.groups.find((group) => group.id === movingGroup.id)?.parentGroupId).toBe(target.id)
+    expect(store.objects[0]?.groupId).toBe(movingGroup.id)
+    expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
+  })
+
+  it('选择集可混合对象与组，多选时 Gizmo 不指向单个节点', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    const group = store.addGroup()
+    if (!object || !group) {
+      throw new Error('创建失败')
+    }
+
+    store.setSelection([
+      { kind: 'object', id: object.id },
+      { kind: 'group', id: group.id },
+      { kind: 'object', id: 'missing-object' },
+    ])
+
+    expect(store.selectedObjectIds).toEqual([object.id])
+    expect(store.selectedGroupIds).toEqual([group.id])
+    expect(store.selectedNodeCount).toBe(2)
+    expect(store.selection).toBeNull()
+
+    store.toggleNodeSelection({ kind: 'group', id: group.id })
+    expect(store.selectedGroupIds).toEqual([])
+    expect(store.selection).toEqual({ kind: 'object', id: object.id })
   })
 })

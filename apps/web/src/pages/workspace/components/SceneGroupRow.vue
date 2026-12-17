@@ -16,7 +16,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  select: [id: string]
+  activate: [event: MouseEvent]
   'toggle-collapsed': [id: string]
   rename: [id: string, name: string]
   'toggle-visible': [id: string]
@@ -86,8 +86,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
         type="button"
         class="group-item__select"
         :aria-pressed="selected"
-        title="单击选中组，双击重命名，拖动可移入其他组"
-        @click="emit('select', group.id)"
+        title="单击选中组，Ctrl/⌘ 多选，Shift 连选，双击重命名，拖动可移入其他组"
+        @click="emit('activate', $event)"
         @dblclick="startRename(group)"
       >
         <el-icon class="group-item__icon"><Folder /></el-icon>

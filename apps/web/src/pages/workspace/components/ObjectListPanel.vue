@@ -11,34 +11,38 @@ const props = defineProps<{
   objects: SceneObject[]
   groups: SceneGroup[]
   selectedObjectIds: string[]
-  selectedGroupId: string | null
+  selectedGroupIds: string[]
   canAddGroup: boolean
   canGroupSelection: boolean
 }>()
 
 const emit = defineEmits<{
-  select: [id: string]
-  'toggle-select': [id: string]
-  'range-select': [id: string]
+  'select-nodes': [nodes: SceneNodeRef[]]
   rename: [id: string, name: string]
   'toggle-visible': [id: string]
   remove: [id: string]
-  'select-group': [id: string]
   'rename-group': [id: string, name: string]
   'toggle-group-visible': [id: string]
   ungroup: [id: string]
   'add-group': []
   'group-selection': []
-  'move-node': [node: SceneNodeRef, parentGroupId: string | null]
+  'move-nodes': [nodes: SceneNodeRef[], parentGroupId: string | null]
 }>()
+
+/** 当前选择集（对象 + 组）：拖拽时整批移动，Ctrl/Shift 多选都基于它。 */
+const selectedNodes = computed<SceneNodeRef[]>(() => [
+  ...props.selectedObjectIds.map((id) => ({ kind: 'object' as const, id })),
+  ...props.selectedGroupIds.map((id) => ({ kind: 'group' as const, id })),
+])
 
 const {
   rows,
-  dragging,
+  draggingNodes,
   dropTargetGroupId,
   isCollapsed,
   toggleCollapsed,
   revealGroup,
+  resolveSelection,
   beginDrag,
   endDrag,
   setDropTarget,
@@ -46,12 +50,21 @@ const {
 } = useSceneHierarchy({
   groups: () => props.groups,
   objects: () => props.objects,
+  selectedNodes: () => selectedNodes.value,
 })
 
 const isEmpty = computed(() => rows.value.length === 0)
 
-function isSelected(objectId: string): boolean {
+function isObjectSelected(objectId: string): boolean {
   return props.selectedObjectIds.includes(objectId)
+}
+
+function isGroupSelected(groupId: string): boolean {
+  return props.selectedGroupIds.includes(groupId)
+}
+
+function activateNode(node: SceneNodeRef, event: MouseEvent): void {
+  emit('select-nodes', resolveSelection(node, event))
 }
 
 function startDrag(event: DragEvent, node: SceneNodeRef): void {
@@ -76,16 +89,16 @@ function handleGroupDragLeave(event: DragEvent, groupId: string): void {
 
 /** 放下时先判定合法性再清空拖拽态，避免清空后拿不到来源节点。 */
 function finishDrop(parentGroupId: string | null): void {
-  const node = dragging.value
+  const nodes = [...draggingNodes.value]
   const allowed = canDropInto(parentGroupId)
   endDrag()
-  if (!node || !allowed) {
+  if (nodes.length === 0 || !allowed) {
     return
   }
   if (parentGroupId !== null) {
     revealGroup(parentGroupId)
   }
-  emit('move-node', node, parentGroupId)
+  emit('move-nodes', nodes, parentGroupId)
 }
 </script>
 
@@ -120,7 +133,9 @@ function finishDrop(parentGroupId: string | null): void {
       </el-button>
     </div>
 
-    <p class="panel__hint">拖动条目可移入组，拖到空白处移出组；组可以嵌套组。</p>
+    <p class="panel__hint">
+      拖动条目可移入组，拖到空白处移出组；Ctrl/⌘ 多选、Shift 连选后可整批拖动。
+    </p>
 
     <el-scrollbar class="panel__body">
       <ul v-if="!isEmpty" class="object-list" @dragover.prevent @drop.prevent="finishDrop(null)">
@@ -131,13 +146,13 @@ function finishDrop(parentGroupId: string | null): void {
           <SceneGroupRow
             v-if="row.kind === 'group'"
             :group="row.group"
-            :selected="row.group.id === selectedGroupId"
+            :selected="isGroupSelected(row.group.id)"
             :collapsed="isCollapsed(row.group.id)"
             :depth="row.depth"
             :object-count="row.objectCount"
             :child-group-count="row.childGroupCount"
             :drop-active="dropTargetGroupId === row.group.id"
-            @select="emit('select-group', $event)"
+            @activate="activateNode({ kind: 'group', id: row.group.id }, $event)"
             @toggle-collapsed="toggleCollapsed"
             @rename="(id, name) => emit('rename-group', id, name)"
             @toggle-visible="emit('toggle-group-visible', $event)"
@@ -151,11 +166,9 @@ function finishDrop(parentGroupId: string | null): void {
           <SceneObjectRow
             v-else
             :object="row.object"
-            :selected="isSelected(row.object.id)"
+            :selected="isObjectSelected(row.object.id)"
             :depth="row.depth"
-            @select="emit('select', $event)"
-            @toggle-select="emit('toggle-select', $event)"
-            @range-select="emit('range-select', $event)"
+            @activate="activateNode({ kind: 'object', id: row.object.id }, $event)"
             @rename="(id, name) => emit('rename', id, name)"
             @toggle-visible="emit('toggle-visible', $event)"
             @remove="emit('remove', $event)"

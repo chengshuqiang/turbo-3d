@@ -68,8 +68,7 @@ export interface SceneEditingApi {
   addObject: (type: PrimitiveType) => void
   duplicateSelected: () => void
   select: (id: string | null) => void
-  toggleSelect: (id: string) => void
-  rangeSelect: (id: string) => void
+  setSelection: (nodes: SceneNodeRef[]) => void
   selectGroup: (id: string | null) => void
   rename: (id: string, name: string) => void
   updateTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
@@ -82,7 +81,7 @@ export interface SceneEditingApi {
   addGroup: () => void
   groupSelection: () => void
   ungroupSelection: (groupId?: string) => void
-  moveNode: (node: SceneNodeRef, parentGroupId: string | null) => void
+  moveNodes: (nodes: SceneNodeRef[], parentGroupId: string | null) => void
   renameGroup: (id: string, name: string) => void
   updateGroupTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
   setGroupVisible: (id: string, visible: boolean) => void
@@ -109,14 +108,19 @@ export interface SceneHierarchyObjectRow {
 /** 扁平化的层级行，按父子顺序展开，组件只需顺序渲染。 */
 export type SceneHierarchyRow = SceneHierarchyGroupRow | SceneHierarchyObjectRow
 
-/** 场景层级钩子的返回值：扁平行 + 折叠与拖拽状态。 */
+/** 场景层级钩子的返回值：扁平行 + 折叠、选择与拖拽状态。 */
 export interface SceneHierarchyApi {
   rows: ComputedRef<SceneHierarchyRow[]>
-  dragging: Ref<SceneNodeRef | null>
+  draggingNodes: Ref<SceneNodeRef[]>
   dropTargetGroupId: Ref<string | null>
   isCollapsed: (groupId: string) => boolean
   toggleCollapsed: (groupId: string) => void
   revealGroup: (groupId: string) => void
+  /**
+   * 把一次点击解析成新的选择集：单击替换、Ctrl/⌘ 切换、Shift 按行连选。
+   * 返回结果由调用方交给 store，钩子本身不持有业务状态。
+   */
+  resolveSelection: (node: SceneNodeRef, event: MouseEvent) => SceneNodeRef[]
   beginDrag: (node: SceneNodeRef) => void
   endDrag: () => void
   setDropTarget: (groupId: string | null) => void
@@ -127,6 +131,7 @@ export interface SceneHierarchyApi {
 export interface SceneHierarchyOptions {
   groups: () => SceneGroup[]
   objects: () => SceneObject[]
+  selectedNodes: () => SceneNodeRef[]
 }
 
 /** 视图辅助（网格、坐标轴、视角）钩子的返回值。 */

@@ -3,7 +3,6 @@ import { defineStore } from 'pinia'
 import {
   DEFAULT_OBJECT_COLOR,
   GEOMETRY_PARAMETERS_BY_TYPE,
-  GROUP_MAX_DEPTH,
   PRIMITIVE_LABELS,
   SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
@@ -31,14 +30,14 @@ import type { AxisKey, LoadedProject, SceneNodeRef, SceneSelection, TransformGro
 import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '@/utils/camera'
 import {
   averagePosition,
+  canNestGroup,
   cloneSceneGroup,
   createIdentityTransform,
-  getGroupDepth,
-  getGroupSubtreeHeight,
   getGroupWorldTransform,
+  getNodeParentGroupId,
   getObjectWorldTransform,
-  isDescendantGroup,
   normalizeSceneGroups,
+  pruneNestedNodes,
   toLocalTransform,
   toWorldTransform,
 } from '@/utils/group'
@@ -66,7 +65,7 @@ export const useProjectStore = defineStore('project', () => {
   const objects = ref<SceneObject[]>([])
   const groups = ref<SceneGroup[]>([])
   const selectedObjectIds = ref<string[]>([])
-  const selectedGroupId = ref<string | null>(null)
+  const selectedGroupIds = ref<string[]>([])
   const camera = ref<CameraState | null>(null)
   const isDirty = ref(false)
   const lastSavedAt = ref<string | null>(null)
@@ -75,12 +74,20 @@ export const useProjectStore = defineStore('project', () => {
   const groupCount = computed(() => groups.value.length)
   const canAddObject = computed(() => objects.value.length < SCENE_MAX_OBJECTS)
   const canAddGroup = computed(() => groups.value.length < SCENE_MAX_GROUPS)
+  /** 只选中一个组时才有“当前组”：属性面板与新增对象都指向它。 */
+  const selectedGroupId = computed<string | null>(() =>
+    selectedGroupIds.value.length === 1 ? (selectedGroupIds.value[0] ?? null) : null,
+  )
   const selectedGroup = computed<SceneGroup | null>(
     () => groups.value.find((group) => group.id === selectedGroupId.value) ?? null,
   )
-  /** 单选对象时才有主选中对象：多选时 Gizmo 与属性面板都不指向单个对象。 */
+  /** 选择集里的节点总数（对象 + 组）：多选时 Gizmo 与属性面板都不指向单个节点。 */
+  const selectedNodeCount = computed(
+    () => selectedObjectIds.value.length + selectedGroupIds.value.length,
+  )
+  /** 只选中一个对象时才有主选中对象。 */
   const selectedId = computed<string | null>(() => {
-    if (selectedGroupId.value !== null || selectedObjectIds.value.length !== 1) {
+    if (selectedNodeCount.value !== 1 || selectedObjectIds.value.length !== 1) {
       return null
     }
     return selectedObjectIds.value[0] ?? null
@@ -88,7 +95,11 @@ export const useProjectStore = defineStore('project', () => {
   const selectedObject = computed<SceneObject | null>(
     () => objects.value.find((item) => item.id === selectedId.value) ?? null,
   )
+  /** 只在单选时给出具体节点，多选时 Gizmo 不显示。 */
   const selection = computed<SceneSelection | null>(() => {
+    if (selectedNodeCount.value !== 1) {
+      return null
+    }
     const group = selectedGroup.value
     if (group) {
       return { kind: 'group', id: group.id }
@@ -97,9 +108,7 @@ export const useProjectStore = defineStore('project', () => {
     return id ? { kind: 'object', id } : null
   })
   const canGroupSelection = computed(() => selectedObjectIds.value.length > 0)
-  const canRemoveSelected = computed(
-    () => selectedId.value !== null || selectedGroupId.value !== null,
-  )
+  const canRemoveSelected = computed(() => selectedNodeCount.value === 1)
 
   function findObject(id: string): SceneObject | undefined {
     return objects.value.find((item) => item.id === id)
@@ -171,11 +180,11 @@ export const useProjectStore = defineStore('project', () => {
     objects.value = [...objects.value, object]
     if (parentGroup) {
       // 保持组选中：连续添加的几何体都会进入同一个组。
-      selectedGroupId.value = parentGroup.id
+      selectedGroupIds.value = [parentGroup.id]
       selectedObjectIds.value = []
     } else {
       selectedObjectIds.value = [object.id]
-      selectedGroupId.value = null
+      selectedGroupIds.value = []
     }
     isDirty.value = true
     return object
@@ -201,11 +210,11 @@ export const useProjectStore = defineStore('project', () => {
     }
     objects.value = [...objects.value, object]
     if (parentGroup) {
-      selectedGroupId.value = parentGroup.id
+      selectedGroupIds.value = [parentGroup.id]
       selectedObjectIds.value = []
     } else {
       selectedObjectIds.value = [object.id]
-      selectedGroupId.value = null
+      selectedGroupIds.value = []
     }
     isDirty.value = true
     return object
@@ -235,55 +244,64 @@ export const useProjectStore = defineStore('project', () => {
     )
     objects.value = [...objects.value, duplicate]
     selectedObjectIds.value = [duplicate.id]
-    selectedGroupId.value = null
+    selectedGroupIds.value = []
     isDirty.value = true
     return duplicate
   }
 
-  /** 单选：替换整个选择集，并清空组选择（对象与组互斥选中）。 */
+  /** 单选：替换整个选择集，并清空组选择。 */
   function selectObject(id: string | null): void {
     selectedObjectIds.value = id !== null && findObject(id) ? [id] : []
-    selectedGroupId.value = null
+    selectedGroupIds.value = []
   }
 
-  /** Ctrl/⌘ + 点击：把对象加入或移出多选集。 */
-  function toggleObjectSelection(id: string): void {
-    if (!findObject(id)) {
+  /** Ctrl/⌘ + 点击：把节点加入或移出多选集（对象与组可以混选，供批量拖动使用）。 */
+  function toggleNodeSelection(node: SceneNodeRef): void {
+    if (node.kind === 'object') {
+      if (!findObject(node.id)) {
+        return
+      }
+      selectedObjectIds.value = selectedObjectIds.value.includes(node.id)
+        ? selectedObjectIds.value.filter((item) => item !== node.id)
+        : [...selectedObjectIds.value, node.id]
       return
     }
-    selectedGroupId.value = null
-    selectedObjectIds.value = selectedObjectIds.value.includes(id)
-      ? selectedObjectIds.value.filter((item) => item !== id)
-      : [...selectedObjectIds.value, id]
+    if (!findGroup(node.id)) {
+      return
+    }
+    selectedGroupIds.value = selectedGroupIds.value.includes(node.id)
+      ? selectedGroupIds.value.filter((item) => item !== node.id)
+      : [...selectedGroupIds.value, node.id]
   }
 
-  /** Shift + 点击：按场景列表顺序选中锚点到目标之间的所有对象。 */
-  function selectObjectRange(id: string): void {
-    if (!findObject(id)) {
-      return
+  /** 整体替换选择集：Shift 连选的连续节点已由场景层级按行顺序算好。 */
+  function setSelection(nodes: readonly SceneNodeRef[]): void {
+    const objectIds: string[] = []
+    const groupIds: string[] = []
+    for (const node of nodes) {
+      if (node.kind === 'object') {
+        if (findObject(node.id) && !objectIds.includes(node.id)) {
+          objectIds.push(node.id)
+        }
+        continue
+      }
+      if (findGroup(node.id) && !groupIds.includes(node.id)) {
+        groupIds.push(node.id)
+      }
     }
-    const anchorId = selectedObjectIds.value.at(-1)
-    const anchorIndex = anchorId ? objects.value.findIndex((item) => item.id === anchorId) : -1
-    const targetIndex = objects.value.findIndex((item) => item.id === id)
-    if (anchorIndex < 0 || targetIndex < 0) {
-      selectObject(id)
-      return
-    }
-    const start = Math.min(anchorIndex, targetIndex)
-    const end = Math.max(anchorIndex, targetIndex)
-    selectedObjectIds.value = objects.value.slice(start, end + 1).map((object) => object.id)
-    selectedGroupId.value = null
+    selectedObjectIds.value = objectIds
+    selectedGroupIds.value = groupIds
   }
 
   /** 选中组：清空对象选择，Gizmo 与属性面板转为编辑组自身。 */
   function selectGroup(id: string | null): void {
-    selectedGroupId.value = id !== null && findGroup(id) ? id : null
+    selectedGroupIds.value = id !== null && findGroup(id) ? [id] : []
     selectedObjectIds.value = []
   }
 
   function clearSelection(): void {
     selectedObjectIds.value = []
-    selectedGroupId.value = null
+    selectedGroupIds.value = []
   }
 
   /** 新建空组：可以先建组，再把对象放进去。 */
@@ -298,7 +316,7 @@ export const useProjectStore = defineStore('project', () => {
       transform: createIdentityTransform(),
     }
     groups.value = [...groups.value, group]
-    selectedGroupId.value = group.id
+    selectedGroupIds.value = [group.id]
     selectedObjectIds.value = []
     isDirty.value = true
     return group
@@ -344,7 +362,7 @@ export const useProjectStore = defineStore('project', () => {
       }
     })
 
-    selectedGroupId.value = group.id
+    selectedGroupIds.value = [group.id]
     selectedObjectIds.value = []
     isDirty.value = true
     return group
@@ -395,79 +413,94 @@ export const useProjectStore = defineStore('project', () => {
         }
         return { ...item, parentGroupId: parentGroup.id, transform: local }
       })
-    selectedGroupId.value = selectedGroupId.value === targetId ? null : selectedGroupId.value
+    selectedGroupIds.value = selectedGroupIds.value.filter((id) => id !== targetId)
     selectedObjectIds.value = members.length > 0 ? [members[0]!.id] : []
     isDirty.value = true
     return true
   }
 
   /**
-   * 把对象或组移动到指定父组（null 表示根级），并保持世界变换不变。
+   * 批量移动：一次拖拽可能带上多选里的对象与组（Ctrl/Shift 多选后整体拖动）。
    *
-   * 拒绝非法移动：目标父组不存在、移进自身或自己的后代、超过嵌套层数上限。
+   * 先剔除“祖先组也在同一批里”的节点（父组移动会自动带上后代），
+   * 再整体校验目标父组、自身/后代与嵌套层数，任一项非法则整批放弃；
+   * 全部通过后按世界变换换算成目标父组下的局部变换，视图位置保持不变。
    */
-  function moveNodeToGroup(node: SceneNodeRef, parentGroupId: string | null): boolean {
+  function moveNodesToGroup(nodes: readonly SceneNodeRef[], parentGroupId: string | null): boolean {
     const parentGroup = parentGroupId !== null ? findGroup(parentGroupId) : undefined
     if (parentGroupId !== null && !parentGroup) {
       return false
     }
+
+    const movable = pruneNestedNodes(nodes, groups.value, objects.value).filter(
+      (node) => getNodeParentGroupId(node, groups.value, objects.value) !== parentGroupId,
+    )
+    if (movable.length === 0) {
+      return false
+    }
+    const isValid = movable.every((node) => {
+      if (node.kind === 'object') {
+        return findObject(node.id) !== undefined
+      }
+      return findGroup(node.id) !== undefined && canNestGroup(groups.value, node.id, parentGroupId)
+    })
+    if (!isValid) {
+      return false
+    }
+
     const parentWorld = parentGroup
       ? getGroupWorldTransform(parentGroup, groups.value)
       : createIdentityTransform()
-
-    if (node.kind === 'object') {
-      const object = findObject(node.id)
-      if (!object || (object.groupId ?? null) === parentGroupId) {
-        return false
+    const objectLocals = new Map<string, Transform>()
+    const groupLocals = new Map<string, Transform>()
+    for (const node of movable) {
+      if (node.kind === 'object') {
+        const object = findObject(node.id)
+        if (object) {
+          objectLocals.set(
+            object.id,
+            clampSceneTransform(
+              toLocalTransform(getObjectWorldTransform(object, groups.value), parentWorld),
+            ),
+          )
+        }
+        continue
       }
-      const local = clampSceneTransform(
-        toLocalTransform(getObjectWorldTransform(object, groups.value), parentWorld),
-      )
+      const group = findGroup(node.id)
+      if (group) {
+        groupLocals.set(
+          group.id,
+          clampSceneTransform(
+            toLocalTransform(getGroupWorldTransform(group, groups.value), parentWorld),
+          ),
+        )
+      }
+    }
+
+    if (objectLocals.size > 0) {
       objects.value = objects.value.map((item) => {
-        if (item.id !== node.id) {
+        const local = objectLocals.get(item.id)
+        if (!local) {
           return item
         }
         return parentGroup
           ? { ...item, groupId: parentGroup.id, transform: local }
           : { ...detachFromGroup(item), transform: local }
       })
-      isDirty.value = true
-      return true
     }
-
-    const movingGroup = findGroup(node.id)
-    if (!movingGroup || (movingGroup.parentGroupId ?? null) === parentGroupId) {
-      return false
+    if (groupLocals.size > 0) {
+      groups.value = groups.value.map((item) => {
+        const local = groupLocals.get(item.id)
+        if (!local) {
+          return item
+        }
+        if (!parentGroup) {
+          const { parentGroupId: _removedParentId, ...rest } = item
+          return { ...rest, transform: local }
+        }
+        return { ...item, parentGroupId: parentGroup.id, transform: local }
+      })
     }
-    if (
-      parentGroup &&
-      (parentGroup.id === movingGroup.id ||
-        isDescendantGroup(groups.value, parentGroup.id, movingGroup.id))
-    ) {
-      return false
-    }
-    if (parentGroup) {
-      const deepest =
-        getGroupDepth(groups.value, parentGroup.id) +
-        getGroupSubtreeHeight(groups.value, movingGroup.id) +
-        1
-      if (deepest > GROUP_MAX_DEPTH) {
-        return false
-      }
-    }
-    const local = clampSceneTransform(
-      toLocalTransform(getGroupWorldTransform(movingGroup, groups.value), parentWorld),
-    )
-    groups.value = groups.value.map((item) => {
-      if (item.id !== movingGroup.id) {
-        return item
-      }
-      if (!parentGroup) {
-        const { parentGroupId: _removedParentId, ...rest } = item
-        return { ...rest, transform: local }
-      }
-      return { ...item, parentGroupId: parentGroup.id, transform: local }
-    })
     isDirty.value = true
     return true
   }
@@ -760,8 +793,10 @@ export const useProjectStore = defineStore('project', () => {
     groups,
     selectedId,
     selectedObjectIds,
+    selectedGroupIds,
     selectedGroupId,
     selectedGroup,
+    selectedNodeCount,
     selection,
     camera,
     isDirty,
@@ -777,14 +812,14 @@ export const useProjectStore = defineStore('project', () => {
     addImportedMesh,
     duplicateSelectedObject,
     selectObject,
-    toggleObjectSelection,
-    selectObjectRange,
+    toggleNodeSelection,
+    setSelection,
     selectGroup,
     clearSelection,
     addGroup,
     groupSelectedObjects,
     ungroup,
-    moveNodeToGroup,
+    moveNodesToGroup,
     renameGroup,
     setGroupVisible,
     toggleGroupVisible,

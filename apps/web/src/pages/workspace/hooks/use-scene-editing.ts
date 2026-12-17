@@ -44,12 +44,9 @@ export function useSceneEditing(): SceneEditingApi {
     store.selectObject(id)
   }
 
-  function toggleSelect(id: string): void {
-    store.toggleObjectSelection(id)
-  }
-
-  function rangeSelect(id: string): void {
-    store.selectObjectRange(id)
+  /** 层级里的批量选择（Ctrl/⌘ 多选、Shift 连选）整体替换选择集。 */
+  function setSelection(nodes: SceneNodeRef[]): void {
+    store.setSelection(nodes)
   }
 
   function selectGroup(id: string | null): void {
@@ -111,9 +108,9 @@ export function useSceneEditing(): SceneEditingApi {
     }
   }
 
-  /** 拖拽调整归属：对象或组移入目标组（null 为根级），非法移动由 store 拒绝。 */
-  function moveNode(node: SceneNodeRef, parentGroupId: string | null): void {
-    store.moveNodeToGroup(node, parentGroupId)
+  /** 拖拽调整归属：整批选中项移入目标组（null 为根级），非法移动由 store 拒绝。 */
+  function moveNodes(nodes: SceneNodeRef[], parentGroupId: string | null): void {
+    store.moveNodesToGroup(nodes, parentGroupId)
   }
 
   function renameGroup(id: string, name: string): void {
@@ -141,8 +138,7 @@ export function useSceneEditing(): SceneEditingApi {
     addObject,
     duplicateSelected,
     select,
-    toggleSelect,
-    rangeSelect,
+    setSelection,
     selectGroup,
     rename,
     updateTransform,
@@ -155,7 +151,7 @@ export function useSceneEditing(): SceneEditingApi {
     addGroup,
     groupSelection,
     ungroupSelection,
-    moveNode,
+    moveNodes,
     renameGroup,
     updateGroupTransform,
     setGroupVisible,

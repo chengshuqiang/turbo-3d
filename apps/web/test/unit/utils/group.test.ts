@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest'
 import type { SceneGroup, SceneObject, Transform } from '@3d-studio/shared'
 import {
   averagePosition,
+  canNestGroup,
   composeTransform,
   createIdentityTransform,
   getGroupDepth,
   getGroupSubtreeHeight,
   getGroupWorldTransform,
+  getNodeParentGroupId,
   getObjectWorldTransform,
   invertTransform,
   isDescendantGroup,
   normalizeSceneGroups,
+  pruneNestedNodes,
   toLocalTransform,
   toWorldTransform,
 } from '@/utils/group'
@@ -180,5 +183,39 @@ describe('group transform math', () => {
     expect(normalizeSceneGroups([], [orphan]).groups[0]?.parentGroupId).toBeUndefined()
     const result = normalizeSceneGroups([], [first, second])
     expect(result.groups.every((group) => group.parentGroupId === undefined)).toBe(true)
+  })
+
+  it('批量移动会剔除祖先组已覆盖的节点', () => {
+    const outer = createGroup({ id: 'outer' })
+    const inner = createGroup({ id: 'inner', parentGroupId: outer.id })
+    const object = createObject({ id: 'object', groupId: inner.id })
+    const groups = [outer, inner]
+    const objects = [object]
+
+    const nodes = pruneNestedNodes(
+      [
+        { kind: 'group', id: outer.id },
+        { kind: 'group', id: inner.id },
+        { kind: 'object', id: object.id },
+        { kind: 'group', id: outer.id },
+      ],
+      groups,
+      objects,
+    )
+
+    expect(nodes).toEqual([{ kind: 'group', id: outer.id }])
+    expect(getNodeParentGroupId({ kind: 'object', id: object.id }, groups, objects)).toBe(inner.id)
+    expect(getNodeParentGroupId({ kind: 'group', id: outer.id }, groups, objects)).toBeNull()
+  })
+
+  it('组嵌套校验阻止自身、后代与超深嵌套', () => {
+    const root = createGroup({ id: 'root' })
+    const child = createGroup({ id: 'child', parentGroupId: root.id })
+    const groups = [root, child]
+
+    expect(canNestGroup(groups, root.id, null)).toBe(true)
+    expect(canNestGroup(groups, child.id, root.id)).toBe(true)
+    expect(canNestGroup(groups, root.id, root.id)).toBe(false)
+    expect(canNestGroup(groups, root.id, child.id)).toBe(false)
   })
 })

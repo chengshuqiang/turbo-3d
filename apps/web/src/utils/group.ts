@@ -1,4 +1,6 @@
+import { GROUP_MAX_DEPTH } from '@3d-studio/shared'
 import type { SceneGroup, SceneObject, Transform, Vec3 } from '@3d-studio/shared'
+import type { SceneNodeRef } from '@/types'
 import { DEGREES_TO_RADIANS, RADIANS_TO_DEGREES, TRANSFORM_MATH_PRECISION } from '@/constant'
 import { cloneVec3, createVec3, roundTo } from '@/utils/vector'
 
@@ -278,6 +280,66 @@ export function isDescendantGroup(
     parentId = groups.find((group) => group.id === parentId)?.parentGroupId
   }
   return false
+}
+
+/** 组能否嵌套到目标父组：不能放进自己或自己的后代，也不能超过嵌套层数上限。 */
+export function canNestGroup(
+  groups: readonly SceneGroup[],
+  groupId: string,
+  parentGroupId: string | null,
+): boolean {
+  if (parentGroupId === null) {
+    return true
+  }
+  if (parentGroupId === groupId || isDescendantGroup(groups, parentGroupId, groupId)) {
+    return false
+  }
+  const deepest = getGroupDepth(groups, parentGroupId) + getGroupSubtreeHeight(groups, groupId) + 1
+  return deepest <= GROUP_MAX_DEPTH
+}
+
+/** 节点当前的父组 ID：对象看 `groupId`，组看 `parentGroupId`；根级返回 null。 */
+export function getNodeParentGroupId(
+  node: SceneNodeRef,
+  groups: readonly SceneGroup[],
+  objects: readonly SceneObject[],
+): string | null {
+  if (node.kind === 'object') {
+    return objects.find((object) => object.id === node.id)?.groupId ?? null
+  }
+  return groups.find((group) => group.id === node.id)?.parentGroupId ?? null
+}
+
+/**
+ * 批量移动前剔除“祖先组也在同一批里”的节点：
+ * 移动祖先组会自动带上后代，重复处理会把变换换算两遍。
+ */
+export function pruneNestedNodes(
+  nodes: readonly SceneNodeRef[],
+  groups: readonly SceneGroup[],
+  objects: readonly SceneObject[],
+): SceneNodeRef[] {
+  const movingGroupIds = new Set(
+    nodes.filter((node) => node.kind === 'group').map((node) => node.id),
+  )
+  const seen = new Set<string>()
+  return nodes.filter((node) => {
+    const key = `${node.kind}:${node.id}`
+    if (seen.has(key)) {
+      return false
+    }
+    seen.add(key)
+    const visited = new Set<string>()
+    let parentId = getNodeParentGroupId(node, groups, objects)
+    while (parentId !== null && !visited.has(parentId)) {
+      if (movingGroupIds.has(parentId)) {
+        return false
+      }
+      visited.add(parentId)
+      parentId = groups.find((group) => group.id === parentId)?.parentGroupId ?? null
+    }
+    return true
+  })
 }
 
 /** 深拷贝组，避免载入项目后与接口返回值共享引用。 */
