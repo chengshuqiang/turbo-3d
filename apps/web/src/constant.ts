@@ -56,6 +56,9 @@ export const GROUP_DELETE_CONFIRM_CANCEL = '取消'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
 export const MESSAGE_DISMISS_MS = 2_600
 
+/** 撤销栈上限：只保留最近的场景修改，避免快照无限增长。 */
+export const SCENE_HISTORY_LIMIT = 50
+
 /** 监控上报：兜底 flush 间隔、单次上报条数与本地队列上限。 */
 export const MONITOR_REPORT_INTERVAL_MS = 10_000
 export const MONITOR_REPORT_BATCH_SIZE = 20

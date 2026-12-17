@@ -83,6 +83,7 @@ export interface SceneEditingApi {
   ungroupSelection: (groupId?: string) => void
   deleteGroup: (groupId: string) => void
   moveNodes: (nodes: SceneNodeRef[], parentGroupId: string | null) => void
+  undoScene: () => void
   renameGroup: (id: string, name: string) => void
   updateGroupTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
   setGroupVisible: (id: string, visible: boolean) => void

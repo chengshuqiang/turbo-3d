@@ -9,6 +9,7 @@ import {
   CAMERA_DEFAULT_TARGET,
   DEFAULT_PROJECT_NAME,
   OBJECT_DUPLICATE_OFFSET_X,
+  SCENE_HISTORY_LIMIT,
 } from '@/constant'
 
 function createProject(overrides: Partial<Project> = {}): Project {
@@ -610,6 +611,95 @@ describe('useProjectStore', () => {
     store.toggleNodeSelection({ kind: 'group', id: group.id })
     expect(store.selectedGroupIds).toEqual([])
     expect(store.selection).toEqual({ kind: 'object', id: object.id })
+  })
+
+  it('撤销可回滚新增对象并清理选择集', () => {
+    const store = useProjectStore()
+    expect(store.canUndo).toBe(false)
+    expect(store.undo()).toBe(false)
+
+    store.addObject('box')
+    expect(store.canUndo).toBe(true)
+
+    expect(store.undo()).toBe(true)
+    expect(store.objects).toEqual([])
+    expect(store.selectedObjectIds).toEqual([])
+    expect(store.canUndo).toBe(false)
+  })
+
+  it('撤销按栈顺序回滚对象改名、可见性与组新增', () => {
+    const store = useProjectStore()
+    store.loadProject(createProject())
+    const group = store.addGroup()
+    if (!group) {
+      throw new Error('创建组失败')
+    }
+    store.selectGroup(group.id)
+    const object = store.addObject('sphere')
+    if (!object) {
+      throw new Error('创建对象失败')
+    }
+    const originalName = object.name
+    store.renameObject(object.id, '球体改名')
+    store.setObjectVisible(object.id, false)
+
+    store.undo()
+    expect(store.objects.find((item) => item.id === object.id)?.visible).toBe(true)
+
+    store.undo()
+    expect(store.objects.find((item) => item.id === object.id)?.name).toBe(originalName)
+
+    store.undo()
+    expect(store.objects.find((item) => item.id === object.id)).toBeUndefined()
+
+    store.undo()
+    expect(store.groups).toEqual([])
+    expect(store.canUndo).toBe(false)
+  })
+
+  it('撤销删除组会恢复子组与组内模型', () => {
+    const store = useProjectStore()
+    const rootObject = store.addObject('box')
+    const outer = store.addGroup()
+    if (!rootObject || !outer) {
+      throw new Error('创建失败')
+    }
+    store.selectGroup(outer.id)
+    const inner = store.addGroup()
+    store.selectGroup(inner?.id ?? null)
+    const member = store.addObject('cylinder')
+    if (!inner || !member) {
+      throw new Error('创建失败')
+    }
+
+    expect(store.deleteGroup(outer.id)).toBe(true)
+    expect(store.undo()).toBe(true)
+
+    expect(store.groups.map((group) => group.id)).toEqual([outer.id, inner.id])
+    expect(store.objects.map((object) => object.id)).toEqual([rootObject.id, member.id])
+  })
+
+  it('撤销栈只保留最近 SCENE_HISTORY_LIMIT 次修改，载入项目后清空', () => {
+    const store = useProjectStore()
+    store.loadProject(createProject())
+    const object = store.objects[0]
+    if (!object) {
+      throw new Error('缺少对象')
+    }
+
+    for (let index = 0; index < SCENE_HISTORY_LIMIT + 5; index += 1) {
+      store.setObjectVisible(object.id, index % 2 === 1)
+    }
+
+    let undoneCount = 0
+    while (store.undo()) {
+      undoneCount += 1
+    }
+    expect(undoneCount).toBe(SCENE_HISTORY_LIMIT)
+
+    store.addObject('box')
+    store.loadProject(createProject())
+    expect(store.canUndo).toBe(false)
   })
 
   it('删除组会级联移除子组与组内模型，并清理选择集', () => {

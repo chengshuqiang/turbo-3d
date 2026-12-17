@@ -237,7 +237,7 @@ skills/                   项目专属规范（本文件）
 - 可交互元素使用语义标签或补 `role` / `tabindex` / `aria-label` / `aria-pressed`。
 - 状态不能只用颜色表达：隐藏对象同时加删除线与图标；选中项同时有背景与边框。
 - 键盘：列表项可 Tab 聚焦，Enter 选中，Delete 删除；Esc 取消重命名。
-- `Ctrl/⌘ + D` 复制选中对象；`G/R/S` 切换移动、旋转、缩放，输入框聚焦时不得抢占快捷键。
+- `Ctrl/⌘ + Z` 撤销最近一次场景修改；`Ctrl/⌘ + D` 复制选中对象；`G/R/S` 切换移动、旋转、缩放，输入框聚焦时不得抢占快捷键。
 - 样式：全局只允许 `styles/main.css`（重置 + 变量 + 布局），组件样式一律 `scoped`。
 - 颜色优先使用 `styles/main.css` 中的语义变量（`--primary-color`、`--success-color`、
   `--warning-color`、`--error-color`、`--text-color*`、`--bg-color*`、`--border-color`）；

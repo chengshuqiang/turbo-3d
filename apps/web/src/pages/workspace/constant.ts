@@ -41,6 +41,9 @@ export const DUPLICATE_SHORTCUT_KEY = 'd'
 /** 合入组 / 解散组的快捷键字母（配合 Ctrl/⌘，解散再加 Shift）。 */
 export const GROUP_SHORTCUT_KEY = 'g'
 
+/** 撤销场景修改的快捷键字母（配合 Ctrl/⌘，不带 Shift）。 */
+export const UNDO_SHORTCUT_KEY = 'z'
+
 /** 导入模型只接受 GLB 扩展名。 */
 export const GLB_FILE_EXTENSION = '.glb'
 

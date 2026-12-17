@@ -171,6 +171,11 @@ export function useSceneEditing(): SceneEditingApi {
     store.toggleGroupVisible(id)
   }
 
+  /** 撤销最近一次场景修改（Ctrl/⌘ + Z 与工具栏按钮共用）。 */
+  function undoScene(): void {
+    store.undo()
+  }
+
   return {
     addObject,
     duplicateSelected,
@@ -195,5 +200,6 @@ export function useSceneEditing(): SceneEditingApi {
     setGroupVisible,
     toggleGroupVisible,
     handleAssetError,
+    undoScene,
   }
 }

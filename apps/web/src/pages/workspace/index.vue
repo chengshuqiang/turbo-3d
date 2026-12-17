@@ -35,6 +35,7 @@ const canGroupSelection = computed(() => store.canGroupSelection)
 const canUngroup = computed(() => selectedGroupId.value !== null)
 const isDirty = computed(() => store.isDirty)
 const canAddObject = computed(() => store.canAddObject)
+const canUndo = computed(() => store.canUndo)
 const lastSavedAt = computed(() => store.lastSavedAt)
 
 const viewportRef = ref<SceneViewportExposed | null>(null)
@@ -112,6 +113,7 @@ const {
   setGroupVisible,
   toggleGroupVisible,
   handleAssetError,
+  undoScene,
 } = useSceneEditing()
 
 const { showGrid, showAxes, toggleGrid, toggleAxes, resetView, focusSelection } =
@@ -182,6 +184,7 @@ useUnsavedChangesGuard(isDirty)
           :disabled="!canAddObject"
           :has-selection="Boolean(selection)"
           :can-duplicate="Boolean(selectedObject) && canAddObject"
+          :can-undo="canUndo"
           :can-focus-selection="Boolean(selectedObject?.visible) || Boolean(selectedGroup?.visible)"
           :project-saved="Boolean(store.projectId)"
           :is-importing="isImporting"
@@ -189,6 +192,7 @@ useUnsavedChangesGuard(isDirty)
           :transform-mode="transformMode"
           @add="addObject"
           @duplicate="duplicateSelected"
+          @undo="undoScene"
           @toggle-grid="toggleGrid"
           @toggle-axes="toggleAxes"
           @reset-view="resetView"

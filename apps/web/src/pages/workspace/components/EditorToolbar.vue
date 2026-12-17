@@ -7,6 +7,7 @@ import {
   Grid,
   Picture,
   Plus,
+  RefreshLeft,
   RefreshRight,
   Share,
   Upload,
@@ -24,6 +25,7 @@ defineProps<{
   disabled: boolean
   hasSelection: boolean
   canDuplicate: boolean
+  canUndo: boolean
   canFocusSelection: boolean
   projectSaved: boolean
   isImporting: boolean
@@ -34,6 +36,7 @@ defineProps<{
 const emit = defineEmits<{
   add: [type: PrimitiveType]
   duplicate: []
+  undo: []
   'toggle-grid': []
   'toggle-axes': []
   'reset-view': []
@@ -60,6 +63,16 @@ function requestImport(): void {
 <template>
   <div class="toolbar" role="toolbar" aria-label="建模工具栏">
     <div class="toolbar__group">
+      <el-button
+        :icon="RefreshLeft"
+        size="small"
+        plain
+        :disabled="!canUndo"
+        title="撤销上一步场景修改（Ctrl/⌘ + Z）"
+        @click="emit('undo')"
+      >
+        撤销
+      </el-button>
       <el-dropdown trigger="click" :disabled="disabled" @command="handleAddCommand">
         <el-button :icon="Plus" :disabled="disabled" size="small">
           添加模型

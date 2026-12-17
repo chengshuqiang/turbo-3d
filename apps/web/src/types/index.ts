@@ -87,6 +87,12 @@ export type LoadedProject = Pick<
   'id' | 'name' | 'description' | 'objects' | 'groups' | 'camera' | 'updatedAt'
 >
 
+/** 撤销栈里的场景快照：只包含对象与组，不含相机与选择集。 */
+export interface SceneHistorySnapshot {
+  objects: SceneObject[]
+  groups: SceneGroup[]
+}
+
 /** WebGL 检测结果。 */
 export interface WebglSupportState {
   isSupported: Ref<boolean>

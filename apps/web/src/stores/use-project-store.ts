@@ -25,8 +25,16 @@ import {
   GROUP_NAME_START_INDEX,
   OBJECT_NAME_START_INDEX,
   OBJECT_DUPLICATE_OFFSET_X,
+  SCENE_HISTORY_LIMIT,
 } from '@/constant'
-import type { AxisKey, LoadedProject, SceneNodeRef, SceneSelection, TransformGroup } from '@/types'
+import type {
+  AxisKey,
+  LoadedProject,
+  SceneHistorySnapshot,
+  SceneNodeRef,
+  SceneSelection,
+  TransformGroup,
+} from '@/types'
 import { createDefaultCameraState, isSameCameraState, normalizeCameraState } from '@/utils/camera'
 import {
   averagePosition,
@@ -70,6 +78,8 @@ export const useProjectStore = defineStore('project', () => {
   const camera = ref<CameraState | null>(null)
   const isDirty = ref(false)
   const lastSavedAt = ref<string | null>(null)
+  /** 撤销栈：只记录对象与组，不记录相机与选择集。 */
+  const history = ref<SceneHistorySnapshot[]>([])
 
   const objectCount = computed(() => objects.value.length)
   const groupCount = computed(() => groups.value.length)
@@ -110,6 +120,41 @@ export const useProjectStore = defineStore('project', () => {
   })
   const canGroupSelection = computed(() => selectedObjectIds.value.length > 0)
   const canRemoveSelected = computed(() => selectedNodeCount.value === 1)
+  const canUndo = computed(() => history.value.length > 0)
+
+  /** 深拷贝当前场景，作为下一次修改前的回滚点。 */
+  function createHistorySnapshot(): SceneHistorySnapshot {
+    return {
+      objects: objects.value.map(cloneSceneObject),
+      groups: groups.value.map(cloneSceneGroup),
+    }
+  }
+
+  /** 修改场景前入栈；超过上限时丢弃最早的记录。 */
+  function recordHistory(): void {
+    const next = [...history.value, createHistorySnapshot()]
+    history.value =
+      next.length > SCENE_HISTORY_LIMIT ? next.slice(next.length - SCENE_HISTORY_LIMIT) : next
+  }
+
+  function clearHistory(): void {
+    history.value = []
+  }
+
+  /** 撤销最近一次场景修改，并剔除回滚后已不存在的选中节点。 */
+  function undo(): boolean {
+    const snapshot = history.value.at(-1)
+    if (!snapshot) {
+      return false
+    }
+    history.value = history.value.slice(0, -1)
+    objects.value = snapshot.objects
+    groups.value = snapshot.groups
+    selectedObjectIds.value = selectedObjectIds.value.filter((id) => findObject(id) !== undefined)
+    selectedGroupIds.value = selectedGroupIds.value.filter((id) => findGroup(id) !== undefined)
+    isDirty.value = true
+    return true
+  }
 
   function findObject(id: string): SceneObject | undefined {
     return objects.value.find((item) => item.id === id)
@@ -163,6 +208,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!canAddObject.value) {
       return null
     }
+    recordHistory()
     const geometry = withGeometryDefaults(type)
     const parentGroup = selectedGroup.value
     const object: SceneObject = {
@@ -195,6 +241,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!canAddObject.value || !projectId.value) {
       return null
     }
+    recordHistory()
     const parentGroup = selectedGroup.value
     const object: SceneObject = {
       id: createSceneObjectId(),
@@ -226,6 +273,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!source || !canAddObject.value) {
       return null
     }
+    recordHistory()
 
     const baseName = `${source.name}${DUPLICATE_OBJECT_SUFFIX}`
     let name = baseName
@@ -310,6 +358,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!canAddGroup.value) {
       return null
     }
+    recordHistory()
     const group: SceneGroup = {
       id: createSceneObjectId(),
       name: buildGroupName(),
@@ -334,6 +383,7 @@ export const useProjectStore = defineStore('project', () => {
     if (selected.length === 0 || !canAddGroup.value) {
       return null
     }
+    recordHistory()
 
     const center = averagePosition(
       selected.map((object) => getObjectWorldTransform(object, groups.value).position),
@@ -379,6 +429,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!targetId || !group) {
       return false
     }
+    recordHistory()
 
     const groupWorld = getGroupWorldTransform(group, groups.value)
     const parentGroup = group.parentGroupId ? findGroup(group.parentGroupId) : undefined
@@ -428,6 +479,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!findGroup(groupId)) {
       return false
     }
+    recordHistory()
     const removedGroupIds = collectGroupSubtreeIds(groups.value, groupId)
     const removedObjectIds = new Set(
       objects.value
@@ -472,6 +524,7 @@ export const useProjectStore = defineStore('project', () => {
       return false
     }
 
+    recordHistory()
     const parentWorld = parentGroup
       ? getGroupWorldTransform(parentGroup, groups.value)
       : createIdentityTransform()
@@ -535,6 +588,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!group || nextName === '' || nextName === group.name) {
       return
     }
+    recordHistory()
     group.name = nextName
     isDirty.value = true
   }
@@ -544,6 +598,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!group || group.visible === visible) {
       return
     }
+    recordHistory()
     group.visible = visible
     isDirty.value = true
   }
@@ -571,6 +626,7 @@ export const useProjectStore = defineStore('project', () => {
     ) {
       return
     }
+    recordHistory()
     group.transform = nextTransform
     isDirty.value = true
   }
@@ -589,6 +645,7 @@ export const useProjectStore = defineStore('project', () => {
     if (group.transform[groupKey][axis] === nextValue) {
       return
     }
+    recordHistory()
     group.transform[groupKey] = { ...group.transform[groupKey], [axis]: nextValue }
     isDirty.value = true
   }
@@ -617,6 +674,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!object || nextName === '' || nextName === object.name) {
       return
     }
+    recordHistory()
     object.name = nextName
     isDirty.value = true
   }
@@ -626,6 +684,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!object || object.visible === visible) {
       return
     }
+    recordHistory()
     object.visible = visible
     isDirty.value = true
   }
@@ -642,6 +701,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!object || object.color === color) {
       return
     }
+    recordHistory()
     object.color = color
     isDirty.value = true
   }
@@ -666,6 +726,7 @@ export const useProjectStore = defineStore('project', () => {
     if (currentGeometry[key] === nextValue) {
       return
     }
+    recordHistory()
     object.geometry = { ...currentGeometry, [key]: nextValue }
     isDirty.value = true
   }
@@ -685,6 +746,7 @@ export const useProjectStore = defineStore('project', () => {
     ) {
       return
     }
+    recordHistory()
     object.transform = nextTransform
     isDirty.value = true
   }
@@ -704,6 +766,7 @@ export const useProjectStore = defineStore('project', () => {
     if (object.transform[group][axis] === nextValue) {
       return
     }
+    recordHistory()
     object.transform[group] = { ...object.transform[group], [axis]: nextValue }
     isDirty.value = true
   }
@@ -712,6 +775,7 @@ export const useProjectStore = defineStore('project', () => {
     if (!findObject(id)) {
       return
     }
+    recordHistory()
     objects.value = objects.value.filter((item) => item.id !== id)
     selectedObjectIds.value = selectedObjectIds.value.filter((item) => item !== id)
     isDirty.value = true
@@ -750,6 +814,7 @@ export const useProjectStore = defineStore('project', () => {
     groups.value = normalized.groups.map(cloneSceneGroup)
     camera.value = project.camera ? normalizeCameraState(project.camera) : null
     clearSelection()
+    clearHistory()
     isDirty.value = false
     // 载入的项目本身是已持久化的，把保存时间带出来，避免头部状态区一片空白。
     lastSavedAt.value = project.updatedAt
@@ -777,6 +842,7 @@ export const useProjectStore = defineStore('project', () => {
     objects.value = []
     groups.value = []
     clearSelection()
+    clearHistory()
     camera.value = null
     isDirty.value = false
     lastSavedAt.value = null
@@ -797,6 +863,7 @@ export const useProjectStore = defineStore('project', () => {
     objects.value = normalized.objects.map(cloneSceneObject)
     groups.value = normalized.groups.map(cloneSceneGroup)
     clearSelection()
+    clearHistory()
     camera.value = input.camera ? normalizeCameraState(input.camera) : null
     isDirty.value = false
     lastSavedAt.value = null
@@ -815,6 +882,8 @@ export const useProjectStore = defineStore('project', () => {
     projectDescription,
     objects,
     groups,
+    canUndo,
+    undo,
     selectedId,
     selectedObjectIds,
     selectedGroupIds,
