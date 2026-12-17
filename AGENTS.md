@@ -9,6 +9,21 @@ Apple Design Skill 是基于 Apple 公开 HIG 的项目内设计参考，不是 
 （读完整个文件，不允许只看摘要或凭记忆），再检索代码、给出方案或动手修改；
 涉及 UI/UX 时同样完整读取 `skills/apple-design/SKILL.md`。
 
+## Skill 菜单
+
+完整索引（读取顺序、全部 skill 清单、副本同步与新增登记规则）见
+[`skills/README.md`](./skills/README.md)。按本次改动所属项目加载：
+
+| 范围                                         | 必读                | 按需加载                                                                                   |
+| -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| 全仓任意改动                                 | `browser-3d-studio` | —                                                                                          |
+| 涉及 UI/UX                                   | 加 `apple-design`   | —                                                                                          |
+| `apps/web`                                   | 以上                | `element-plus-skills`（Element Plus 组件/主题/i18n）、`vueuse-functions`（`@vueuse/core`） |
+| `apps/monitor-dashboard`                     | 以上                | `ant-design-vue`（只对照 API；本项目是 React，禁止照搬 Vue 代码）                          |
+| `apps/api`、`apps/monitor-api`、`packages/*` | `browser-3d-studio` | —                                                                                          |
+
+技术栈 skill 与其四份工具目录副本（`.agents`、`.claude`、`.codebuddy`、`.trae`）的维护要求以菜单为准。
+
 要点速览（完整约束以 Skill 为准）：
 
 - 开始任何任务前先完整读取 Skill，再决定改哪些文件。

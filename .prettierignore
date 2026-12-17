@@ -3,6 +3,12 @@ dist
 .turbo
 coverage
 pnpm-lock.yaml
+
+# 第三方 AI 工具 skill 包：按上游原样保留，不参与格式化
+**/.agents
+**/.claude
+**/.codebuddy
+**/.trae
 apps/api/data
 apps/api/logs
 data
