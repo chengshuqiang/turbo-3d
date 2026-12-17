@@ -15,6 +15,22 @@ export interface MonitorPage {
   refreshCount?: number
 }
 
+/** 设备画像与浏览器指纹，字段与 SDK 的 MonitorDevice 保持一致。 */
+export interface MonitorDevice {
+  /** 16 位十六进制指纹散列，不含 IP / Cookie / 账号信息。 */
+  fingerprint: string
+  userAgent?: string
+  platform?: string
+  language?: string
+  timezone?: string
+  screen?: string
+  viewport?: string
+  devicePixelRatio?: number
+  colorDepth?: number
+  hardwareConcurrency?: number
+  touch: boolean
+}
+
 export interface MonitorError {
   name: string
   message: string
@@ -40,6 +56,7 @@ export interface MonitorEvent {
   appId?: string
   environment: string
   timestamp: string
+  device?: MonitorDevice
   page?: MonitorPage
   durationMs?: number
   statusCode?: number

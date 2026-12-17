@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  DEVICE_FINGERPRINT_PATTERN,
   EVENT_CATEGORIES,
   MAX_APP_ID_LENGTH,
   MAX_APP_NAME_LENGTH,
@@ -7,6 +8,14 @@ import {
   MAX_CUSTOM_KEY_LENGTH,
   MAX_CUSTOM_PROPERTIES,
   MAX_CUSTOM_VALUE_LENGTH,
+  MAX_DEVICE_COLOR_DEPTH,
+  MAX_DEVICE_DIMENSION_TEXT_LENGTH,
+  MAX_DEVICE_HARDWARE_CONCURRENCY,
+  MAX_DEVICE_LANGUAGE_LENGTH,
+  MAX_DEVICE_PIXEL_RATIO,
+  MAX_DEVICE_PLATFORM_LENGTH,
+  MAX_DEVICE_TIMEZONE_LENGTH,
+  MAX_DEVICE_USER_AGENT_LENGTH,
   MAX_DURATION_MS,
   MAX_ENVIRONMENT_LENGTH,
   MAX_ERROR_MESSAGE_LENGTH,
@@ -52,6 +61,25 @@ const originSchema = z
       return false
     }
   })
+const dimensionSchema = z
+  .string()
+  .max(MAX_DEVICE_DIMENSION_TEXT_LENGTH)
+  .regex(/^\d{1,6}x\d{1,6}$/, 'Device dimensions must look like 1920x1080')
+const deviceSchema = z
+  .object({
+    fingerprint: z.string().regex(DEVICE_FINGERPRINT_PATTERN, 'Invalid device fingerprint'),
+    userAgent: z.string().min(1).max(MAX_DEVICE_USER_AGENT_LENGTH).optional(),
+    platform: z.string().min(1).max(MAX_DEVICE_PLATFORM_LENGTH).optional(),
+    language: z.string().min(1).max(MAX_DEVICE_LANGUAGE_LENGTH).optional(),
+    timezone: z.string().min(1).max(MAX_DEVICE_TIMEZONE_LENGTH).optional(),
+    screen: dimensionSchema.optional(),
+    viewport: dimensionSchema.optional(),
+    devicePixelRatio: z.number().finite().positive().max(MAX_DEVICE_PIXEL_RATIO).optional(),
+    colorDepth: z.number().int().min(1).max(MAX_DEVICE_COLOR_DEPTH).optional(),
+    hardwareConcurrency: z.number().int().min(1).max(MAX_DEVICE_HARDWARE_CONCURRENCY).optional(),
+    touch: z.boolean(),
+  })
+  .strict()
 const customPropertiesSchema = z
   .record(
     z.string().min(1).max(MAX_CUSTOM_KEY_LENGTH),
@@ -72,6 +100,7 @@ export const MonitorEventSchema = z
     appId: boundedString(MAX_APP_ID_LENGTH).optional(),
     environment: boundedString(MAX_ENVIRONMENT_LENGTH),
     timestamp: z.iso.datetime().max(MAX_TIMESTAMP_LENGTH),
+    device: deviceSchema.optional(),
     page: z
       .object({
         title: z.string().max(MAX_PAGE_TITLE_LENGTH).optional(),

@@ -1,3 +1,4 @@
+export type { DeviceSignals, MonitorDevice } from './device.js'
 export type {
   MonitorCategory,
   MonitorCustom,

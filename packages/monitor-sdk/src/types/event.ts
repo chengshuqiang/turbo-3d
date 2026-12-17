@@ -1,3 +1,5 @@
+import type { MonitorDevice } from './device.js'
+
 /** 事件分类：页面、路由、性能、错误、接口与自定义。 */
 export type MonitorCategory =
   'page' | 'route' | 'performance' | 'js-error' | 'resource-error' | 'api' | 'custom'
@@ -55,6 +57,8 @@ export interface MonitorEvent {
   appId?: string
   environment: string
   timestamp: string
+  /** 设备画像与浏览器指纹，由 SDK 统一采集，业务入参不能伪造。 */
+  device?: MonitorDevice
   page?: MonitorPage
   /** 页面停留时长或接口耗时，单位毫秒。 */
   durationMs?: number

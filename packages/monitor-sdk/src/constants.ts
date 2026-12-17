@@ -33,6 +33,20 @@ export const MAX_CUSTOM_PROPERTIES = 20
 export const MAX_CUSTOM_NAME_LENGTH = 80
 export const MAX_CUSTOM_KEY_LENGTH = 64
 
+/** 设备指纹：散列盐值（非密钥，仅避免与其他站点的同名散列直接对齐）。 */
+export const FINGERPRINT_HASH_SEED = '3d-studio:monitor:device:v1'
+/** 设备指纹长度：FNV-1a 64 位散列输出 16 位十六进制。 */
+export const DEVICE_FINGERPRINT_LENGTH = 16
+/** 设备画像字段上限。 */
+export const MAX_DEVICE_USER_AGENT_LENGTH = 256
+export const MAX_DEVICE_PLATFORM_LENGTH = 64
+export const MAX_DEVICE_LANGUAGE_LENGTH = 32
+export const MAX_DEVICE_TIMEZONE_LENGTH = 64
+export const MAX_DEVICE_DIMENSION = 100_000
+export const MAX_DEVICE_PIXEL_RATIO = 8
+export const MAX_DEVICE_COLOR_DEPTH = 64
+export const MAX_DEVICE_HARDWARE_CONCURRENCY = 256
+
 /** 动态路径参数识别：长随机串视为 ID 并脱敏。 */
 export const MIN_DYNAMIC_PATH_ID_LENGTH = 24
 export const DYNAMIC_PATH_ID = new RegExp(`^[A-Za-z0-9_-]{${MIN_DYNAMIC_PATH_ID_LENGTH},}$`)

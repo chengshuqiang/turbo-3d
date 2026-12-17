@@ -49,6 +49,8 @@ export interface MonitorOptions {
   maxQueueSize?: number
   capturePerformance?: boolean
   captureErrors?: boolean
+  /** 是否采集浏览器指纹与设备画像，默认开启。 */
+  captureDevice?: boolean
   /** 是否采集 fetch / XMLHttpRequest 耗时，默认关闭。 */
   captureApi?: boolean
   router?: RouterAdapter
@@ -69,5 +71,6 @@ export interface ResolvedMonitorOptions extends MonitorOptions {
   maxQueueSize: number
   capturePerformance: boolean
   captureErrors: boolean
+  captureDevice: boolean
   captureApi: boolean
 }

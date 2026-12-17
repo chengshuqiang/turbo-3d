@@ -204,6 +204,11 @@ flowchart TD
 | `appId`                                                | string?                      | 应用标识，来自 `appId`，用于多应用区分                                              |
 | `environment`                                          | string                       | 运行环境                                                                            |
 | `timestamp`                                            | ISO string                   | 事件时间                                                                            |
+| `device.fingerprint`                                   | string                       | 浏览器指纹：16 位十六进制散列，由稳定信号单向派生，不含 IP/Cookie/账号              |
+| `device.userAgent` / `platform` / `language`           | string?                      | 设备画像文本字段，已裁剪长度并脱敏邮箱与长 ID                                       |
+| `device.timezone` / `screen` / `viewport`              | string?                      | 时区、屏幕分辨率（如 `1920x1080`）与视口尺寸（如 `1280x720`）                       |
+| `device.devicePixelRatio` / `colorDepth`               | number?                      | 像素比与色深，超出合法区间时不采集                                                  |
+| `device.hardwareConcurrency` / `touch`                 | number? / boolean            | 逻辑核心数与是否触屏                                                                |
 | `page.title` / `path` / `routeName` / `referrerOrigin` | string?                      | 页面信息，路径已脱敏                                                                |
 | `page.name`                                            | string?                      | 归一化页面名称：路由名 > 标题 > 路径                                                |
 | `page.enteredAt`                                       | ISO string?                  | 进入页面时间                                                                        |
@@ -233,6 +238,7 @@ flowchart TD
 | `maxQueueSize`       | `500`            | 本地队列上限，超限丢最旧                         |
 | `capturePerformance` | `true`           | 首屏性能采集                                     |
 | `captureErrors`      | `true`           | 浏览器错误采集                                   |
+| `captureDevice`      | `true`           | 浏览器指纹与设备画像采集                         |
 | `captureApi`         | `false`          | fetch / XHR 耗时采集                             |
 | `router` / `vueApp`  | 空               | 结构兼容的路由与 Vue 应用适配器                  |
 | `sessionStorage`     | `sessionStorage` | 刷新判定标记存储，可注入                         |
@@ -281,7 +287,11 @@ pnpm --filter @3d-studio/monitor-dashboard dev  # 大屏：127.0.0.1:5174
 
 - 路径去掉查询串与 hash，用户 / 项目等资源 ID 统一替换为 `[id]`。
 - 错误信息、自定义属性中的 token、邮箱、长 ID、`Bearer` 凭证会被替换。
+- 浏览器指纹只由 UA、平台、语言、时区、屏幕、像素比、色深、核心数与触屏这几个**低敏感度稳定信号**做
+  FNV-1a 单向散列（16 位十六进制），不采集 Canvas / WebGL / 字体 / 音频等可跨站关联的强指纹，
+  也不包含 IP、Cookie、账号与请求内容；可通过 `captureDevice: false` 关闭。
+- 设备画像只在 SDK 初始化时采集一次，视口尺寸不参与散列，避免窗口变化导致指纹抖动。
 - 服务端再用 zod 严格模式 + 敏感键黑名单二次拦截，命中即 400，不落盘。
 - 队列有界，网络失败时回填队列；超出上限丢弃最旧事件并计数。
 - 所有采集器都包在 `safely()` 中，监控自身异常不会进入业务代码。
-- 日志只写方法、路由模板、状态码与耗时，不写查询串、请求体、Cookie 与令牌。
+- 日志只写方法、路由模板、状态码、耗时与设备指纹散列，不写查询串、请求体、Cookie 与令牌。

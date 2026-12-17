@@ -1,5 +1,6 @@
 /** SDK 内部运行时契约：采集器、队列与会话之间的类型。 */
 
+import type { MonitorDevice } from './device.js'
 import type { MonitorPage, TrackEvent } from './event.js'
 import type { ResolvedMonitorOptions, RouterLocationLike, StorageLike } from './options.js'
 
@@ -40,11 +41,12 @@ export interface EventQueueOptions {
   fetch?: typeof fetch | undefined
 }
 
-/** 事件工厂上下文：应用与环境的稳定标识。 */
+/** 事件工厂上下文：应用与环境的稳定标识，以及一次性采集的设备画像。 */
 export interface EventFactoryContext {
   appName: string
   appId: string
   environment: string
+  device?: MonitorDevice | undefined
 }
 
 /** 页面会话依赖：存储与时钟可注入，便于测试刷新判定。 */

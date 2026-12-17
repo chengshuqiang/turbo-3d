@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BrowserMonitor } from '../src/core/browser-monitor.js'
+import { createDeviceProfile } from '../src/utils/device.js'
 import type {
   MonitorEvent,
   MonitorOptions,
@@ -279,5 +280,109 @@ describe('BrowserMonitor', () => {
 
     expect(prototype.open).toBe(originalOpen)
     expect(prototype.send).toBe(originalSend)
+  })
+
+  it('attaches a device fingerprint to reported events', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
+      platform: 'Win32',
+      language: 'zh-CN',
+      hardwareConcurrency: 8,
+      maxTouchPoints: 0,
+    })
+    vi.stubGlobal('screen', { width: 1920, height: 1080, colorDepth: 24 })
+    vi.stubGlobal(
+      'window',
+      Object.assign(new EventTarget(), {
+        innerWidth: 1280,
+        innerHeight: 720,
+        devicePixelRatio: 2,
+      }),
+    )
+    const sent: MonitorEvent[][] = []
+    const fetcher: typeof fetch = async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)).events as MonitorEvent[])
+      return new Response(null, { status: 202 })
+    }
+    const monitor = createMonitor({ captureDevice: true, reportIntervalMs: 60_000 }, fetcher)
+
+    monitor.start()
+    monitor.track({ category: 'custom', custom: { name: 'fingerprint-check' } })
+    monitor.stop()
+    await monitor.flush()
+
+    const events = sent.flat()
+    expect(events.length).toBeGreaterThan(0)
+    for (const event of events) {
+      expect(event.device?.fingerprint).toMatch(/^[0-9a-f]{16}$/)
+      expect(event.device?.platform).toBe('Win32')
+      expect(event.device?.screen).toBe('1920x1080')
+      expect(event.device?.viewport).toBe('1280x720')
+      expect(event.device?.touch).toBe(false)
+    }
+  })
+
+  it('skips device profiling when captureDevice is disabled', async () => {
+    const sent: MonitorEvent[][] = []
+    const fetcher: typeof fetch = async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)).events as MonitorEvent[])
+      return new Response(null, { status: 202 })
+    }
+    const monitor = createMonitor({ captureDevice: false }, fetcher)
+
+    monitor.start()
+    monitor.track({ category: 'custom', custom: { name: 'no-device' } })
+    monitor.stop()
+    await monitor.flush()
+
+    expect(sent.flat().every((event) => event.device === undefined)).toBe(true)
+  })
+})
+
+describe('device fingerprint', () => {
+  const signals = {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    platform: 'Win32',
+    language: 'zh-CN',
+    timezone: 'Asia/Shanghai',
+    screenWidth: 1920,
+    screenHeight: 1080,
+    viewportWidth: 1280,
+    viewportHeight: 720,
+    devicePixelRatio: 2,
+    colorDepth: 24,
+    hardwareConcurrency: 8,
+    touch: false,
+  }
+
+  it('derives a stable 16-char fingerprint from equivalent signals', () => {
+    const first = createDeviceProfile(signals)
+    const second = createDeviceProfile({ ...signals })
+
+    expect(first.fingerprint).toBe(second.fingerprint)
+    expect(first.fingerprint).toMatch(/^[0-9a-f]{16}$/)
+    expect(createDeviceProfile({ ...signals, platform: 'MacIntel' }).fingerprint).not.toBe(
+      first.fingerprint,
+    )
+  })
+
+  it('redacts emails and drops out-of-range signals', () => {
+    const device = createDeviceProfile({
+      ...signals,
+      userAgent: 'contact aaa@qq.com',
+      screenWidth: 0,
+      devicePixelRatio: 99,
+      colorDepth: 999,
+      hardwareConcurrency: 0,
+      touch: true,
+    })
+
+    expect(device.userAgent).toContain('[redacted]')
+    expect(device.userAgent).not.toContain('aaa@qq.com')
+    expect(device.screen).toBeUndefined()
+    expect(device.devicePixelRatio).toBeUndefined()
+    expect(device.colorDepth).toBeUndefined()
+    expect(device.hardwareConcurrency).toBeUndefined()
+    expect(device.touch).toBe(true)
   })
 })

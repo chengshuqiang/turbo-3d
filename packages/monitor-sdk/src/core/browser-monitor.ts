@@ -11,6 +11,7 @@ import type {
   RouterLocationLike,
 } from '../types/options.js'
 import type { Cleanup, EventFactoryContext, MonitorContext } from '../types/runtime.js'
+import { resolveDeviceProfile } from '../utils/device.js'
 import { resolveSessionStorage } from '../utils/storage.js'
 import { routeName, routePath } from '../utils/route.js'
 import { EventQueue } from './event-queue.js'
@@ -41,10 +42,13 @@ export class BrowserMonitor implements MonitorContext {
       sampleRate: this.options.sampleRate,
       fetch: this.options.fetch,
     })
+    // 设备画像只在初始化时采集一次：窗口尺寸等易变信号不会让指纹抖动。
+    const device = this.options.captureDevice ? resolveDeviceProfile() : undefined
     this.eventContext = {
       appName: this.options.appName,
       appId: this.options.appId,
       environment: this.options.environment,
+      ...(device ? { device } : {}),
     }
   }
 

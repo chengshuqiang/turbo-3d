@@ -35,6 +35,7 @@ export function resolveMonitorOptions(options: MonitorOptions): ResolvedMonitorO
     ),
     capturePerformance: options.capturePerformance ?? true,
     captureErrors: options.captureErrors ?? true,
+    captureDevice: options.captureDevice ?? true,
     captureApi: options.captureApi ?? false,
   }
 }

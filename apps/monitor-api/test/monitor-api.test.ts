@@ -83,6 +83,62 @@ test('strict validation rejects unknown and privacy-sensitive fields without per
   assert.deepEqual(await readdir(path.join(root, 'data')), [])
 })
 
+test('accepts device fingerprint and records it in events and access logs', async () => {
+  const { app, root } = await fixture()
+  const device = {
+    fingerprint: '0123456789abcdef',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    platform: 'Win32',
+    language: 'zh-CN',
+    timezone: 'Asia/Shanghai',
+    screen: '1920x1080',
+    viewport: '1280x720',
+    devicePixelRatio: 2,
+    colorDepth: 24,
+    hardwareConcurrency: 8,
+    touch: false,
+  }
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ device })] })
+    .expect(202, { accepted: 1 })
+
+  const day = new Date().toISOString().slice(0, 10)
+  const data = await readFile(path.join(root, 'data', day, 'events.jsonl'), 'utf8')
+  assert.equal(data.includes('0123456789abcdef'), true)
+  // 访问日志在响应 finish 事件里同步记录，稍等片刻再读文件避免与 pino 写入竞争。
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const logs = await readAllFiles(path.join(root, 'logs'))
+  assert.equal(logs.includes('0123456789abcdef'), true)
+})
+
+test('rejects malformed device fingerprints, unknown device fields, and out-of-range signals', async () => {
+  const { app } = await fixture()
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ device: { fingerprint: 'not-a-fingerprint', touch: false } })] })
+    .expect(400)
+  await request(app)
+    .post('/api/v1/events')
+    .send({
+      events: [
+        {
+          ...event(),
+          device: { fingerprint: '0123456789abcdef', touch: false, canvas: 'raw-canvas' },
+        },
+      ],
+    })
+    .expect(400)
+  await request(app)
+    .post('/api/v1/events')
+    .send({
+      events: [
+        event({ device: { fingerprint: '0123456789abcdef', touch: false, devicePixelRatio: 99 } }),
+      ],
+    })
+    .expect(400)
+})
+
 test('ingestion is browser-safe while event queries require an independent bearer token', async () => {
   const { app, root } = await fixture()
   await request(app)

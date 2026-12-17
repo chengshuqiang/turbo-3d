@@ -1,9 +1,11 @@
 export { BrowserMonitor } from './core/browser-monitor.js'
 export { resolveMonitorOptions } from './core/resolve-options.js'
 export type {
+  DeviceSignals,
   MonitorCategory,
   MonitorCustom,
   MonitorCustomValue,
+  MonitorDevice,
   MonitorError,
   MonitorEvent,
   MonitorMetric,

@@ -25,6 +25,7 @@ export function createEvent(
     timestamp: new Date().toISOString(),
   }
   if (context.appId) event.appId = context.appId
+  if (context.device) event.device = context.device
 
   const page = sanitizePage(input.page, session)
   const custom = sanitizeCustom(input.custom)

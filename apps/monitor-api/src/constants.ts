@@ -60,6 +60,17 @@ export const MAX_CUSTOM_PROPERTIES = 20
 export const MAX_CUSTOM_KEY_LENGTH = 128
 export const MAX_CUSTOM_VALUE_LENGTH = 1024
 
+/** 设备指纹与设备画像字段上限。 */
+export const DEVICE_FINGERPRINT_PATTERN = /^[0-9a-f]{16}$/
+export const MAX_DEVICE_USER_AGENT_LENGTH = 256
+export const MAX_DEVICE_PLATFORM_LENGTH = 64
+export const MAX_DEVICE_LANGUAGE_LENGTH = 32
+export const MAX_DEVICE_TIMEZONE_LENGTH = 64
+export const MAX_DEVICE_DIMENSION_TEXT_LENGTH = 16
+export const MAX_DEVICE_PIXEL_RATIO = 8
+export const MAX_DEVICE_COLOR_DEPTH = 64
+export const MAX_DEVICE_HARDWARE_CONCURRENCY = 256
+
 export const EVENT_CATEGORIES = [
   'page',
   'route',
