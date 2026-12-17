@@ -24,6 +24,7 @@ const emit = defineEmits<{
   'rename-group': [id: string, name: string]
   'toggle-group-visible': [id: string]
   ungroup: [id: string]
+  'delete-group': [id: string]
   'add-group': []
   'group-selection': []
   'move-nodes': [nodes: SceneNodeRef[], parentGroupId: string | null]
@@ -157,6 +158,7 @@ function finishDrop(parentGroupId: string | null): void {
             @rename="(id, name) => emit('rename-group', id, name)"
             @toggle-visible="emit('toggle-group-visible', $event)"
             @ungroup="emit('ungroup', $event)"
+            @delete-group="emit('delete-group', $event)"
             @dragstart="(event: DragEvent) => startDrag(event, { kind: 'group', id: row.group.id })"
             @dragend="endDrag"
             @dragover="setDropTarget(row.group.id)"

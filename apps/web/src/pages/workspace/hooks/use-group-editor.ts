@@ -58,5 +58,20 @@ export function useGroupEditor(options: GroupEditorOptions): GroupEditorApi {
     }
   }
 
-  return { nameDraft, commitName, handleVisibleChange, handleVectorUpdate, handleUngroup }
+  /** 删除组会级联移除组内模型，确认流程由页面钩子统一处理。 */
+  function handleDeleteGroup(): void {
+    const target = options.group()
+    if (target) {
+      options.onDelete(target.id)
+    }
+  }
+
+  return {
+    nameDraft,
+    commitName,
+    handleVisibleChange,
+    handleVectorUpdate,
+    handleUngroup,
+    handleDeleteGroup,
+  }
 }

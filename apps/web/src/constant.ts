@@ -46,6 +46,13 @@ export const MESSAGE_OBJECT_LIMIT_REACHED = '已达到单个场景的对象数�
 export const MESSAGE_GROUP_LIMIT_REACHED = '已达到单个场景的组数量上限'
 export const MESSAGE_GROUP_SELECTION_REQUIRED = '请先选中要合入组的对象'
 export const MESSAGE_GROUP_DISBANDED = '已解散组，成员对象保留在场景中'
+export const MESSAGE_GROUP_DELETED = '组及其内容已删除'
+export const MESSAGE_GROUP_DELETE_EMPTY = '该组没有成员，确定删除吗？此操作不可撤销。'
+export const MESSAGE_GROUP_DELETE_PREFIX = '将同时删除组内的'
+export const MESSAGE_GROUP_DELETE_SUFFIX = '此操作不可撤销。'
+export const GROUP_DELETE_CONFIRM_TITLE = '删除组'
+export const GROUP_DELETE_CONFIRM_BUTTON = '删除'
+export const GROUP_DELETE_CONFIRM_CANCEL = '取消'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
 export const MESSAGE_DISMISS_MS = 2_600
 

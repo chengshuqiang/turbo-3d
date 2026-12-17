@@ -611,4 +611,31 @@ describe('useProjectStore', () => {
     expect(store.selectedGroupIds).toEqual([])
     expect(store.selection).toEqual({ kind: 'object', id: object.id })
   })
+
+  it('删除组会级联移除子组与组内模型，并清理选择集', () => {
+    const store = useProjectStore()
+    const rootObject = store.addObject('box')
+    const outer = store.addGroup()
+    const inner = store.addGroup()
+    if (!rootObject || !outer || !inner) {
+      throw new Error('创建失败')
+    }
+    store.moveNodesToGroup([{ kind: 'group', id: inner.id }], outer.id)
+    store.selectGroup(outer.id)
+    const outerObject = store.addObject('sphere')
+    store.selectGroup(inner.id)
+    const innerObject = store.addObject('cylinder')
+    if (!outerObject || !innerObject) {
+      throw new Error('对象创建失败')
+    }
+
+    expect(store.deleteGroup(outer.id)).toBe(true)
+
+    expect(store.groups).toEqual([])
+    expect(store.objects.map((object) => object.id)).toEqual([rootObject.id])
+    expect(store.selectedGroupIds).toEqual([])
+    expect(store.selectedObjectIds).toEqual([])
+    expect(store.isDirty).toBe(true)
+    expect(store.deleteGroup(outer.id)).toBe(false)
+  })
 })

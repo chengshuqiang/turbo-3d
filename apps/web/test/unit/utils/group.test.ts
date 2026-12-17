@@ -3,7 +3,9 @@ import type { SceneGroup, SceneObject, Transform } from '@3d-studio/shared'
 import {
   averagePosition,
   canNestGroup,
+  collectGroupSubtreeIds,
   composeTransform,
+  countGroupContents,
   createIdentityTransform,
   getGroupDepth,
   getGroupSubtreeHeight,
@@ -217,5 +219,18 @@ describe('group transform math', () => {
     expect(canNestGroup(groups, child.id, root.id)).toBe(true)
     expect(canNestGroup(groups, root.id, root.id)).toBe(false)
     expect(canNestGroup(groups, root.id, child.id)).toBe(false)
+  })
+
+  it('统计级联删除时会移除的子组与成员对象数量', () => {
+    const outer = createGroup({ id: 'outer' })
+    const inner = createGroup({ id: 'inner', parentGroupId: outer.id })
+    const outerObject = createObject({ id: 'outer-object', groupId: outer.id })
+    const innerObject = createObject({ id: 'inner-object', groupId: inner.id })
+    const rootObject = createObject({ id: 'root-object' })
+
+    expect(collectGroupSubtreeIds([outer, inner], outer.id)).toEqual(new Set(['outer', 'inner']))
+    expect(
+      countGroupContents([outer, inner], [outerObject, innerObject, rootObject], outer.id),
+    ).toEqual({ groupCount: 1, objectCount: 2 })
   })
 })

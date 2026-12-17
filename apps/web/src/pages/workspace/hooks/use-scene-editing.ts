@@ -1,14 +1,22 @@
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { GeometryParameterKey, PrimitiveType, SceneGroup, Transform } from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
 import type { AxisKey, SceneNodeRef, SceneSelection, TransformGroup } from '@/types'
 import {
+  GROUP_DELETE_CONFIRM_BUTTON,
+  GROUP_DELETE_CONFIRM_CANCEL,
+  GROUP_DELETE_CONFIRM_TITLE,
   MESSAGE_DISMISS_MS,
+  MESSAGE_GROUP_DELETED,
+  MESSAGE_GROUP_DELETE_EMPTY,
+  MESSAGE_GROUP_DELETE_PREFIX,
+  MESSAGE_GROUP_DELETE_SUFFIX,
   MESSAGE_GROUP_DISBANDED,
   MESSAGE_GROUP_LIMIT_REACHED,
   MESSAGE_GROUP_SELECTION_REQUIRED,
   MESSAGE_OBJECT_LIMIT_REACHED,
 } from '@/constant'
+import { countGroupContents } from '@/utils/group'
 import type { SceneEditingApi } from '@/pages/workspace/types'
 
 /**
@@ -108,6 +116,35 @@ export function useSceneEditing(): SceneEditingApi {
     }
   }
 
+  /**
+   * 删除组（含内容）：先弹确认框并说明会被级联删除的模型与子组数量，
+   * 用户确认后才真正移除，取消则保持原状。
+   */
+  async function confirmDeleteGroup(groupId: string): Promise<void> {
+    const { objectCount, groupCount } = countGroupContents(store.groups, store.objects, groupId)
+    const detail =
+      objectCount === 0 && groupCount === 0
+        ? MESSAGE_GROUP_DELETE_EMPTY
+        : `${MESSAGE_GROUP_DELETE_PREFIX} ${objectCount} 个模型与 ${groupCount} 个子组，${MESSAGE_GROUP_DELETE_SUFFIX}`
+    try {
+      await ElMessageBox.confirm(detail, GROUP_DELETE_CONFIRM_TITLE, {
+        type: 'warning',
+        confirmButtonText: GROUP_DELETE_CONFIRM_BUTTON,
+        cancelButtonText: GROUP_DELETE_CONFIRM_CANCEL,
+        confirmButtonClass: 'el-button--danger',
+      })
+    } catch {
+      return
+    }
+    if (store.deleteGroup(groupId)) {
+      ElMessage({ type: 'success', message: MESSAGE_GROUP_DELETED, duration: MESSAGE_DISMISS_MS })
+    }
+  }
+
+  function deleteGroup(groupId: string): void {
+    void confirmDeleteGroup(groupId)
+  }
+
   /** 拖拽调整归属：整批选中项移入目标组（null 为根级），非法移动由 store 拒绝。 */
   function moveNodes(nodes: SceneNodeRef[], parentGroupId: string | null): void {
     store.moveNodesToGroup(nodes, parentGroupId)
@@ -151,6 +188,7 @@ export function useSceneEditing(): SceneEditingApi {
     addGroup,
     groupSelection,
     ungroupSelection,
+    deleteGroup,
     moveNodes,
     renameGroup,
     updateGroupTransform,

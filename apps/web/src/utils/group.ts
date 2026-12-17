@@ -298,6 +298,38 @@ export function canNestGroup(
   return deepest <= GROUP_MAX_DEPTH
 }
 
+/** 收集组自身与所有后代组的 ID，用于级联删除与内容统计。 */
+export function collectGroupSubtreeIds(
+  groups: readonly SceneGroup[],
+  groupId: string,
+): Set<string> {
+  const subtree = new Set<string>([groupId])
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const group of groups) {
+      if (!subtree.has(group.id) && group.parentGroupId && subtree.has(group.parentGroupId)) {
+        subtree.add(group.id)
+        changed = true
+      }
+    }
+  }
+  return subtree
+}
+
+/** 统计组里会被级联删除的内容：子组数量与成员对象数量（含所有嵌套层级）。 */
+export function countGroupContents(
+  groups: readonly SceneGroup[],
+  objects: readonly SceneObject[],
+  groupId: string,
+): { groupCount: number; objectCount: number } {
+  const subtree = collectGroupSubtreeIds(groups, groupId)
+  const objectCount = objects.filter(
+    (object) => object.groupId !== undefined && subtree.has(object.groupId),
+  ).length
+  return { groupCount: subtree.size - 1, objectCount }
+}
+
 /** 节点当前的父组 ID：对象看 `groupId`，组看 `parentGroupId`；根级返回 null。 */
 export function getNodeParentGroupId(
   node: SceneNodeRef,

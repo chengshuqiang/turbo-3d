@@ -32,6 +32,7 @@ import {
   averagePosition,
   canNestGroup,
   cloneSceneGroup,
+  collectGroupSubtreeIds,
   createIdentityTransform,
   getGroupWorldTransform,
   getNodeParentGroupId,
@@ -415,6 +416,29 @@ export const useProjectStore = defineStore('project', () => {
       })
     selectedGroupIds.value = selectedGroupIds.value.filter((id) => id !== targetId)
     selectedObjectIds.value = members.length > 0 ? [members[0]!.id] : []
+    isDirty.value = true
+    return true
+  }
+
+  /**
+   * 级联删除组：组本身、所有子组以及它们的成员对象一并移除。
+   * 属于危险操作，调用方必须先二次确认。
+   */
+  function deleteGroup(groupId: string): boolean {
+    if (!findGroup(groupId)) {
+      return false
+    }
+    const removedGroupIds = collectGroupSubtreeIds(groups.value, groupId)
+    const removedObjectIds = new Set(
+      objects.value
+        .filter((object) => object.groupId !== undefined && removedGroupIds.has(object.groupId))
+        .map((object) => object.id),
+    )
+
+    groups.value = groups.value.filter((group) => !removedGroupIds.has(group.id))
+    objects.value = objects.value.filter((object) => !removedObjectIds.has(object.id))
+    selectedGroupIds.value = selectedGroupIds.value.filter((id) => !removedGroupIds.has(id))
+    selectedObjectIds.value = selectedObjectIds.value.filter((id) => !removedObjectIds.has(id))
     isDirty.value = true
     return true
   }
@@ -819,6 +843,7 @@ export const useProjectStore = defineStore('project', () => {
     addGroup,
     groupSelectedObjects,
     ungroup,
+    deleteGroup,
     moveNodesToGroup,
     renameGroup,
     setGroupVisible,

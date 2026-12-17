@@ -105,6 +105,7 @@ const {
   addGroup,
   groupSelection,
   ungroupSelection,
+  deleteGroup,
   moveNodes,
   renameGroup,
   updateGroupTransform,
@@ -167,6 +168,7 @@ useUnsavedChangesGuard(isDirty)
           @rename-group="renameGroup"
           @toggle-group-visible="toggleGroupVisible"
           @ungroup="ungroupSelection"
+          @delete-group="deleteGroup"
           @add-group="addGroup"
           @group-selection="groupSelection"
           @move-nodes="moveNodes"
@@ -228,6 +230,7 @@ useUnsavedChangesGuard(isDirty)
           @group-transform="updateGroupTransform"
           @group-visible="setGroupVisible"
           @ungroup="ungroupSelection"
+          @delete-group="deleteGroup"
         />
       </aside>
     </div>

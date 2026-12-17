@@ -38,6 +38,7 @@ const emit = defineEmits<{
   'group-transform': [id: string, group: TransformGroup, axis: AxisKey, value: number]
   'group-visible': [id: string, visible: boolean]
   ungroup: [id: string]
+  'delete-group': [id: string]
 }>()
 
 const objectEditor = usePropertyEditor({
@@ -56,6 +57,7 @@ const groupEditor = useGroupEditor({
   onTransform: (id, group, axis, value) => emit('group-transform', id, group, axis, value),
   onVisible: (id, visible) => emit('group-visible', id, visible),
   onUngroup: (id) => emit('ungroup', id),
+  onDelete: (id) => emit('delete-group', id),
 })
 
 const {
@@ -76,6 +78,7 @@ const {
   handleVisibleChange: handleGroupVisibleChange,
   handleVectorUpdate: handleGroupVectorUpdate,
   handleUngroup,
+  handleDeleteGroup,
 } = groupEditor
 </script>
 
@@ -245,6 +248,16 @@ const {
           @click="handleUngroup"
         >
           解散该组
+        </el-button>
+        <el-button
+          class="properties__delete"
+          type="danger"
+          size="small"
+          :icon="Delete"
+          title="删除组及组内模型与子组，操作前会二次确认"
+          @click="handleDeleteGroup"
+        >
+          删除该组（含内容）
         </el-button>
       </div>
 

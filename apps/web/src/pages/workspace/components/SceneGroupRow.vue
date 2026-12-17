@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { CaretBottom, CaretRight, Delete, Folder, Hide, View } from '@element-plus/icons-vue'
+import {
+  CaretBottom,
+  CaretRight,
+  Delete,
+  Folder,
+  FolderRemove,
+  Hide,
+  View,
+} from '@element-plus/icons-vue'
 import { GROUP_NAME_MAX_LENGTH } from '@3d-studio/shared'
 import type { SceneGroup } from '@3d-studio/shared'
 import { useObjectRename } from '@/pages/workspace/hooks/use-object-rename'
@@ -21,6 +29,7 @@ const emit = defineEmits<{
   rename: [id: string, name: string]
   'toggle-visible': [id: string]
   ungroup: [id: string]
+  'delete-group': [id: string]
   dragstart: [event: DragEvent]
   dragend: []
   dragover: []
@@ -102,10 +111,20 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 
     <button
       type="button"
-      class="group-item__icon-button group-item__icon-button--danger"
+      class="group-item__icon-button"
       :aria-label="`解散 ${group.name}`"
       title="解散组（成员对象保留在场景中）"
       @click="emit('ungroup', group.id)"
+    >
+      <el-icon><FolderRemove /></el-icon>
+    </button>
+
+    <button
+      type="button"
+      class="group-item__icon-button group-item__icon-button--danger"
+      :aria-label="`删除 ${group.name} 及其内容`"
+      title="删除组及组内模型与子组（需确认）"
+      @click="emit('delete-group', group.id)"
     >
       <el-icon><Delete /></el-icon>
     </button>

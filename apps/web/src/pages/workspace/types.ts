@@ -81,6 +81,7 @@ export interface SceneEditingApi {
   addGroup: () => void
   groupSelection: () => void
   ungroupSelection: (groupId?: string) => void
+  deleteGroup: (groupId: string) => void
   moveNodes: (nodes: SceneNodeRef[], parentGroupId: string | null) => void
   renameGroup: (id: string, name: string) => void
   updateGroupTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
@@ -227,6 +228,7 @@ export interface GroupEditorOptions {
   onTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
   onVisible: (id: string, visible: boolean) => void
   onUngroup: (id: string) => void
+  onDelete: (id: string) => void
 }
 
 /** 属性面板中组编辑钩子的返回值。 */
@@ -236,6 +238,7 @@ export interface GroupEditorApi {
   handleVisibleChange: (value: string | number | boolean) => void
   handleVectorUpdate: (group: TransformGroup, next: Vec3) => void
   handleUngroup: () => void
+  handleDeleteGroup: () => void
 }
 
 /** 属性面板钩子的入参：对象读取与事件回传由组件提供。 */
