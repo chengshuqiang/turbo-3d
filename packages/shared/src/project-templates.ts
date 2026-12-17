@@ -2,6 +2,7 @@ import type {
   CameraState,
   GeometryParameters,
   PrimitiveType,
+  SceneGroup,
   SceneObject,
   Transform,
   Vec3,
@@ -54,6 +55,7 @@ export const PROJECT_TEMPLATES: readonly ProjectTemplateDefinition[] = [
 
 export interface ProjectTemplateScene {
   objects: SceneObject[]
+  groups: SceneGroup[]
   camera: CameraState
 }
 
@@ -218,7 +220,7 @@ function createRoomScene(idFactory: TemplateIdFactory): ProjectTemplateScene {
       vector(-2.5, 1.85, -2.5),
     ),
   ]
-  return { objects, camera: camera(vector(4.2, 2.6, 4.2), vector(0, 1, 0)) }
+  return { objects, groups: [], camera: camera(vector(4.2, 2.6, 4.2), vector(0, 1, 0)) }
 }
 
 function createProductScene(idFactory: TemplateIdFactory): ProjectTemplateScene {
@@ -281,7 +283,7 @@ function createProductScene(idFactory: TemplateIdFactory): ProjectTemplateScene 
       vector(0, 0.8, 1.6),
     ),
   ]
-  return { objects, camera: camera(vector(5.5, 3.8, 7.5), vector(0, 1.2, 0)) }
+  return { objects, groups: [], camera: camera(vector(5.5, 3.8, 7.5), vector(0, 1.2, 0)) }
 }
 
 function createCityScene(idFactory: TemplateIdFactory): ProjectTemplateScene {
@@ -423,7 +425,7 @@ function createCityScene(idFactory: TemplateIdFactory): ProjectTemplateScene {
       vector(4, 3.05, 0),
     ),
   ]
-  return { objects, camera: camera(vector(18, 14, 20), vector(0, 2, 0)) }
+  return { objects, groups: [], camera: camera(vector(18, 14, 20), vector(0, 2, 0)) }
 }
 
 /** 根据模板创建可编辑场景；ID 由调用方提供，确保不与现有对象冲突。 */
@@ -441,6 +443,6 @@ export function createProjectTemplateScene(
     case 'city':
       return createCityScene(idFactory)
     case 'blank':
-      return { objects: [], camera: camera(vector(8, 6, 10), vector(0, 1, 0)) }
+      return { objects: [], groups: [], camera: camera(vector(8, 6, 10), vector(0, 1, 0)) }
   }
 }

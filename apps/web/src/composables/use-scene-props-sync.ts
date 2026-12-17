@@ -9,20 +9,20 @@ import type { SceneSyncOptions } from '@/types'
  */
 export function useScenePropsSync(options: SceneSyncOptions): void {
   watch(
-    [options.objects, options.isReady],
+    [options.objects, options.groups, options.isReady],
     () => {
       if (options.isReady.value) {
-        options.syncObjects(options.objects())
+        options.syncObjects(options.objects(), options.groups())
       }
     },
     { deep: true, immediate: true },
   )
 
   watch(
-    [options.selectedId, options.isReady],
+    [options.selection, options.isReady],
     () => {
       if (options.isReady.value) {
-        options.setSelected(options.selectedId())
+        options.setSelected(options.selection())
       }
     },
     { immediate: true },

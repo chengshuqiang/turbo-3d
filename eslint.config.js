@@ -52,6 +52,19 @@ export default tseslint.config(
     },
   },
 
+  // ---------- 根级运维脚本（scripts/*.mjs） ----------
+  // 这些脚本只在 Node 环境运行，需要 Node 全局变量（process / fetch / Buffer 等）。
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+
   // ---------- 项目统一规则 ----------
   {
     files: ['**/*.{ts,vue}'],

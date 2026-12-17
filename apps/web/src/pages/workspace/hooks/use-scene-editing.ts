@@ -1,8 +1,14 @@
 import { ElMessage } from 'element-plus'
-import type { GeometryParameterKey, PrimitiveType, Transform } from '@3d-studio/shared'
+import type { GeometryParameterKey, PrimitiveType, SceneGroup, Transform } from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
-import type { AxisKey, TransformGroup } from '@/types'
-import { MESSAGE_DISMISS_MS, MESSAGE_OBJECT_LIMIT_REACHED } from '@/constant'
+import type { AxisKey, SceneNodeRef, SceneSelection, TransformGroup } from '@/types'
+import {
+  MESSAGE_DISMISS_MS,
+  MESSAGE_GROUP_DISBANDED,
+  MESSAGE_GROUP_LIMIT_REACHED,
+  MESSAGE_GROUP_SELECTION_REQUIRED,
+  MESSAGE_OBJECT_LIMIT_REACHED,
+} from '@/constant'
 import type { SceneEditingApi } from '@/pages/workspace/types'
 
 /**
@@ -38,6 +44,18 @@ export function useSceneEditing(): SceneEditingApi {
     store.selectObject(id)
   }
 
+  function toggleSelect(id: string): void {
+    store.toggleObjectSelection(id)
+  }
+
+  function rangeSelect(id: string): void {
+    store.selectObjectRange(id)
+  }
+
+  function selectGroup(id: string | null): void {
+    store.selectGroup(id)
+  }
+
   function rename(id: string, name: string): void {
     store.renameObject(id, name)
   }
@@ -54,8 +72,8 @@ export function useSceneEditing(): SceneEditingApi {
     store.setGeometryParameter(id, key, value)
   }
 
-  function commitTransform(id: string, transform: Transform): void {
-    store.setObjectTransform(id, transform)
+  function commitTransform(selection: SceneSelection, transform: Transform): void {
+    store.setSceneTransform(selection, transform)
   }
 
   function setVisible(id: string, visible: boolean): void {
@@ -70,10 +88,62 @@ export function useSceneEditing(): SceneEditingApi {
     store.removeObject(id)
   }
 
+  function addGroup(): void {
+    const group: SceneGroup | null = store.addGroup()
+    if (!group) {
+      notifyWarning(MESSAGE_GROUP_LIMIT_REACHED)
+    }
+  }
+
+  function groupSelection(): void {
+    if (!store.canGroupSelection) {
+      notifyWarning(MESSAGE_GROUP_SELECTION_REQUIRED)
+      return
+    }
+    if (!store.groupSelectedObjects()) {
+      notifyWarning(MESSAGE_GROUP_LIMIT_REACHED)
+    }
+  }
+
+  function ungroupSelection(groupId?: string): void {
+    if (store.ungroup(groupId ?? null)) {
+      ElMessage({ type: 'info', message: MESSAGE_GROUP_DISBANDED, duration: MESSAGE_DISMISS_MS })
+    }
+  }
+
+  /** 拖拽调整归属：对象或组移入目标组（null 为根级），非法移动由 store 拒绝。 */
+  function moveNode(node: SceneNodeRef, parentGroupId: string | null): void {
+    store.moveNodeToGroup(node, parentGroupId)
+  }
+
+  function renameGroup(id: string, name: string): void {
+    store.renameGroup(id, name)
+  }
+
+  function updateGroupTransform(
+    id: string,
+    group: TransformGroup,
+    axis: AxisKey,
+    value: number,
+  ): void {
+    store.updateGroupTransformAxis(id, group, axis, value)
+  }
+
+  function setGroupVisible(id: string, visible: boolean): void {
+    store.setGroupVisible(id, visible)
+  }
+
+  function toggleGroupVisible(id: string): void {
+    store.toggleGroupVisible(id)
+  }
+
   return {
     addObject,
     duplicateSelected,
     select,
+    toggleSelect,
+    rangeSelect,
+    selectGroup,
     rename,
     updateTransform,
     setColor,
@@ -82,6 +152,14 @@ export function useSceneEditing(): SceneEditingApi {
     setVisible,
     toggleVisible,
     removeObject,
+    addGroup,
+    groupSelection,
+    ungroupSelection,
+    moveNode,
+    renameGroup,
+    updateGroupTransform,
+    setGroupVisible,
+    toggleGroupVisible,
     handleAssetError,
   }
 }

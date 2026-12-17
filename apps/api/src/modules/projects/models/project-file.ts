@@ -2,9 +2,14 @@ import { z } from 'zod'
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
+  SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
-import { cameraSchema, sceneObjectSchema } from '@/modules/projects/dto/project-dto'
+import {
+  cameraSchema,
+  sceneGroupSchema,
+  sceneObjectSchema,
+} from '@/modules/projects/dto/project-dto'
 import type { ProjectEntity } from '@/modules/projects/models/project-entity'
 
 export const PROJECT_FILE_FORMAT_VERSION = 1
@@ -19,6 +24,8 @@ export const projectFileSchema = z.strictObject({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   objects: z.array(sceneObjectSchema).max(SCENE_MAX_OBJECTS),
+  // 旧快照没有 groups，读入时补空数组，避免历史项目因字段缺失被判为损坏。
+  groups: z.array(sceneGroupSchema).max(SCENE_MAX_GROUPS).default([]),
   camera: cameraSchema.nullable(),
 })
 

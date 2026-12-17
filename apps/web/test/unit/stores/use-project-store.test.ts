@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { DEFAULT_OBJECT_COLOR, SCALE_MIN, SCENE_MAX_OBJECTS } from '@3d-studio/shared'
 import type { CameraState, Project } from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
+import { getGroupWorldTransform, getObjectWorldTransform } from '@/utils/group'
 import {
   CAMERA_DEFAULT_POSITION,
   CAMERA_DEFAULT_TARGET,
@@ -19,6 +20,7 @@ function createProject(overrides: Partial<Project> = {}): Project {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
     camera: { position: { x: 1, y: 2, z: 3 }, target: { x: 0, y: 0, z: 0 } },
+    groups: [],
     objects: [
       {
         id: 'object-1',
@@ -309,5 +311,205 @@ describe('useProjectStore', () => {
 
     expect(store.camera?.position.x).toBe(7.001)
     expect(store.isDirty).toBe(true)
+  })
+
+  it('新建空组并选中组', () => {
+    const store = useProjectStore()
+    const group = store.addGroup()
+
+    expect(group?.name).toBe('组 1')
+    expect(group?.transform.position).toEqual({ x: 0, y: 0, z: 0 })
+    expect(store.groups).toHaveLength(1)
+    expect(store.selectedGroupId).toBe(group?.id)
+    expect(store.selection).toEqual({ kind: 'group', id: group?.id })
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('多选对象后合入一个组，成员保持世界位置不变', () => {
+    const store = useProjectStore()
+    const first = store.addObject('box')
+    const second = store.addObject('box')
+    if (!first || !second) {
+      throw new Error('对象创建失败')
+    }
+    store.setObjectTransform(first.id, {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.setObjectTransform(second.id, {
+      position: { x: 2, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.selectObject(first.id)
+    store.toggleObjectSelection(second.id)
+    expect(store.canGroupSelection).toBe(true)
+
+    const group = store.groupSelectedObjects()
+
+    expect(group?.transform.position).toEqual({ x: 1, y: 0, z: 0 })
+    expect(store.objects.map((object) => object.groupId)).toEqual([group?.id, group?.id])
+    expect(store.objects[0]?.transform.position.x).toBe(-1)
+    expect(store.objects[1]?.transform.position.x).toBe(1)
+    expect(store.selectedGroupId).toBe(group?.id)
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('解散组时把成员换算回世界坐标并移除组', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    if (!object) {
+      throw new Error('对象创建失败')
+    }
+    store.setObjectTransform(object.id, {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.selectObject(object.id)
+    const group = store.groupSelectedObjects()
+    if (!group) {
+      throw new Error('建组失败')
+    }
+    store.setGroupTransform(group.id, {
+      position: { x: 5, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    expect(store.objects[0]?.transform.position.x).toBe(0)
+
+    store.ungroup()
+
+    expect(store.groups).toHaveLength(0)
+    expect(store.selectedGroupId).toBeNull()
+    expect(store.objects[0]?.groupId).toBeUndefined()
+    expect(store.objects[0]?.transform.position.x).toBe(5)
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('组的选择与对象多选互斥', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    const group = store.addGroup()
+    if (!object || !group) {
+      throw new Error('创建失败')
+    }
+
+    store.selectObject(object.id)
+    expect(store.selectedGroupId).toBeNull()
+    expect(store.selectedObjectIds).toEqual([object.id])
+
+    store.selectGroup(group.id)
+    expect(store.selectedObjectIds).toEqual([])
+    expect(store.selectedId).toBeNull()
+  })
+
+  it('载入项目时丢弃指向不存在组的对象引用', () => {
+    const store = useProjectStore()
+    const project = createProject()
+    store.loadProject({
+      ...project,
+      objects: [{ ...project.objects[0]!, groupId: 'missing-group' }],
+      groups: [],
+    })
+
+    expect(store.objects[0]?.groupId).toBeUndefined()
+    expect(store.isDirty).toBe(false)
+  })
+
+  it('选中组时新增对象落在该组内，世界位置保持不变', () => {
+    const store = useProjectStore()
+    const group = store.addGroup()
+    if (!group) {
+      throw new Error('建组失败')
+    }
+    store.setGroupTransform(group.id, {
+      position: { x: 10, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.selectGroup(group.id)
+
+    const object = store.addObject('box')
+    if (!object) {
+      throw new Error('对象创建失败')
+    }
+
+    expect(object.groupId).toBe(group.id)
+    // 组保持选中，连续添加都会进入同一个组
+    expect(store.selectedGroupId).toBe(group.id)
+    expect(store.selectedObjectIds).toEqual([])
+    expect(object.transform.position.x).toBeCloseTo(-10, 4)
+    expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
+  })
+
+  it('把对象拖进组再拖回根级，世界位置始终不变', () => {
+    const store = useProjectStore()
+    const object = store.addObject('box')
+    const group = store.addGroup()
+    if (!object || !group) {
+      throw new Error('创建失败')
+    }
+    store.setGroupTransform(group.id, {
+      position: { x: 4, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+
+    expect(store.moveNodeToGroup({ kind: 'object', id: object.id }, group.id)).toBe(true)
+    expect(store.objects[0]?.groupId).toBe(group.id)
+    expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
+
+    expect(store.moveNodeToGroup({ kind: 'object', id: object.id }, null)).toBe(true)
+    expect(store.objects[0]?.groupId).toBeUndefined()
+    expect(store.objects[0]?.transform.position.x).toBeCloseTo(0, 4)
+  })
+
+  it('组可以嵌套，但不能拖进自己的后代', () => {
+    const store = useProjectStore()
+    const outer = store.addGroup()
+    const inner = store.addGroup()
+    if (!outer || !inner) {
+      throw new Error('建组失败')
+    }
+    store.setGroupTransform(outer.id, {
+      position: { x: 6, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+
+    expect(store.moveNodeToGroup({ kind: 'group', id: inner.id }, outer.id)).toBe(true)
+    expect(store.groups.find((group) => group.id === inner.id)?.parentGroupId).toBe(outer.id)
+    expect(getGroupWorldTransform(store.groups[1]!, store.groups).position.x).toBeCloseTo(0, 4)
+
+    expect(store.moveNodeToGroup({ kind: 'group', id: outer.id }, inner.id)).toBe(false)
+    expect(store.groups.find((group) => group.id === outer.id)?.parentGroupId).toBeUndefined()
+  })
+
+  it('解散嵌套组时子组与成员回到父组并保持世界位置', () => {
+    const store = useProjectStore()
+    const outer = store.addGroup()
+    const inner = store.addGroup()
+    if (!outer || !inner) {
+      throw new Error('建组失败')
+    }
+    store.setGroupTransform(outer.id, {
+      position: { x: 5, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    })
+    store.moveNodeToGroup({ kind: 'group', id: inner.id }, outer.id)
+    store.selectGroup(inner.id)
+    const object = store.addObject('box')
+    if (!object) {
+      throw new Error('对象创建失败')
+    }
+
+    store.ungroup(inner.id)
+
+    expect(store.groups.some((group) => group.id === inner.id)).toBe(false)
+    expect(store.objects[0]?.groupId).toBe(outer.id)
+    expect(getObjectWorldTransform(store.objects[0]!, store.groups).position.x).toBeCloseTo(0, 4)
   })
 })

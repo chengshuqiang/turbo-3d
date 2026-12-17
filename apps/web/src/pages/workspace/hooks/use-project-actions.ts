@@ -100,6 +100,7 @@ export function useProjectActions(options: ProjectActionsOptions): ProjectAction
       name: template.projectName,
       description: template.projectDescription,
       objects: scene.objects,
+      groups: scene.groups,
       camera: scene.camera,
     })
     viewportRef.value?.applyCameraState(scene.camera)

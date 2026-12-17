@@ -90,6 +90,7 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
         name: snapshot.name.trim(),
         description: snapshot.description,
         objects: snapshot.objects,
+        groups: snapshot.groups,
         camera: snapshot.camera,
       }
       const saved = projectId

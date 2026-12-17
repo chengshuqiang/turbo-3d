@@ -3,6 +3,7 @@ import type {
   CameraState,
   Project,
   ProjectSummary,
+  SceneGroup,
   SceneObject,
   Transform,
   Vec3,
@@ -11,6 +12,21 @@ import type {
 /** 变换面板中的三个分组。 */
 export type TransformGroup = 'position' | 'rotation' | 'scale'
 export type TransformMode = 'translate' | 'rotate' | 'scale'
+
+/** 视口/属性面板中可被选中的场景节点类型。 */
+export type SceneSelectionKind = 'object' | 'group'
+
+/** 当前选中的场景节点：对象或组（Gizmo 与属性面板按类型分发）。 */
+export interface SceneSelection {
+  kind: SceneSelectionKind
+  id: string
+}
+
+/** 层级中可被拖动/移动的节点引用：对象或组，用于调整归属与嵌套关系。 */
+export interface SceneNodeRef {
+  kind: SceneSelectionKind
+  id: string
+}
 
 /** 认证状态：启动恢复会话期间为 initializing。 */
 export type AuthStatus = 'initializing' | 'authenticated' | 'anonymous' | 'error'
@@ -61,13 +77,14 @@ export interface SceneSnapshot {
   name: string
   description: string
   objects: SceneObject[]
+  groups: SceneGroup[]
   camera: CameraState | null
 }
 
 /** 载入项目后需要同步到状态层的字段。 */
 export type LoadedProject = Pick<
   Project,
-  'id' | 'name' | 'description' | 'objects' | 'camera' | 'updatedAt'
+  'id' | 'name' | 'description' | 'objects' | 'groups' | 'camera' | 'updatedAt'
 >
 
 /** WebGL 检测结果。 */
@@ -82,8 +99,8 @@ export interface SceneViewportApi {
   canvasRef: Ref<HTMLCanvasElement | null>
   isReady: Ref<boolean>
   errorMessage: Ref<string | null>
-  syncObjects: (objects: SceneObject[]) => void
-  setSelected: (id: string | null) => void
+  syncObjects: (objects: SceneObject[], groups: SceneGroup[]) => void
+  setSelected: (selection: SceneSelection | null) => void
   setGridVisible: (visible: boolean) => void
   setAxesVisible: (visible: boolean) => void
   setTransformMode: (mode: TransformMode) => void
@@ -91,7 +108,7 @@ export interface SceneViewportApi {
   focusSelected: () => boolean
   getCameraState: () => CameraState | null
   applyCameraState: (state: CameraState | null) => void
-  exportGlb: (objectId?: string) => Promise<ArrayBuffer>
+  exportGlb: (selection?: SceneSelection) => Promise<ArrayBuffer>
   inspectGlb: (data: ArrayBuffer) => Promise<GlbInspection>
 }
 
@@ -107,7 +124,7 @@ export interface SceneViewportOptions {
   canvasRef: Ref<HTMLCanvasElement | null>
   onSelect: (id: string | null) => void
   onCameraChange?: (state: CameraState) => void
-  onTransformChange?: (id: string, transform: Transform) => void
+  onTransformChange?: (selection: SceneSelection, transform: Transform) => void
   loadAsset?: (assetId: string) => Promise<ArrayBuffer>
   onAssetError?: (objectId: string, error: Error) => void
 }
@@ -118,13 +135,14 @@ export interface SceneViewportOptions {
  */
 export interface SceneSyncOptions {
   objects: () => SceneObject[]
-  selectedId: () => string | null
+  groups: () => SceneGroup[]
+  selection: () => SceneSelection | null
   showGrid: () => boolean
   showAxes: () => boolean
   transformMode: () => TransformMode
   isReady: Ref<boolean>
-  syncObjects: (objects: SceneObject[]) => void
-  setSelected: (id: string | null) => void
+  syncObjects: (objects: SceneObject[], groups: SceneGroup[]) => void
+  setSelected: (selection: SceneSelection | null) => void
   setGridVisible: (visible: boolean) => void
   setAxesVisible: (visible: boolean) => void
   setTransformMode: (mode: TransformMode) => void

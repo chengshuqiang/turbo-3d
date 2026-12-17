@@ -11,6 +11,7 @@ import type {
   PrimitiveType,
   ProjectSummary,
   ProjectTemplateId,
+  SceneGroup,
   SceneObject,
   Transform,
   Vec3,
@@ -18,6 +19,8 @@ import type {
 import type {
   AxisKey,
   ProjectLibraryApi,
+  SceneNodeRef,
+  SceneSelection,
   SceneViewportExposed,
   TransformGroup,
   TransformMode,
@@ -65,15 +68,65 @@ export interface SceneEditingApi {
   addObject: (type: PrimitiveType) => void
   duplicateSelected: () => void
   select: (id: string | null) => void
+  toggleSelect: (id: string) => void
+  rangeSelect: (id: string) => void
+  selectGroup: (id: string | null) => void
   rename: (id: string, name: string) => void
   updateTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
   setColor: (id: string, color: string) => void
   setGeometryParameter: (id: string, key: GeometryParameterKey, value: number) => void
-  commitTransform: (id: string, transform: Transform) => void
+  commitTransform: (selection: SceneSelection, transform: Transform) => void
   setVisible: (id: string, visible: boolean) => void
   toggleVisible: (id: string) => void
   removeObject: (id: string) => void
+  addGroup: () => void
+  groupSelection: () => void
+  ungroupSelection: (groupId?: string) => void
+  moveNode: (node: SceneNodeRef, parentGroupId: string | null) => void
+  renameGroup: (id: string, name: string) => void
+  updateGroupTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
+  setGroupVisible: (id: string, visible: boolean) => void
+  toggleGroupVisible: (id: string) => void
   handleAssetError: (id: string, message: string) => void
+}
+
+/** 层级中的组行：深度用于缩进，成员数量用于右侧提示。 */
+export interface SceneHierarchyGroupRow {
+  kind: 'group'
+  group: SceneGroup
+  depth: number
+  objectCount: number
+  childGroupCount: number
+}
+
+/** 层级中的对象行：深度 = 所在组的深度 + 1。 */
+export interface SceneHierarchyObjectRow {
+  kind: 'object'
+  object: SceneObject
+  depth: number
+}
+
+/** 扁平化的层级行，按父子顺序展开，组件只需顺序渲染。 */
+export type SceneHierarchyRow = SceneHierarchyGroupRow | SceneHierarchyObjectRow
+
+/** 场景层级钩子的返回值：扁平行 + 折叠与拖拽状态。 */
+export interface SceneHierarchyApi {
+  rows: ComputedRef<SceneHierarchyRow[]>
+  dragging: Ref<SceneNodeRef | null>
+  dropTargetGroupId: Ref<string | null>
+  isCollapsed: (groupId: string) => boolean
+  toggleCollapsed: (groupId: string) => void
+  revealGroup: (groupId: string) => void
+  beginDrag: (node: SceneNodeRef) => void
+  endDrag: () => void
+  setDropTarget: (groupId: string | null) => void
+  canDropInto: (groupId: string | null) => boolean
+}
+
+/** 场景层级钩子的入参：数据来自 store，钩子只负责派生结构。 */
+export interface SceneHierarchyOptions {
+  groups: () => SceneGroup[]
+  objects: () => SceneObject[]
 }
 
 /** 视图辅助（网格、坐标轴、视角）钩子的返回值。 */
@@ -86,10 +139,14 @@ export interface ViewControlsApi {
   focusSelection: () => void
 }
 
-/** 快捷键钩子参数：变换模式由页面持有，复制动作由场景编辑钩子提供。 */
+/** 快捷键钩子参数：变换模式与场景动作由页面提供。 */
 export interface WorkspaceShortcutOptions {
   transformMode: Ref<TransformMode>
   onDuplicate: () => void
+  onGroup: () => void
+  onUngroup: () => void
+  canGroup: () => boolean
+  canUngroup: () => boolean
 }
 
 /** GLB 导入导出钩子的入参。 */
@@ -137,6 +194,12 @@ export interface EditorToolbarApi {
   handleAddCommand: (command: string | number | object) => void
 }
 
+/** 可重命名的层级条目（对象或组）。 */
+export interface RenameTarget {
+  id: string
+  name: string
+}
+
 /** 对象列表重命名钩子的入参。 */
 export interface ObjectRenameOptions {
   onRename: (id: string, name: string) => void
@@ -147,9 +210,27 @@ export interface ObjectRenameApi {
   editingId: Ref<string | null>
   draftName: Ref<string>
   setNameInputRef: (instance: unknown) => void
-  startRename: (object: SceneObject) => Promise<void>
+  startRename: (target: RenameTarget) => Promise<void>
   commitRename: () => void
   cancelRename: () => void
+}
+
+/** 属性面板中组编辑钩子的入参。 */
+export interface GroupEditorOptions {
+  group: () => SceneGroup | null
+  onRename: (id: string, name: string) => void
+  onTransform: (id: string, group: TransformGroup, axis: AxisKey, value: number) => void
+  onVisible: (id: string, visible: boolean) => void
+  onUngroup: (id: string) => void
+}
+
+/** 属性面板中组编辑钩子的返回值。 */
+export interface GroupEditorApi {
+  nameDraft: Ref<string>
+  commitName: () => void
+  handleVisibleChange: (value: string | number | boolean) => void
+  handleVectorUpdate: (group: TransformGroup, next: Vec3) => void
+  handleUngroup: () => void
 }
 
 /** 属性面板钩子的入参：对象读取与事件回传由组件提供。 */

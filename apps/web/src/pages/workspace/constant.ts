@@ -15,6 +15,9 @@ export const PROJECT_LIBRARY_DRAWER_SIZE = '720px'
 /** 空状态插图尺寸（Element Plus 空状态参数）。 */
 export const EMPTY_STATE_IMAGE_SIZE = 72
 
+/** 场景层级里每一级嵌套的缩进像素。 */
+export const HIERARCHY_INDENT_PX = 14
+
 /** 工具栏变换模式按钮；顺序与快捷键提示在此统一维护。 */
 export const TRANSFORM_MODE_OPTIONS: readonly TransformModeOption[] = [
   { value: 'translate', label: '移动', shortcut: 'G' },
@@ -34,6 +37,9 @@ export const TRANSFORM_SHORTCUT_MODES: Readonly<Record<string, TransformMode>> =
 
 /** 复制选中对象的快捷键字母（配合 Ctrl/⌘）。 */
 export const DUPLICATE_SHORTCUT_KEY = 'd'
+
+/** 合入组 / 解散组的快捷键字母（配合 Ctrl/⌘，解散再加 Shift）。 */
+export const GROUP_SHORTCUT_KEY = 'g'
 
 /** 导入模型只接受 GLB 扩展名。 */
 export const GLB_FILE_EXTENSION = '.glb'

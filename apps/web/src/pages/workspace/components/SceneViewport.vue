@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { PRIMITIVE_LABELS } from '@3d-studio/shared'
-import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
+import type { CameraState, SceneGroup, SceneObject, Transform } from '@3d-studio/shared'
 import { useScenePropsSync } from '@/composables/use-scene-props-sync'
 import { useSceneViewport } from '@/composables/use-scene-viewport'
 import { useWebglSupport } from '@/composables/use-webgl-support'
 import { fetchProjectAsset } from '@/api/project-api'
 import { describeError } from '@/api/errors'
 import { EMPTY_SCENE_HINT, WEBGL_UNSUPPORTED_MESSAGE, WEBGL_UNSUPPORTED_TITLE } from '@/constant'
-import type { SceneViewportExposed, TransformMode } from '@/types'
+import type { SceneSelection, SceneViewportExposed, TransformMode } from '@/types'
 
 const props = defineProps<{
   objects: SceneObject[]
-  selectedId: string | null
+  groups: SceneGroup[]
+  selection: SceneSelection | null
   selectedObject: SceneObject | null
+  selectedGroup: SceneGroup | null
   showGrid: boolean
   showAxes: boolean
   transformMode: TransformMode
@@ -23,7 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [id: string | null]
   'camera-change': [state: CameraState]
-  'transform-change': [id: string, transform: Transform]
+  'transform-change': [selection: SceneSelection, transform: Transform]
   'asset-error': [id: string, message: string]
 }>()
 
@@ -51,7 +53,7 @@ const {
   canvasRef,
   onSelect: (id) => emit('select', id),
   onCameraChange: (state) => emit('camera-change', state),
-  onTransformChange: (id, transform) => emit('transform-change', id, transform),
+  onTransformChange: (selection, transform) => emit('transform-change', selection, transform),
   loadAsset: async (assetId) => {
     if (!props.projectId) {
       throw new Error('项目尚未保存，无法读取模型资源')
@@ -65,7 +67,8 @@ const {
 // 创建完成后由 isReady 变化触发一次补发，避免初始状态丢失。
 useScenePropsSync({
   objects: () => props.objects,
-  selectedId: () => props.selectedId,
+  groups: () => props.groups,
+  selection: () => props.selection,
   showGrid: () => props.showGrid,
   showAxes: () => props.showAxes,
   transformMode: () => props.transformMode,
@@ -114,6 +117,12 @@ defineExpose<SceneViewportExposed>({
       <span class="viewport__selection-type">{{
         selectedObject.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[selectedObject.type]
       }}</span>
+    </div>
+
+    <div v-else-if="selectedGroup" class="viewport__selection" role="status">
+      <span class="viewport__selection-indicator" aria-hidden="true" />
+      <span class="viewport__selection-name">{{ selectedGroup.name }}</span>
+      <span class="viewport__selection-type">组</span>
     </div>
 
     <div v-if="isSupported" class="viewport__legend" aria-hidden="true">

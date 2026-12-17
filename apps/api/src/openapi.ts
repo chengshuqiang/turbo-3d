@@ -5,6 +5,7 @@ import { authCredentialsSchema } from '@/modules/auth/dto/auth-dto'
 import {
   cameraSchema,
   createProjectSchema,
+  sceneGroupSchema,
   sceneObjectSchema,
   updateProjectSchema,
 } from '@/modules/projects/dto/project-dto'
@@ -24,6 +25,7 @@ const projectSummarySchema = z.strictObject({
 
 const projectResponseSchema = projectSummarySchema.extend({
   objects: z.array(sceneObjectSchema),
+  groups: z.array(sceneGroupSchema),
   camera: cameraSchema.nullable(),
 })
 
@@ -451,6 +453,7 @@ export const API_OPENAPI_DOCUMENT = {
       CreateProjectInput: z.toJSONSchema(createProjectSchema),
       UpdateProjectInput: z.toJSONSchema(updateProjectSchema),
       SceneObject: z.toJSONSchema(sceneObjectSchema),
+      SceneGroup: z.toJSONSchema(sceneGroupSchema),
       CreateGenerationTaskInput: z.toJSONSchema(createGenerationTaskSchema),
       HealthResponse: z.toJSONSchema(
         z.strictObject({

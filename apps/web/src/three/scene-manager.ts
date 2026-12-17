@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { withGeometryDefaults } from '@3d-studio/shared'
-import type { CameraState, SceneObject, Transform } from '@3d-studio/shared'
-import type { GlbInspection, TransformMode } from '@/types'
+import type { CameraState, SceneGroup, SceneObject, Transform } from '@3d-studio/shared'
+import type { GlbInspection, SceneSelection, TransformMode } from '@/types'
 import {
   AXES_OFFSET_Y,
   AXES_SIZE,
@@ -111,8 +111,11 @@ export class SceneManager {
   private readonly raycaster = new THREE.Raycaster()
   private readonly pointer = new THREE.Vector2()
   private readonly objects = new Map<string, ManagedObject>()
+  /** 组容器节点：对象挂在其下，组的变换即成员的世界偏移。 */
+  private readonly groupNodes = new Map<string, THREE.Group>()
   private readonly resizeObserver: ResizeObserver
-  private readonly onTransformChange: ((id: string, transform: Transform) => void) | undefined
+  private readonly onTransformChange:
+    ((selection: SceneSelection, transform: Transform) => void) | undefined
   private readonly loadAsset: ((assetId: string) => Promise<ArrayBuffer>) | undefined
   private readonly onAssetError: ((objectId: string, error: Error) => void) | undefined
   /** GLB 解析结果缓存：拆分后的多个对象共享同一份节点树，避免重复下载与解析。 */
@@ -120,7 +123,7 @@ export class SceneManager {
   private readonly assetLoads = new Map<string, Promise<THREE.Group>>()
 
   private selectionHelper: THREE.BoxHelper | null = null
-  private selectedId: string | null = null
+  private selected: SceneSelection | null = null
   private animationFrameId = 0
   private pointerDownPosition: { x: number; y: number } | null = null
   private disposed = false
@@ -244,16 +247,17 @@ export class SceneManager {
   }
 
   private commitSelectedTransform(): void {
-    if (!this.selectedId || !this.onTransformChange) {
+    const selection = this.selected
+    if (!selection || !this.onTransformChange) {
       return
     }
-    const managed = this.objects.get(this.selectedId)
-    if (!managed) {
+    const target = this.resolveSelection(selection)
+    if (!target) {
       return
     }
-    const { position, rotation, scale } = managed.group
+    const { position, rotation, scale } = target.node
     const radiansToDegrees = 180 / Math.PI
-    this.onTransformChange(this.selectedId, {
+    this.onTransformChange(selection, {
       position: { x: position.x, y: position.y, z: position.z },
       rotation: {
         x: rotation.x * radiansToDegrees,
@@ -262,6 +266,30 @@ export class SceneManager {
       },
       scale: { x: scale.x, y: scale.y, z: scale.z },
     })
+  }
+
+  /** 选中的业务实体 → Three.js 节点；对象还带“视觉是否就绪”标记。 */
+  private resolveSelection(
+    selection: SceneSelection,
+  ): { node: THREE.Object3D; isReady: boolean } | null {
+    if (selection.kind === 'group') {
+      const node = this.groupNodes.get(selection.id)
+      return node ? { node, isReady: true } : null
+    }
+    const managed = this.objects.get(selection.id)
+    return managed ? { node: managed.group, isReady: managed.isReady } : null
+  }
+
+  /** 节点及其所有祖先都可见时才真正渲染（隐藏组会连带隐藏成员）。 */
+  private isEffectivelyVisible(node: THREE.Object3D): boolean {
+    let current: THREE.Object3D | null = node
+    while (current) {
+      if (!current.visible) {
+        return false
+      }
+      current = current.parent
+    }
+    return true
   }
 
   private handlePointerUp = (event: PointerEvent): void => {
@@ -288,7 +316,7 @@ export class SceneManager {
     this.raycaster.setFromCamera(this.pointer, this.camera)
 
     const candidates = [...this.objects.values()]
-      .filter((managed) => managed.group.visible)
+      .filter((managed) => this.isEffectivelyVisible(managed.group))
       .map((managed) => managed.group)
     const hit = this.raycaster.intersectObjects(candidates, true)[0]
     if (!hit) {
@@ -302,41 +330,103 @@ export class SceneManager {
     return typeof id === 'string' ? id : null
   }
 
-  /** 按 ID 增量同步对象：新增、更新、删除，避免整场景重建。 */
-  syncObjects(objects: SceneObject[]): void {
+  /** 按 ID 增量同步场景：组的容器节点、对象归属与增删改，避免整场景重建。 */
+  syncObjects(objects: SceneObject[], groups: SceneGroup[]): void {
     if (this.disposed) {
       return
     }
+
+    this.syncGroups(groups)
 
     const incomingIds = new Set(objects.map((object) => object.id))
 
     for (const object of objects) {
       const existing = this.objects.get(object.id)
       const managed = existing ?? this.createManagedObject(object)
-      const wasVisible = managed.group.visible
       if (!existing) {
         this.objects.set(object.id, managed)
-        this.scene.add(managed.group)
+      }
+      // 对象可能被合入/移出组：父节点变化时 Three.js 会自动从旧父节点摘除。
+      const parent = object.groupId
+        ? (this.groupNodes.get(object.groupId) ?? this.scene)
+        : this.scene
+      if (managed.group.parent !== parent) {
+        parent.add(managed.group)
       }
       this.applyObjectState(managed, object)
-      if (this.selectedId === object.id && wasVisible !== managed.group.visible) {
-        this.setSelected(object.id)
-      }
     }
 
     for (const [id, managed] of this.objects) {
       if (incomingIds.has(id)) {
         continue
       }
-      this.scene.remove(managed.group)
+      managed.group.removeFromParent()
       this.clearVisual(managed)
       this.objects.delete(id)
-      if (this.selectedId === id) {
+      if (this.selected?.kind === 'object' && this.selected.id === id) {
         this.setSelected(null)
       }
     }
 
     this.pruneAssetScenes(objects)
+    this.refreshSelection()
+  }
+
+  /**
+   * 同步组容器节点：先建/更新全部节点，再按 `parentGroupId` 挂到父组，
+   * 避免父子顺序不同导致子组先挂到场景根级。
+   */
+  private syncGroups(groups: SceneGroup[]): void {
+    const incomingGroupIds = new Set(groups.map((group) => group.id))
+
+    for (const group of groups) {
+      let node = this.groupNodes.get(group.id)
+      if (!node) {
+        node = new THREE.Group()
+        node.name = `group-${group.id}`
+        node.userData.groupId = group.id
+        this.groupNodes.set(group.id, node)
+        this.scene.add(node)
+      }
+      this.applyGroupState(node, group)
+    }
+
+    for (const group of groups) {
+      const node = this.groupNodes.get(group.id)
+      if (!node) {
+        continue
+      }
+      const parent = group.parentGroupId
+        ? (this.groupNodes.get(group.parentGroupId) ?? this.scene)
+        : this.scene
+      if (node.parent !== parent) {
+        parent.add(node)
+      }
+    }
+
+    for (const [id, node] of this.groupNodes) {
+      if (incomingGroupIds.has(id)) {
+        continue
+      }
+      node.removeFromParent()
+      this.groupNodes.delete(id)
+      if (this.selected?.kind === 'group' && this.selected.id === id) {
+        this.setSelected(null)
+      }
+    }
+  }
+
+  private applyGroupState(node: THREE.Group, group: SceneGroup): void {
+    const { position, rotation, scale } = group.transform
+    node.position.set(position.x, position.y, position.z)
+    node.rotation.set(
+      rotation.x * DEGREES_TO_RADIANS,
+      rotation.y * DEGREES_TO_RADIANS,
+      rotation.z * DEGREES_TO_RADIANS,
+    )
+    node.scale.set(scale.x, scale.y, scale.z)
+    node.visible = group.visible
+    node.name = group.name
   }
 
   private createManagedObject(object: SceneObject): ManagedObject {
@@ -499,8 +589,8 @@ export class SceneManager {
     managed.usesSharedAsset = true
     managed.isReady = true
     this.applyObjectState(managed, object)
-    if (this.selectedId === object.id) {
-      this.setSelected(object.id)
+    if (this.selected?.kind === 'object' && this.selected.id === object.id) {
+      this.refreshSelection()
     }
   }
 
@@ -521,25 +611,39 @@ export class SceneManager {
     }
   }
 
-  /** 高亮选中对象；传 null 清除高亮。 */
-  setSelected(id: string | null): void {
+  /** 高亮选中的对象或组；传 null 清除高亮。 */
+  setSelected(selection: SceneSelection | null): void {
     if (this.disposed) {
       return
     }
-    this.selectedId = id
+    this.selected = selection
+    this.refreshSelection()
+  }
+
+  /** 依据当前选中实体重新挂载 TransformControls 与包围盒高亮。 */
+  private refreshSelection(): void {
+    if (this.disposed) {
+      return
+    }
     this.disposeSelectionHelper()
 
-    if (!id) {
+    const selection = this.selected
+    const target = selection ? this.resolveSelection(selection) : null
+    if (!selection || !target || !this.isEffectivelyVisible(target.node)) {
       this.transformControls.detach()
       return
     }
-    const managed = this.objects.get(id)
-    if (!managed || !managed.group.visible || !managed.isReady) {
+    if (selection.kind === 'object' && !target.isReady) {
       this.transformControls.detach()
       return
     }
-    this.transformControls.attach(managed.group)
-    const helper = new THREE.BoxHelper(managed.group, SELECTION_BOX_COLOR)
+
+    this.transformControls.attach(target.node)
+    // 空组没有网格，BoxHelper 会得到退化包围盒，此时只保留 Gizmo。
+    if (target.node.children.length === 0) {
+      return
+    }
+    const helper = new THREE.BoxHelper(target.node, SELECTION_BOX_COLOR)
     const material = helper.material as THREE.LineBasicMaterial
     material.depthTest = false
     helper.renderOrder = SELECTION_HELPER_RENDER_ORDER
@@ -569,15 +673,23 @@ export class SceneManager {
   }
 
   focusSelected(): boolean {
-    if (!this.selectedId) {
+    const selection = this.selected
+    if (!selection) {
       return false
     }
-    const managed = this.objects.get(this.selectedId)
-    if (!managed || !managed.group.visible || !managed.isReady) {
+    const target = this.resolveSelection(selection)
+    if (!target || !this.isEffectivelyVisible(target.node)) {
+      return false
+    }
+    if (selection.kind === 'object' && !target.isReady) {
       return false
     }
 
-    const bounds = new THREE.Box3().setFromObject(managed.group)
+    const bounds = new THREE.Box3().setFromObject(target.node)
+    // 空组没有任何网格，没有可聚焦的包围球。
+    if (bounds.isEmpty()) {
+      return false
+    }
     const sphere = bounds.getBoundingSphere(new THREE.Sphere())
     const direction = this.camera.position.clone().sub(this.controls.target)
     if (direction.lengthSq() === 0) {
@@ -612,28 +724,41 @@ export class SceneManager {
     }
   }
 
-  async exportGlb(objectId?: string): Promise<ArrayBuffer> {
-    const selected = objectId ? this.objects.get(objectId) : undefined
-    if (objectId && !selected) {
-      throw new Error('所选对象不存在')
+  async exportGlb(selection?: SceneSelection): Promise<ArrayBuffer> {
+    if (selection) {
+      const target = this.resolveSelection(selection)
+      if (!target) {
+        throw new Error(selection.kind === 'group' ? '所选组不存在' : '所选对象不存在')
+      }
+      if (!this.isEffectivelyVisible(target.node)) {
+        throw new Error('隐藏对象不能导出')
+      }
+      if (selection.kind === 'object' && !target.isReady) {
+        throw new Error('导入模型尚未加载完成')
+      }
+      if (selection.kind === 'group') {
+        const pending = [...this.objects.values()].some(
+          (managed) => managed.group.parent === target.node && !managed.isReady,
+        )
+        if (pending) {
+          throw new Error('导入模型尚未加载完成')
+        }
+      }
+      return exportGlbFile([target.node])
     }
-    if (selected && !selected.group.visible) {
-      throw new Error('隐藏对象不能导出')
-    }
-    const sourceObjects = objectId
-      ? selected
-        ? [selected]
-        : []
-      : [...this.objects.values()].filter((item) => item.group.visible)
-    for (const item of sourceObjects) {
+
+    const visibleObjects = [...this.objects.values()].filter((managed) =>
+      this.isEffectivelyVisible(managed.group),
+    )
+    for (const item of visibleObjects) {
       if (!item.isReady) {
         throw new Error('导入模型尚未加载完成')
       }
     }
-    if (sourceObjects.length === 0) {
+    if (visibleObjects.length === 0) {
       throw new Error('没有可导出的对象')
     }
-    return exportGlbFile(sourceObjects.map((item) => item.group))
+    return exportGlbFile(visibleObjects.map((item) => item.group))
   }
 
   async inspectGlb(data: ArrayBuffer): Promise<GlbInspection> {
@@ -679,10 +804,14 @@ export class SceneManager {
 
     this.disposeSelectionHelper()
     for (const managed of this.objects.values()) {
-      this.scene.remove(managed.group)
+      managed.group.removeFromParent()
       this.clearVisual(managed)
     }
     this.objects.clear()
+    for (const node of this.groupNodes.values()) {
+      node.removeFromParent()
+    }
+    this.groupNodes.clear()
 
     // 缓存里的节点树持有共享几何体/材质，必须在所有对象视觉移除后释放。
     for (const scene of this.assetScenes.values()) {

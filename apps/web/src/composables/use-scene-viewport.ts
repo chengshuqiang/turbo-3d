@@ -1,8 +1,14 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { CameraState, SceneObject } from '@3d-studio/shared'
+import type { CameraState, SceneGroup, SceneObject } from '@3d-studio/shared'
 import { SceneManager } from '@/three/scene-manager'
 import { WEBGL_UNSUPPORTED_MESSAGE } from '@/constant'
-import type { GlbInspection, SceneViewportApi, SceneViewportOptions, TransformMode } from '@/types'
+import type {
+  GlbInspection,
+  SceneSelection,
+  SceneViewportApi,
+  SceneViewportOptions,
+  TransformMode,
+} from '@/types'
 
 /**
  * 视口生命周期钩子：创建/销毁 SceneManager，并把业务操作转发给它。
@@ -41,12 +47,12 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     }
   }
 
-  function syncObjects(objects: SceneObject[]): void {
-    manager?.syncObjects(objects)
+  function syncObjects(objects: SceneObject[], groups: SceneGroup[]): void {
+    manager?.syncObjects(objects, groups)
   }
 
-  function setSelected(id: string | null): void {
-    manager?.setSelected(id)
+  function setSelected(selection: SceneSelection | null): void {
+    manager?.setSelected(selection)
   }
 
   function setGridVisible(visible: boolean): void {
@@ -77,11 +83,11 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     manager?.applyCameraState(state)
   }
 
-  async function exportGlb(objectId?: string): Promise<ArrayBuffer> {
+  async function exportGlb(selection?: SceneSelection): Promise<ArrayBuffer> {
     if (!manager) {
       throw new Error('3D 视口尚未就绪')
     }
-    return manager.exportGlb(objectId)
+    return manager.exportGlb(selection)
   }
 
   async function inspectGlb(data: ArrayBuffer): Promise<GlbInspection> {

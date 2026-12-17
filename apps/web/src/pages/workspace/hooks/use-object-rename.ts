@@ -1,6 +1,5 @@
 import { nextTick, ref } from 'vue'
-import type { SceneObject } from '@3d-studio/shared'
-import type { ObjectRenameApi, ObjectRenameOptions } from '@/pages/workspace/types'
+import type { ObjectRenameApi, ObjectRenameOptions, RenameTarget } from '@/pages/workspace/types'
 
 /**
  * 对象列表重命名钩子：维护“正在编辑的 id + 草稿名称”，提交时由页面转成 store 动作。
@@ -18,9 +17,9 @@ export function useObjectRename(options: ObjectRenameOptions): ObjectRenameApi {
     nameInputRef.value = instance as { focus: () => void } | null
   }
 
-  async function startRename(object: SceneObject): Promise<void> {
-    editingId.value = object.id
-    draftName.value = object.name
+  async function startRename(target: RenameTarget): Promise<void> {
+    editingId.value = target.id
+    draftName.value = target.name
     await nextTick()
     nameInputRef.value?.focus()
   }

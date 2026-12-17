@@ -23,8 +23,15 @@ const authStore = useAuthStore()
 
 const projectName = computed(() => store.projectName)
 const objects = computed(() => store.objects)
-const selectedId = computed(() => store.selectedId)
+const groups = computed(() => store.groups)
+const selection = computed(() => store.selection)
 const selectedObject = computed(() => store.selectedObject)
+const selectedGroup = computed(() => store.selectedGroup)
+const selectedObjectIds = computed(() => store.selectedObjectIds)
+const selectedGroupId = computed(() => store.selectedGroupId)
+const canAddGroup = computed(() => store.canAddGroup)
+const canGroupSelection = computed(() => store.canGroupSelection)
+const canUngroup = computed(() => selectedGroupId.value !== null)
 const isDirty = computed(() => store.isDirty)
 const canAddObject = computed(() => store.canAddObject)
 const lastSavedAt = computed(() => store.lastSavedAt)
@@ -37,6 +44,7 @@ const library = useProjectLibrary({
     name: store.projectName,
     description: store.projectDescription,
     objects: store.objects,
+    groups: store.groups,
     camera: viewportRef.value?.getCameraState() ?? store.camera,
   }),
   getCurrentProjectId: () => store.projectId,
@@ -84,6 +92,9 @@ const {
   addObject,
   duplicateSelected,
   select,
+  toggleSelect,
+  rangeSelect,
+  selectGroup,
   rename,
   updateTransform,
   setColor,
@@ -92,6 +103,14 @@ const {
   setVisible,
   toggleVisible,
   removeObject,
+  addGroup,
+  groupSelection,
+  ungroupSelection,
+  moveNode,
+  renameGroup,
+  updateGroupTransform,
+  setGroupVisible,
+  toggleGroupVisible,
   handleAssetError,
 } = useSceneEditing()
 
@@ -105,7 +124,14 @@ const { isImporting, isExporting, importFile, exportGlb } = useGlbTransfer({
   },
 })
 
-useWorkspaceShortcuts({ transformMode, onDuplicate: duplicateSelected })
+useWorkspaceShortcuts({
+  transformMode,
+  onDuplicate: duplicateSelected,
+  onGroup: groupSelection,
+  onUngroup: ungroupSelection,
+  canGroup: () => canGroupSelection.value,
+  canUngroup: () => canUngroup.value,
+})
 
 // 未保存时拦截刷新/关闭，避免误丢作品
 useUnsavedChangesGuard(isDirty)
@@ -130,11 +156,24 @@ useUnsavedChangesGuard(isDirty)
       <aside class="app-body__side">
         <ObjectListPanel
           :objects="objects"
-          :selected-id="selectedId"
+          :groups="groups"
+          :selected-object-ids="selectedObjectIds"
+          :selected-group-id="selectedGroupId"
+          :can-add-group="canAddGroup"
+          :can-group-selection="canGroupSelection"
           @select="select"
+          @toggle-select="toggleSelect"
+          @range-select="rangeSelect"
           @rename="rename"
           @toggle-visible="toggleVisible"
           @remove="removeObject"
+          @select-group="selectGroup"
+          @rename-group="renameGroup"
+          @toggle-group-visible="toggleGroupVisible"
+          @ungroup="ungroupSelection"
+          @add-group="addGroup"
+          @group-selection="groupSelection"
+          @move-node="moveNode"
         />
       </aside>
 
@@ -143,9 +182,9 @@ useUnsavedChangesGuard(isDirty)
           :show-grid="showGrid"
           :show-axes="showAxes"
           :disabled="!canAddObject"
-          :has-selection="Boolean(selectedId)"
-          :can-duplicate="Boolean(selectedId) && canAddObject"
-          :can-focus-selection="Boolean(selectedObject?.visible)"
+          :has-selection="Boolean(selection)"
+          :can-duplicate="Boolean(selectedObject) && canAddObject"
+          :can-focus-selection="Boolean(selectedObject?.visible) || Boolean(selectedGroup?.visible)"
           :project-saved="Boolean(store.projectId)"
           :is-importing="isImporting"
           :is-exporting="isExporting"
@@ -164,8 +203,10 @@ useUnsavedChangesGuard(isDirty)
         <ParentSceneViewport
           ref="viewportRef"
           :objects="objects"
-          :selected-id="selectedId"
+          :groups="groups"
+          :selection="selection"
           :selected-object="selectedObject"
+          :selected-group="selectedGroup"
           :show-grid="showGrid"
           :show-axes="showAxes"
           :transform-mode="transformMode"
@@ -180,12 +221,17 @@ useUnsavedChangesGuard(isDirty)
       <aside class="app-body__side app-body__side--right">
         <PropertiesPanel
           :object="selectedObject"
+          :group="selectedGroup"
           @rename="rename"
           @transform="updateTransform"
           @color="setColor"
           @geometry-parameter="setGeometryParameter"
           @visible="setVisible"
           @remove="removeObject"
+          @rename-group="renameGroup"
+          @group-transform="updateGroupTransform"
+          @group-visible="setGroupVisible"
+          @ungroup="ungroupSelection"
         />
       </aside>
     </div>

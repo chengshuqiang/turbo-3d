@@ -83,10 +83,25 @@ export interface SceneObject {
    */
   nodePath?: string
   transform: Transform
-  /** 可选逻辑分组标识；组内对象仍分别保持可编辑。 */
+  /** 所属组的 ID，指向 `Project.groups` 中的一项；缺省表示未分组。 */
   groupId?: string
-  /** 可选逻辑分组名称。 */
+  /** 旧快照里的组名，仅在缺少 `Project.groups` 时用于兼容读取。 */
   groupName?: string
+}
+
+/**
+ * 场景中的组：独立变换节点。
+ *
+ * 组自身带变换，成员对象保存的是**相对组**的局部变换；
+ * 组的可见性会同时作用于成员对象。允许没有成员的空组。
+ */
+export interface SceneGroup {
+  id: string
+  name: string
+  visible: boolean
+  transform: Transform
+  /** 父组 ID，指向同场景中的另一个组；缺省表示位于场景根级。 */
+  parentGroupId?: string
 }
 
 export type SceneAssetFormat = 'glb' | 'png' | 'jpeg'
@@ -132,6 +147,7 @@ export interface ProjectSummary {
 /** 完整项目，`GET /api/v1/projects/:id` 的响应体。 */
 export interface Project extends ProjectSummary {
   objects: SceneObject[]
+  groups: SceneGroup[]
   camera: CameraState | null
 }
 
@@ -148,6 +164,7 @@ export interface CreateProjectInput {
   name: string
   description?: string
   objects?: SceneObject[]
+  groups?: SceneGroup[]
   camera?: CameraState | null
 }
 
@@ -156,6 +173,7 @@ export interface UpdateProjectInput {
   name?: string
   description?: string
   objects?: SceneObject[]
+  groups?: SceneGroup[]
   camera?: CameraState | null
 }
 

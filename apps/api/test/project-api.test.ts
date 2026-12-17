@@ -3,7 +3,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type request from 'supertest'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
-import type { ApiErrorBody, Project, ProjectListResponse, SceneObject } from '@3d-studio/shared'
+import type {
+  ApiErrorBody,
+  Project,
+  ProjectListResponse,
+  SceneGroup,
+  SceneObject,
+} from '@3d-studio/shared'
 import { createAuthenticatedAgent, createTestContext } from './helpers/create-test-context.ts'
 import type { TestContext } from './helpers/create-test-context.ts'
 
@@ -24,6 +30,20 @@ function buildObject(overrides: Partial<SceneObject> = {}): SceneObject {
     color: '#5b8def',
     transform: {
       position: { x: 0, y: 0.5, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    ...overrides,
+  }
+}
+
+function buildGroup(overrides: Partial<SceneGroup> = {}): SceneGroup {
+  return {
+    id: crypto.randomUUID(),
+    name: '车轮组',
+    visible: true,
+    transform: {
+      position: { x: 1, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 1, y: 1, z: 1 },
     },
@@ -114,9 +134,111 @@ describe('projects API', () => {
     )
     expect(project.objects.filter((object) => object.type === 'cylinder')).toHaveLength(4)
     expect(project.camera).not.toBeNull()
+    expect(project.groups).toHaveLength(1)
+    expect(project.groups[0]?.name).toBe('Car')
+    expect(project.objects.every((object) => object.groupId === project.groups[0]?.id)).toBe(true)
 
     const second = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
     expect((second.body as ProjectListResponse).total).toBe(1)
+  })
+
+  it('保存组并让成员对象引用组，读取与更新后仍然保留', async () => {
+    const group = buildGroup()
+    const objects = [
+      buildObject({ groupId: group.id }),
+      buildObject({ name: '未分组球', type: 'sphere' }),
+    ]
+
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '分组场景', objects, groups: [group] })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+
+    expect(project.groups).toEqual([group])
+    expect(project.objects[0]?.groupId).toBe(group.id)
+    expect(project.objects[1]?.groupId).toBeUndefined()
+
+    const updated = await client
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .send({ groups: [{ ...group, name: '改名后的组' }] })
+      .expect(HTTP_STATUS_OK)
+    expect((updated.body as Project).groups[0]?.name).toBe('改名后的组')
+
+    const fetched = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
+    expect((fetched.body as Project).groups[0]?.name).toBe('改名后的组')
+    expect((fetched.body as Project).objects[0]?.groupId).toBe(group.id)
+  })
+
+  it('对象引用不存在的组时拒绝保存', async () => {
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({ name: '坏引用', objects: [buildObject({ groupId: crypto.randomUUID() })] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    const body = response.body as ApiErrorBody
+    expect(body.error.code).toBe('VALIDATION_ERROR')
+    expect(body.error.message).toContain('引用了不存在的组')
+  })
+
+  it('组重复 ID 被拒绝', async () => {
+    const group = buildGroup()
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({ name: '重复组', objects: [], groups: [group, { ...group }] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    expect((response.body as ApiErrorBody).error.message).toContain('组 ID 不能重复')
+  })
+
+  it('嵌套组保存后保留父组关系', async () => {
+    const parent = buildGroup({ name: '车身' })
+    const child = buildGroup({ name: '车门', parentGroupId: parent.id })
+    const object = buildObject({ groupId: child.id })
+
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '嵌套组', objects: [object], groups: [parent, child] })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+
+    expect(project.groups.find((group) => group.id === child.id)?.parentGroupId).toBe(parent.id)
+    expect(project.groups.find((group) => group.id === parent.id)?.parentGroupId).toBeUndefined()
+  })
+
+  it('组把自己作为父组时拒绝保存', async () => {
+    const group = buildGroup()
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({ name: '自引用组', objects: [], groups: [{ ...group, parentGroupId: group.id }] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    expect((response.body as ApiErrorBody).error.message).toContain('不能作为自己的父组')
+  })
+
+  it('父子关系成环时拒绝保存', async () => {
+    const first = buildGroup({ name: '组 A' })
+    const second = buildGroup({ name: '组 B', parentGroupId: first.id })
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({
+        name: '环形组',
+        objects: [],
+        groups: [{ ...first, parentGroupId: second.id }, second],
+      })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    expect((response.body as ApiErrorBody).error.message).toContain('循环引用')
+  })
+
+  it('父组不存在时拒绝保存', async () => {
+    const group = buildGroup({ parentGroupId: crypto.randomUUID() })
+    const response = await client
+      .post(PROJECTS_URL)
+      .send({ name: '悬空父组', objects: [], groups: [group] })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    expect((response.body as ApiErrorBody).error.message).toContain('引用了不存在的父组')
   })
 
   it('复制项目时生成独立副本且不影响原项目', async () => {

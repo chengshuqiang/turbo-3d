@@ -2,13 +2,14 @@
 import { Delete } from '@element-plus/icons-vue'
 import {
   COORDINATE_ABS_MAX,
+  GROUP_NAME_MAX_LENGTH,
   OBJECT_NAME_MAX_LENGTH,
   PRIMITIVE_LABELS,
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
 } from '@3d-studio/shared'
-import type { GeometryParameterKey, SceneObject } from '@3d-studio/shared'
+import type { GeometryParameterKey, SceneGroup, SceneObject } from '@3d-studio/shared'
 import Vector3Field from '@/pages/workspace/components/Vector3Field.vue'
 import {
   COLOR_PRESET,
@@ -19,9 +20,11 @@ import {
 import type { AxisKey, TransformGroup } from '@/types'
 import { EMPTY_STATE_IMAGE_SIZE } from '@/pages/workspace/constant'
 import { usePropertyEditor } from '@/pages/workspace/hooks/use-property-editor'
+import { useGroupEditor } from '@/pages/workspace/hooks/use-group-editor'
 
 const props = defineProps<{
   object: SceneObject | null
+  group: SceneGroup | null
 }>()
 
 const emit = defineEmits<{
@@ -31,7 +34,29 @@ const emit = defineEmits<{
   'geometry-parameter': [id: string, key: GeometryParameterKey, value: number]
   visible: [id: string, visible: boolean]
   remove: [id: string]
+  'rename-group': [id: string, name: string]
+  'group-transform': [id: string, group: TransformGroup, axis: AxisKey, value: number]
+  'group-visible': [id: string, visible: boolean]
+  ungroup: [id: string]
 }>()
+
+const objectEditor = usePropertyEditor({
+  object: () => props.object,
+  onRename: (id, name) => emit('rename', id, name),
+  onTransform: (id, group, axis, value) => emit('transform', id, group, axis, value),
+  onColor: (id, color) => emit('color', id, color),
+  onGeometryParameter: (id, key, value) => emit('geometry-parameter', id, key, value),
+  onVisible: (id, visible) => emit('visible', id, visible),
+  onRemove: (id) => emit('remove', id),
+})
+
+const groupEditor = useGroupEditor({
+  group: () => props.group,
+  onRename: (id, name) => emit('rename-group', id, name),
+  onTransform: (id, group, axis, value) => emit('group-transform', id, group, axis, value),
+  onVisible: (id, visible) => emit('group-visible', id, visible),
+  onUngroup: (id) => emit('ungroup', id),
+})
 
 const {
   nameDraft,
@@ -43,15 +68,15 @@ const {
   handleVisibleChange,
   handleVectorUpdate,
   handleRemove,
-} = usePropertyEditor({
-  object: () => props.object,
-  onRename: (id, name) => emit('rename', id, name),
-  onTransform: (id, group, axis, value) => emit('transform', id, group, axis, value),
-  onColor: (id, color) => emit('color', id, color),
-  onGeometryParameter: (id, key, value) => emit('geometry-parameter', id, key, value),
-  onVisible: (id, visible) => emit('visible', id, visible),
-  onRemove: (id) => emit('remove', id),
-})
+} = objectEditor
+
+const {
+  nameDraft: groupNameDraft,
+  commitName: commitGroupName,
+  handleVisibleChange: handleGroupVisibleChange,
+  handleVectorUpdate: handleGroupVectorUpdate,
+  handleUngroup,
+} = groupEditor
 </script>
 
 <template>
@@ -60,12 +85,13 @@ const {
       <div class="panel__heading">
         <h2 class="panel__title">属性检查器</h2>
         <p class="panel__subtitle">
-          {{ object ? object.name : '选择对象以编辑' }}
+          {{ object ? object.name : group ? group.name : '选择对象或组以编辑' }}
         </p>
       </div>
       <el-tag v-if="object" size="small" effect="plain" round>
         {{ object.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[object.type] }}
       </el-tag>
+      <el-tag v-else-if="group" size="small" effect="plain" round>组</el-tag>
     </header>
 
     <el-scrollbar class="panel__body">
@@ -159,6 +185,69 @@ const {
         </el-button>
       </div>
 
+      <div v-else-if="group" class="properties">
+        <el-form label-position="top" size="small" @submit.prevent>
+          <el-form-item label="组名称">
+            <el-input
+              v-model="groupNameDraft"
+              :maxlength="GROUP_NAME_MAX_LENGTH"
+              placeholder="组名称"
+              @change="commitGroupName"
+              @blur="commitGroupName"
+            />
+          </el-form-item>
+
+          <el-form-item label="可见">
+            <el-switch
+              :model-value="group.visible"
+              size="small"
+              aria-label="组及其成员是否可见"
+              @change="handleGroupVisibleChange"
+            />
+          </el-form-item>
+        </el-form>
+
+        <div class="properties__divider" role="separator">组变换</div>
+
+        <Vector3Field
+          label="位置"
+          :model-value="group.transform.position"
+          :step="TRANSFORM_INPUT_STEP"
+          :min="-COORDINATE_ABS_MAX"
+          :max="COORDINATE_ABS_MAX"
+          @update:model-value="(next) => handleGroupVectorUpdate('position', next)"
+        />
+        <Vector3Field
+          label="旋转（度）"
+          :model-value="group.transform.rotation"
+          :step="ROTATION_INPUT_STEP"
+          :min="-ROTATION_ABS_MAX"
+          :max="ROTATION_ABS_MAX"
+          @update:model-value="(next) => handleGroupVectorUpdate('rotation', next)"
+        />
+        <Vector3Field
+          label="缩放"
+          :model-value="group.transform.scale"
+          :step="TRANSFORM_INPUT_STEP"
+          :min="SCALE_MIN"
+          :max="SCALE_MAX"
+          @update:model-value="(next) => handleGroupVectorUpdate('scale', next)"
+        />
+
+        <p class="properties__hint">组变换会作用于全部成员对象。</p>
+
+        <el-button
+          class="properties__delete"
+          type="danger"
+          plain
+          size="small"
+          :icon="Delete"
+          @click="handleUngroup"
+        >
+          解散该组
+        </el-button>
+      </div>
+
       <el-empty v-else :description="EMPTY_SELECTION_HINT" :image-size="EMPTY_STATE_IMAGE_SIZE" />
     </el-scrollbar>
   </section>
@@ -236,6 +325,12 @@ const {
 .properties__delete {
   margin-top: 4px;
   align-self: flex-start;
+}
+
+.properties__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-text-secondary);
 }
 
 :deep(.el-form-item) {

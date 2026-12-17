@@ -1,102 +1,176 @@
 <script setup lang="ts">
-import { Delete, Hide, View } from '@element-plus/icons-vue'
-import { OBJECT_NAME_MAX_LENGTH, PRIMITIVE_LABELS } from '@3d-studio/shared'
-import type { SceneObject } from '@3d-studio/shared'
+import { computed } from 'vue'
+import type { SceneGroup, SceneObject } from '@3d-studio/shared'
+import SceneGroupRow from '@/pages/workspace/components/SceneGroupRow.vue'
+import SceneObjectRow from '@/pages/workspace/components/SceneObjectRow.vue'
+import { useSceneHierarchy } from '@/pages/workspace/hooks/use-scene-hierarchy'
 import { EMPTY_STATE_IMAGE_SIZE } from '@/pages/workspace/constant'
-import { useObjectRename } from '@/pages/workspace/hooks/use-object-rename'
+import type { SceneNodeRef } from '@/types'
 
-defineProps<{
+const props = defineProps<{
   objects: SceneObject[]
-  selectedId: string | null
+  groups: SceneGroup[]
+  selectedObjectIds: string[]
+  selectedGroupId: string | null
+  canAddGroup: boolean
+  canGroupSelection: boolean
 }>()
 
 const emit = defineEmits<{
   select: [id: string]
+  'toggle-select': [id: string]
+  'range-select': [id: string]
   rename: [id: string, name: string]
   'toggle-visible': [id: string]
   remove: [id: string]
+  'select-group': [id: string]
+  'rename-group': [id: string, name: string]
+  'toggle-group-visible': [id: string]
+  ungroup: [id: string]
+  'add-group': []
+  'group-selection': []
+  'move-node': [node: SceneNodeRef, parentGroupId: string | null]
 }>()
 
-const { editingId, draftName, setNameInputRef, startRename, commitRename, cancelRename } =
-  useObjectRename({ onRename: (id, name) => emit('rename', id, name) })
+const {
+  rows,
+  dragging,
+  dropTargetGroupId,
+  isCollapsed,
+  toggleCollapsed,
+  revealGroup,
+  beginDrag,
+  endDrag,
+  setDropTarget,
+  canDropInto,
+} = useSceneHierarchy({
+  groups: () => props.groups,
+  objects: () => props.objects,
+})
+
+const isEmpty = computed(() => rows.value.length === 0)
+
+function isSelected(objectId: string): boolean {
+  return props.selectedObjectIds.includes(objectId)
+}
+
+function startDrag(event: DragEvent, node: SceneNodeRef): void {
+  event.dataTransfer?.setData('text/plain', `${node.kind}:${node.id}`)
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+  }
+  beginDrag(node)
+}
+
+function handleGroupDragLeave(event: DragEvent, groupId: string): void {
+  const container = event.currentTarget
+  const next = event.relatedTarget
+  // 在同一个组行内部移动时不算离开，避免高亮闪烁。
+  if (container instanceof Node && next instanceof Node && container.contains(next)) {
+    return
+  }
+  if (dropTargetGroupId.value === groupId) {
+    setDropTarget(null)
+  }
+}
+
+/** 放下时先判定合法性再清空拖拽态，避免清空后拿不到来源节点。 */
+function finishDrop(parentGroupId: string | null): void {
+  const node = dragging.value
+  const allowed = canDropInto(parentGroupId)
+  endDrag()
+  if (!node || !allowed) {
+    return
+  }
+  if (parentGroupId !== null) {
+    revealGroup(parentGroupId)
+  }
+  emit('move-node', node, parentGroupId)
+}
 </script>
 
 <template>
-  <section class="panel" aria-label="对象列表">
+  <section class="panel" aria-label="场景层级">
     <header class="panel__header">
       <div class="panel__heading">
         <h2 class="panel__title">场景层级</h2>
-        <p class="panel__subtitle">对象与可见性</p>
+        <p class="panel__subtitle">组、对象与可见性</p>
       </div>
       <el-tag size="small" type="info" effect="plain" round>{{ objects.length }}</el-tag>
     </header>
 
+    <div class="panel__actions">
+      <el-button
+        size="small"
+        plain
+        :disabled="!canAddGroup"
+        title="新建一个空组，可先建组再放入对象"
+        @click="emit('add-group')"
+      >
+        新建组
+      </el-button>
+      <el-button
+        size="small"
+        plain
+        :disabled="!canGroupSelection"
+        title="把选中对象合入一个新组（Ctrl/⌘ + G）"
+        @click="emit('group-selection')"
+      >
+        合入组
+      </el-button>
+    </div>
+
+    <p class="panel__hint">拖动条目可移入组，拖到空白处移出组；组可以嵌套组。</p>
+
     <el-scrollbar class="panel__body">
-      <ul v-if="objects.length > 0" class="object-list">
-        <li
-          v-for="object in objects"
-          :key="object.id"
-          class="object-item"
-          :class="{ 'is-selected': object.id === selectedId, 'is-hidden': !object.visible }"
+      <ul v-if="!isEmpty" class="object-list" @dragover.prevent @drop.prevent="finishDrop(null)">
+        <template
+          v-for="row in rows"
+          :key="row.kind === 'group' ? `group-${row.group.id}` : `object-${row.object.id}`"
         >
-          <button
-            type="button"
-            class="object-item__icon-button"
-            :aria-label="object.visible ? `隐藏 ${object.name}` : `显示 ${object.name}`"
-            :aria-pressed="object.visible"
-            :title="object.visible ? '隐藏' : '显示'"
-            @click="emit('toggle-visible', object.id)"
-          >
-            <el-icon><View v-if="object.visible" /><Hide v-else /></el-icon>
-          </button>
-
-          <div class="object-item__main">
-            <el-input
-              v-if="editingId === object.id"
-              :ref="setNameInputRef"
-              v-model="draftName"
-              size="small"
-              :maxlength="OBJECT_NAME_MAX_LENGTH"
-              @keydown.enter.prevent="commitRename"
-              @keydown.esc.prevent="cancelRename"
-              @blur="commitRename"
-            />
-            <button
-              v-else
-              type="button"
-              class="object-item__select"
-              :aria-pressed="object.id === selectedId"
-              title="单击选中，双击重命名"
-              @click="emit('select', object.id)"
-              @dblclick="startRename(object)"
-            >
-              <span class="object-item__name">{{ object.name }}</span>
-              <span
-                class="object-item__color"
-                :style="{ backgroundColor: object.color }"
-                :aria-label="`颜色 ${object.color}`"
-              />
-              <span class="object-item__type">{{
-                object.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[object.type]
-              }}</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="object-item__icon-button object-item__icon-button--danger"
-            :aria-label="`删除 ${object.name}`"
-            title="删除"
-            @click="emit('remove', object.id)"
-          >
-            <el-icon><Delete /></el-icon>
-          </button>
-        </li>
+          <SceneGroupRow
+            v-if="row.kind === 'group'"
+            :group="row.group"
+            :selected="row.group.id === selectedGroupId"
+            :collapsed="isCollapsed(row.group.id)"
+            :depth="row.depth"
+            :object-count="row.objectCount"
+            :child-group-count="row.childGroupCount"
+            :drop-active="dropTargetGroupId === row.group.id"
+            @select="emit('select-group', $event)"
+            @toggle-collapsed="toggleCollapsed"
+            @rename="(id, name) => emit('rename-group', id, name)"
+            @toggle-visible="emit('toggle-group-visible', $event)"
+            @ungroup="emit('ungroup', $event)"
+            @dragstart="(event: DragEvent) => startDrag(event, { kind: 'group', id: row.group.id })"
+            @dragend="endDrag"
+            @dragover="setDropTarget(row.group.id)"
+            @dragleave="handleGroupDragLeave($event, row.group.id)"
+            @drop="finishDrop(row.group.id)"
+          />
+          <SceneObjectRow
+            v-else
+            :object="row.object"
+            :selected="isSelected(row.object.id)"
+            :depth="row.depth"
+            @select="emit('select', $event)"
+            @toggle-select="emit('toggle-select', $event)"
+            @range-select="emit('range-select', $event)"
+            @rename="(id, name) => emit('rename', id, name)"
+            @toggle-visible="emit('toggle-visible', $event)"
+            @remove="emit('remove', $event)"
+            @dragstart="
+              (event: DragEvent) => startDrag(event, { kind: 'object', id: row.object.id })
+            "
+            @dragend="endDrag"
+            @drop="endDrag"
+          />
+        </template>
       </ul>
 
       <el-empty
         v-else
-        description="暂无对象，先从工具栏添加几何体"
+        description="暂无对象，先从工具栏添加几何体或新建组"
         :image-size="EMPTY_STATE_IMAGE_SIZE"
       />
     </el-scrollbar>
@@ -141,6 +215,19 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   font-size: 11px;
 }
 
+.panel__actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.panel__hint {
+  margin: 8px 12px 0;
+  color: var(--app-text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -151,119 +238,9 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.object-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.object-item:hover {
-  background: var(--app-surface-hover);
-}
-
-.object-item.is-selected {
-  background: var(--app-primary-soft);
-  border-color: var(--el-color-primary-light-5);
-}
-
-.object-item.is-hidden .object-item__name {
-  color: var(--app-text-secondary);
-  text-decoration: line-through;
-}
-
-.object-item__main {
-  display: flex;
-  align-items: center;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.object-item__select {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.object-item__select:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.object-item__name {
-  font-size: 13px;
-  color: var(--app-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.object-item__color {
-  width: 9px;
-  height: 9px;
-  border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent);
-  border-radius: 50%;
-  flex: 0 0 auto;
-}
-
-.object-item__type {
-  flex: 0 0 auto;
-  font-size: 12px;
-  color: var(--app-text-secondary);
-}
-
-.object-item__icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--app-text-secondary);
-  cursor: pointer;
-}
-
-.object-item__icon-button:hover {
-  background: var(--app-surface-hover);
-  color: var(--app-text-primary);
-}
-
-.object-item__icon-button:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 1px;
-}
-
-.object-item__icon-button--danger:hover {
-  color: var(--el-color-danger);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .object-item {
-    transition: none;
-  }
 }
 </style>

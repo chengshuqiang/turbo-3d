@@ -14,7 +14,11 @@ export const MAX_PAGE_SIZE = 200
 export const PROJECT_NAME_MAX_LENGTH = 80
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 300
 export const OBJECT_NAME_MAX_LENGTH = 60
+export const GROUP_NAME_MAX_LENGTH = 60
 export const SCENE_MAX_OBJECTS = 200
+export const SCENE_MAX_GROUPS = 100
+/** 组嵌套最大层数（根级组算第 1 层），避免深层嵌套拖慢层级渲染与变换合成。 */
+export const GROUP_MAX_DEPTH = 32
 export const MAX_SCENE_ASSET_BYTES = 20 * 1024 * 1024
 export const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024
 export const MAX_PROJECT_ASSET_COUNT = 500

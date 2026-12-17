@@ -23,6 +23,10 @@ export const OBJECT_NAME_START_INDEX = 1
 export const DUPLICATE_OBJECT_SUFFIX = ' 副本'
 export const OBJECT_DUPLICATE_OFFSET_X = 0.75
 
+/** 新建组的命名：`组 1`、`组 2`… */
+export const GROUP_NAME_PREFIX = '组'
+export const GROUP_NAME_START_INDEX = 1
+
 /** 视图与交互文案。 */
 export const APP_TITLE = '3D Studio'
 export const APP_SUBTITLE = '浏览器端 3D 建模工作区'
@@ -39,6 +43,9 @@ export const MESSAGE_DELETE_SUCCESS = '项目已删除'
 export const MESSAGE_DUPLICATE_SUCCESS = '项目已复制'
 export const MESSAGE_SAVE_REQUIRED = '请先填写场景名称'
 export const MESSAGE_OBJECT_LIMIT_REACHED = '已达到单个场景的对象数量上限'
+export const MESSAGE_GROUP_LIMIT_REACHED = '已达到单个场景的组数量上限'
+export const MESSAGE_GROUP_SELECTION_REQUIRED = '请先选中要合入组的对象'
+export const MESSAGE_GROUP_DISBANDED = '已解散组，成员对象保留在场景中'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
 export const MESSAGE_DISMISS_MS = 2_600
 
@@ -96,6 +103,13 @@ export const NEW_OBJECT_SPACING_X = 1.5
 
 /** 角度转弧度系数：shared 中以角度存储旋转，渲染层转换。 */
 export const DEGREES_TO_RADIANS = Math.PI / 180
+export const RADIANS_TO_DEGREES = 180 / Math.PI
+
+/**
+ * 组变换合成/分解时保留的小数位。
+ * 只用于消除浮点长尾（1e-16 级别噪声），不影响用户可见精度。
+ */
+export const TRANSFORM_MATH_PRECISION = 6
 
 /** 阴影相机与地面辅助平面的摆放参数。 */
 export const SHADOW_CAMERA_BOUNDS = 15

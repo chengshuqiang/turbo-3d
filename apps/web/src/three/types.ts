@@ -2,6 +2,7 @@
 
 import type { Group } from 'three'
 import type { CameraState, Transform } from '@3d-studio/shared'
+import type { SceneSelection } from '@/types'
 
 /** SceneManager 内部维护的场景对象包装。 */
 export interface ManagedObject {
@@ -20,8 +21,8 @@ export interface SceneManagerOptions {
   onSelect: (id: string | null) => void
   /** 用户结束一次视角操作后回调，用于把相机状态写回业务层。 */
   onCameraChange?: (state: CameraState) => void
-  /** 视口 Gizmo 拖动结束时回传业务变换。 */
-  onTransformChange?: (id: string, transform: Transform) => void
+  /** 视口 Gizmo 拖动结束时回传被编辑的节点（对象或组）与业务变换。 */
+  onTransformChange?: (selection: SceneSelection, transform: Transform) => void
   loadAsset?: (assetId: string) => Promise<ArrayBuffer>
   onAssetError?: (objectId: string, error: Error) => void
 }

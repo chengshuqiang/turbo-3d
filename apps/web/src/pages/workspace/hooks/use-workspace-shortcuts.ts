@@ -1,14 +1,21 @@
 import { useEventListener } from '@vueuse/core'
 import { useProjectStore } from '@/stores/use-project-store'
 import { useAuthStore } from '@/stores/use-auth-store'
-import { DUPLICATE_SHORTCUT_KEY, TRANSFORM_SHORTCUT_MODES } from '@/pages/workspace/constant'
+import {
+  DUPLICATE_SHORTCUT_KEY,
+  GROUP_SHORTCUT_KEY,
+  TRANSFORM_SHORTCUT_MODES,
+} from '@/pages/workspace/constant'
 import type { WorkspaceShortcutOptions } from '@/pages/workspace/types'
 
 /** 输入类元素聚焦时不抢占快捷键。 */
 const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]'
 
 /**
- * 工作区快捷键：Ctrl/⌘ + D 复制选中对象，G/R/S 切换变换模式。
+ * 工作区快捷键：
+ * - `Ctrl/⌘ + D` 复制选中对象；
+ * - `Ctrl/⌘ + G` 把选中的对象合入新组，`Ctrl/⌘ + Shift + G` 解散选中的组；
+ * - `G/R/S` 切换移动、旋转、缩放。
  * 事件监听在组件卸载时由 `useEventListener` 自动释放。
  */
 export function useWorkspaceShortcuts(options: WorkspaceShortcutOptions): void {
@@ -16,7 +23,7 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutOptions): void {
   const authStore = useAuthStore()
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (authStore.status !== 'authenticated' || !store.selectedId || event.altKey) {
+    if (authStore.status !== 'authenticated' || event.altKey) {
       return
     }
     const target = event.target
@@ -25,16 +32,30 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutOptions): void {
     }
 
     const hasCommandModifier = event.ctrlKey || event.metaKey
-    if (hasCommandModifier && event.key.toLowerCase() === DUPLICATE_SHORTCUT_KEY) {
+    const key = event.key.toLowerCase()
+
+    if (hasCommandModifier && key === DUPLICATE_SHORTCUT_KEY && store.selectedId) {
       event.preventDefault()
       options.onDuplicate()
+      return
+    }
+    if (hasCommandModifier && key === GROUP_SHORTCUT_KEY) {
+      const isUngroup = event.shiftKey
+      if (isUngroup ? options.canUngroup() : options.canGroup()) {
+        event.preventDefault()
+        if (isUngroup) {
+          options.onUngroup()
+        } else {
+          options.onGroup()
+        }
+      }
       return
     }
     if (hasCommandModifier || !store.selectedObject?.visible) {
       return
     }
 
-    const mode = TRANSFORM_SHORTCUT_MODES[event.key.toLowerCase()]
+    const mode = TRANSFORM_SHORTCUT_MODES[key]
     if (mode) {
       event.preventDefault()
       options.transformMode.value = mode

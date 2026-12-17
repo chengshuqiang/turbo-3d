@@ -1,7 +1,13 @@
-import type { CameraState, GeometryParameters, SceneObject, Transform } from './types.js'
+import type {
+  CameraState,
+  GeometryParameters,
+  SceneGroup,
+  SceneObject,
+  Transform,
+} from './types.js'
 
 /** Increment when the shared car seed's persisted scene contract changes. */
-export const CAR_SCENE_SEED_SCHEMA_VERSION = 1 as const
+export const CAR_SCENE_SEED_SCHEMA_VERSION = 2 as const
 
 /** Stable keys passed to the caller's ID factory for collision-free IDs. */
 export type CarSceneIdKey =
@@ -31,6 +37,7 @@ export type CarSceneIdFactory = (key: CarSceneIdKey) => string
 export interface CarSceneSeed {
   schemaVersion: typeof CAR_SCENE_SEED_SCHEMA_VERSION
   objects: SceneObject[]
+  groups: SceneGroup[]
   camera: CameraState
 }
 
@@ -300,8 +307,19 @@ export function createCarSceneSeed(idFactory: CarSceneIdFactory): CarSceneSeed {
       scale: { ...part.transform.scale },
     },
     groupId,
-    groupName: CAR_GROUP_NAME,
   }))
+  const groups: SceneGroup[] = [
+    {
+      id: groupId,
+      name: CAR_GROUP_NAME,
+      visible: true,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    },
+  ]
 
   const ids = [groupId, ...objects.map(({ id }) => id)]
   if (ids.some((id) => !id.trim()) || new Set(ids).size !== ids.length) {
@@ -311,6 +329,7 @@ export function createCarSceneSeed(idFactory: CarSceneIdFactory): CarSceneSeed {
   return {
     schemaVersion: CAR_SCENE_SEED_SCHEMA_VERSION,
     objects,
+    groups,
     camera: {
       position: { ...CAR_CAMERA_STATE.position },
       target: { ...CAR_CAMERA_STATE.target },

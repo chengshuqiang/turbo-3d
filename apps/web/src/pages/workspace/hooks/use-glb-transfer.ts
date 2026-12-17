@@ -126,7 +126,7 @@ export function useGlbTransfer(options: GlbTransferOptions): GlbTransferApi {
     isExporting.value = true
     try {
       const data = await options.viewportRef.value?.exportGlb(
-        scope === 'selected' ? (store.selectedId ?? undefined) : undefined,
+        scope === 'selected' ? (store.selection ?? undefined) : undefined,
       )
       if (!data) {
         throw new Error('3D 视口尚未就绪')

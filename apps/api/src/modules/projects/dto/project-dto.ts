@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   COORDINATE_ABS_MAX,
+  GROUP_NAME_MAX_LENGTH,
   HEX_COLOR_PATTERN,
   GEOMETRY_PARAMETERS_BY_TYPE,
   IMPORTED_NODE_PATH_MAX_LENGTH,
@@ -13,6 +14,7 @@ import {
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
+  SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
 import type { GeometryParameterKey, PrimitiveType } from '@3d-studio/shared'
@@ -160,6 +162,19 @@ export const cameraSchema = z.strictObject({
   target: vec3Schema,
 })
 
+/** 场景分组：独立变换节点，成员对象通过 `groupId` 引用，可嵌套 `parentGroupId`。 */
+export const sceneGroupSchema = z.strictObject({
+  id: z.uuid('组 ID 必须是合法 UUID'),
+  name: z
+    .string({ message: '组名称必须是字符串' })
+    .trim()
+    .min(1, '组名称不能为空')
+    .max(GROUP_NAME_MAX_LENGTH, `组名称不能超过 ${GROUP_NAME_MAX_LENGTH} 个字符`),
+  visible: z.boolean({ message: 'visible 必须是布尔值' }),
+  transform: transformSchema,
+  parentGroupId: z.uuid('父组 ID 必须是合法 UUID').optional(),
+})
+
 export const createProjectSchema = z.strictObject({
   name: z
     .string({ message: '项目名称必须是字符串' })
@@ -177,6 +192,10 @@ export const createProjectSchema = z.strictObject({
   objects: z
     .array(sceneObjectSchema, { message: 'objects 必须是数组' })
     .max(SCENE_MAX_OBJECTS, `单个场景最多 ${SCENE_MAX_OBJECTS} 个对象`)
+    .optional(),
+  groups: z
+    .array(sceneGroupSchema, { message: 'groups 必须是数组' })
+    .max(SCENE_MAX_GROUPS, `单个场景最多 ${SCENE_MAX_GROUPS} 个组`)
     .optional(),
   camera: cameraSchema.nullable().optional(),
 })

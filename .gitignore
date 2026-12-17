@@ -27,6 +27,9 @@ logs/
 *.db-wal
 *.db-shm
 
+# 外部素材下载产物（scripts/download-3d-models.mjs）
+downloads/
+
 # test / tooling output
 coverage/
 .vitest/

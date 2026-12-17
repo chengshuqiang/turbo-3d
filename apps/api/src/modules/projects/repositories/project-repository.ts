@@ -60,6 +60,7 @@ export class ProjectRepository {
       name: input.name,
       description: input.description ?? '',
       objects: input.objects ?? [],
+      groups: input.groups ?? [],
       camera: input.camera ?? null,
       createdAt: now,
       updatedAt: now,
@@ -81,6 +82,7 @@ export class ProjectRepository {
       name: input.name ?? existing.name,
       description: input.description ?? existing.description,
       objects: input.objects ?? existing.objects,
+      groups: input.groups ?? existing.groups,
       camera: input.camera === undefined ? existing.camera : input.camera,
       updatedAt: new Date().toISOString(),
     })
@@ -181,11 +183,58 @@ export class ProjectRepository {
   }
 
   private toProject(project: ProjectFile): Project {
+    const groups = this.normalizeGroupParents(project.groups)
     return {
       ...this.toSummary(project),
-      objects: project.objects,
+      objects: this.dropDanglingGroupReferences(project.objects, groups),
+      groups,
       camera: project.camera,
     }
+  }
+
+  /**
+   * 嵌套组的历史快照可能指向已删除的父组，或形成父子环。
+   * 读入时把这类 `parentGroupId` 丢掉，让受影响的组回到根级，避免层级渲染与变换合成无限递归。
+   */
+  private normalizeGroupParents(groups: ProjectFile['groups']): ProjectFile['groups'] {
+    const parentById = new Map(groups.map((group) => [group.id, group.parentGroupId]))
+    const withoutParent = (group: ProjectFile['groups'][number]) => {
+      const { parentGroupId: _invalidParentGroupId, ...rest } = group
+      return rest
+    }
+    return groups.map((group) => {
+      if (group.parentGroupId === undefined || !parentById.has(group.parentGroupId)) {
+        return group.parentGroupId === undefined ? group : withoutParent(group)
+      }
+      const visited = new Set([group.id])
+      let parentId: string | undefined = group.parentGroupId
+      while (parentId !== undefined) {
+        if (visited.has(parentId)) {
+          return withoutParent(group)
+        }
+        visited.add(parentId)
+        parentId = parentById.get(parentId)
+      }
+      return group
+    })
+  }
+
+  /**
+   * 旧快照可能给对象写了 `groupId` 却没有对应的组（历史数据只有 `groupName`），
+   * 读出来时丢掉悬空引用，让这些对象按“未分组”正常展示，而不是让后续保存被校验拒绝。
+   */
+  private dropDanglingGroupReferences(
+    objects: ProjectFile['objects'],
+    groups: ProjectFile['groups'],
+  ): ProjectFile['objects'] {
+    const groupIds = new Set(groups.map((group) => group.id))
+    return objects.map((object) => {
+      if (object.groupId === undefined || groupIds.has(object.groupId)) {
+        return object
+      }
+      const { groupId: _danglingGroupId, ...rest } = object
+      return rest
+    })
   }
 
   private toSummary(project: ProjectFile) {

@@ -3,8 +3,8 @@ import type { CreateProjectDto, UpdateProjectDto } from '@/modules/projects/dto/
 import { ApiError } from '@/common/api-error'
 import type { ProjectRepository } from '@/modules/projects/repositories/project-repository'
 import type { ProjectListQuery, ProjectListResult } from '@/types/index'
-import type { Project } from '@3d-studio/shared'
-import { createCarSceneSeed, PROJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
+import type { Project, SceneGroup, SceneObject } from '@3d-studio/shared'
+import { createCarSceneSeed, GROUP_MAX_DEPTH, PROJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
 import type { ProjectAssetRepository } from '@/modules/projects/repositories/project-asset-repository'
 
 const DEFAULT_PROJECT_NAME = '我的汽车'
@@ -15,6 +15,51 @@ const COPY_NAME_SUFFIX = ' 副本'
 function createCopyName(name: string): string {
   const base = name.slice(0, PROJECT_NAME_MAX_LENGTH - COPY_NAME_SUFFIX.length).trimEnd()
   return `${base}${COPY_NAME_SUFFIX}`
+}
+
+/**
+ * 组是一等场景实体：成员对象的 `groupId` 必须指向本场景已存在的组，
+ * 嵌套组的 `parentGroupId` 也必须存在、不成环且不超过嵌套上限。
+ */
+function assertSceneGroups(objects: readonly SceneObject[], groups: readonly SceneGroup[]): void {
+  const groupIds = new Set(groups.map((group) => group.id))
+  if (groupIds.size !== groups.length) {
+    throw ApiError.validation('组 ID 不能重复')
+  }
+  const parentById = new Map(groups.map((group) => [group.id, group.parentGroupId]))
+  for (const group of groups) {
+    if (group.parentGroupId === undefined) {
+      continue
+    }
+    if (group.parentGroupId === group.id) {
+      throw ApiError.validation(`组「${group.name}」不能作为自己的父组`)
+    }
+    if (!groupIds.has(group.parentGroupId)) {
+      throw ApiError.validation(`组「${group.name}」引用了不存在的父组`)
+    }
+  }
+  for (const group of groups) {
+    const visited = new Set([group.id])
+    let depth = 1
+    let parentId = parentById.get(group.id)
+    while (parentId !== undefined) {
+      if (visited.has(parentId)) {
+        throw ApiError.validation(`组「${group.name}」的父子关系存在循环引用`)
+      }
+      visited.add(parentId)
+      depth += 1
+      if (depth > GROUP_MAX_DEPTH) {
+        throw ApiError.validation(`组嵌套层数不能超过 ${GROUP_MAX_DEPTH} 层`)
+      }
+      parentId = parentById.get(parentId)
+    }
+  }
+  const dangling = objects.find(
+    (object) => object.groupId !== undefined && !groupIds.has(object.groupId),
+  )
+  if (dangling) {
+    throw ApiError.validation(`对象「${dangling.name}」引用了不存在的组`)
+  }
 }
 
 /** 项目用例与业务错误语义；持久化细节留给 Repository。 */
@@ -49,6 +94,7 @@ export class ProjectService {
       name: DEFAULT_PROJECT_NAME,
       description: DEFAULT_PROJECT_DESCRIPTION,
       objects: seed.objects,
+      groups: seed.groups,
       camera: seed.camera,
     })
   }
@@ -57,6 +103,7 @@ export class ProjectService {
     if (input.objects?.some((object) => object.type === 'importedMesh')) {
       throw ApiError.validation('请先创建并保存项目，再向项目导入模型资源')
     }
+    assertSceneGroups(input.objects ?? [], input.groups ?? [])
     return this.repository.create(userId, input)
   }
 
@@ -69,7 +116,7 @@ export class ProjectService {
   }
 
   update(id: string, userId: string, input: UpdateProjectDto): Project {
-    this.findById(id, userId)
+    const existing = this.findById(id, userId)
     for (const object of input.objects ?? []) {
       if (
         object.type === 'importedMesh' &&
@@ -78,6 +125,8 @@ export class ProjectService {
         throw ApiError.validation('导入模型必须引用当前项目内有效的 GLB 资源')
       }
     }
+    // 部分更新语义：未传入的字段沿用现有值，再按合并后的完整场景校验组引用。
+    assertSceneGroups(input.objects ?? existing.objects, input.groups ?? existing.groups)
     const project = this.repository.update(id, userId, input)
     if (!project) {
       throw ApiError.notFound('项目不存在或已被删除')
@@ -92,6 +141,7 @@ export class ProjectService {
       name: createCopyName(source.name),
       description: source.description,
       objects: source.objects,
+      groups: source.groups,
       camera: source.camera,
     })
     try {
