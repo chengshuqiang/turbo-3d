@@ -49,7 +49,7 @@ description: 浏览器端 3D 建模网站（Vue 3 + Element Plus + Three.js + Ex
 - 全部应用（含后端）的别名导入都不写扩展名：`@/utils/format`、`@/common/constant`。
   绝对不要写 `@/common/constant.js` 或 `@/common/constant.ts`——别名带 `.ts` 会触发 TS2877，
   带 `.js` 与源码不一致。
-- 后端相对导入（同目录文件、`test/` 辅助文件）统一书写 **`.ts`** 后缀，由
+- 后端与 `packages/*` 的相对导入（同目录文件、`test/` 辅助文件）统一书写 **`.ts`** 后缀，由
   `allowImportingTsExtensions` + `rewriteRelativeImportExtensions` 在构建阶段改写成 `.js`；
   不得写 `.js` 后缀，也不得省略后缀（Node ESM 运行时会找不到模块）。
 
@@ -277,6 +277,9 @@ pnpm typecheck        # tsc / vue-tsc
 pnpm test             # vitest（前后端）
 pnpm --filter @3d-studio/monitor-api test
 pnpm --filter @3d-studio/monitor-sdk test
+pnpm clean            # 清理 dist / .turbo / coverage / logs / *.log / *.tsbuildinfo
+pnpm clean:all        # 额外删除 node_modules 与 .pnpm-store
+pnpm clean:dry-run    # 预览将删除的条目与体积
 pnpm format           # Prettier 写入
 pnpm format:check     # Prettier 校验
 ```

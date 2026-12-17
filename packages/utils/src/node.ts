@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { JSON_INDENT_SPACES, PRIVATE_DIRECTORY_MODE, PRIVATE_FILE_MODE } from './constants.js'
-import type { TextFileWriteOptions } from './types/index.js'
+import { JSON_INDENT_SPACES, PRIVATE_DIRECTORY_MODE, PRIVATE_FILE_MODE } from './constants.ts'
+import type { TextFileWriteOptions } from './types/index.ts'
 
 /**
  * Node 侧文件读写工具。

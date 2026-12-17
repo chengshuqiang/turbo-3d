@@ -8,6 +8,8 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
+    // 相对导入统一书写 .ts 后缀，构建阶段再改写为 .js
+    "allowImportingTsExtensions": true,
     // 纯类型与常量包不依赖任何运行期全局类型
     "types": []
   },

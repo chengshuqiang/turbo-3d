@@ -4,7 +4,7 @@ import type {
   SceneGroup,
   SceneObject,
   Transform,
-} from './types.js'
+} from './types.ts'
 
 /** Increment when the shared car seed's persisted scene contract changes. */
 export const CAR_SCENE_SEED_SCHEMA_VERSION = 2 as const

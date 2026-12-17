@@ -71,6 +71,11 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',
+      // lint-staged 会从仓库根批量检查跨包文件；显式固定根目录，
+      // 避免 parser 在多个 tsconfig 候选目录之间出现歧义。
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
       // 同时允许浏览器与 Node 全局变量：monorepo 内前后端同仓库。
       globals: {
         ...globals.browser,

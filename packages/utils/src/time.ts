@@ -1,5 +1,5 @@
-import { DAY_MS, DEFAULT_LOCALE, EMPTY_TEXT, UTC_DATE_PATTERN } from './constants.js'
-import type { DateTimeFormatOptions } from './types/index.js'
+import { DAY_MS, DEFAULT_LOCALE, EMPTY_TEXT, UTC_DATE_PATTERN } from './constants.ts'
+import type { DateTimeFormatOptions } from './types/index.ts'
 
 /** 把字符串 / 时间戳 / Date 统一成 Date；空值与非法值返回 null。 */
 export function toDate(value: string | number | Date | null | undefined): Date | null {

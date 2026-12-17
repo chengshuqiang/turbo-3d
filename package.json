@@ -17,7 +17,9 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "clean": "turbo run clean",
+    "clean": "node scripts/clean.mjs",
+    "clean:all": "node scripts/clean.mjs --all",
+    "clean:dry-run": "node scripts/clean.mjs --dry-run",
     "prepare": "husky || true"
   },
   "devDependencies": {

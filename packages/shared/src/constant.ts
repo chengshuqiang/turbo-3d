@@ -1,4 +1,4 @@
-import type { GeometryParameterDefinition, GeometryParameterKey, PrimitiveType } from './types.js'
+import type { GeometryParameterDefinition, GeometryParameterKey, PrimitiveType } from './types.ts'
 
 /** API 版本前缀，前后端共用，避免任一侧硬编码。 */
 export const API_PREFIX = '/api/v1'

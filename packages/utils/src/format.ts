@@ -5,7 +5,7 @@ import {
   MINUTE_MS,
   PERCENT_DECIMAL_PLACES,
   SECOND_MS,
-} from './constants.js'
+} from './constants.ts'
 
 /** 时长展示：毫秒 → 自适应单位文本（ms / s / min）。 */
 export function formatDuration(ms?: number): string {

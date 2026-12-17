@@ -1,5 +1,9 @@
 {
   // 构建配置复用开发配置，仅在发布时排除测试文件
   "extends": "./tsconfig.json",
+  // 产物里的导入后缀由编译器从 .ts 改写为 .js
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": true
+  },
   "exclude": ["src/**/*.test.ts"]
 }

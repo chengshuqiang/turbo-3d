@@ -6,8 +6,8 @@ import type {
   SceneObject,
   Transform,
   Vec3,
-} from './types.js'
-import { createCarSceneSeed } from './car-scene-seed.js'
+} from './types.ts'
+import { createCarSceneSeed } from './car-scene-seed.ts'
 
 /** 项目模板标识；新增模板时同步补充场景构建逻辑。 */
 export type ProjectTemplateId = 'blank' | 'car' | 'room' | 'product' | 'city'
