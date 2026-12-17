@@ -76,6 +76,7 @@ const server = app.listen(config.port, config.host, () => {
     {
       host: config.host,
       port: config.port,
+      url: `http://${config.host}:${config.port}`,
       nodeEnv: config.nodeEnv,
       logToFile: config.logToFile,
     },
