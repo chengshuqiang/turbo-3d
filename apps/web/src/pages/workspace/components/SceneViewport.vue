@@ -125,7 +125,7 @@ defineExpose<SceneViewportExposed>({
       <span class="viewport__selection-type">组</span>
     </div>
 
-    <div v-if="isSupported" class="viewport__legend" aria-hidden="true">
+    <div v-if="isSupported" class="viewport__legend" role="note">
       左键旋转 · 滚轮缩放 · 右键平移
     </div>
   </div>
@@ -136,7 +136,7 @@ defineExpose<SceneViewportExposed>({
   position: relative;
   flex: 1 1 auto;
   min-height: 320px;
-  border-radius: 16px;
+  border-radius: var(--app-panel-radius);
   overflow: hidden;
   background: var(--app-viewport-bg);
   border: 1px solid var(--app-border);
@@ -156,7 +156,7 @@ defineExpose<SceneViewportExposed>({
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--app-space-xl);
   background: var(--app-surface);
 }
 
@@ -168,20 +168,20 @@ defineExpose<SceneViewportExposed>({
   display: grid;
   gap: 5px;
   min-width: 240px;
-  padding: 16px 20px;
-  border-radius: 14px;
+  padding: var(--app-space-lg) 20px;
+  border-radius: var(--app-panel-radius);
   background: color-mix(in srgb, var(--app-surface) 94%, transparent);
   border: 1px solid var(--app-border);
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   text-align: center;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
+  box-shadow: var(--app-overlay-shadow);
 }
 
 .viewport__hint strong {
   color: var(--app-text-primary);
-  font-size: 14px;
+  font-size: var(--app-font-md);
   font-weight: 600;
 }
 
@@ -191,13 +191,13 @@ defineExpose<SceneViewportExposed>({
   bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-xs);
   max-width: min(60%, 360px);
-  padding: 7px 10px;
+  padding: 7px var(--app-space-sm);
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   background: color-mix(in srgb, var(--app-surface) 94%, transparent);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 5%);
+  box-shadow: var(--app-panel-shadow);
   pointer-events: none;
 }
 
@@ -212,7 +212,7 @@ defineExpose<SceneViewportExposed>({
 .viewport__selection-name {
   overflow: hidden;
   color: var(--app-text-primary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,7 +220,7 @@ defineExpose<SceneViewportExposed>({
 
 .viewport__selection-type {
   color: var(--app-text-secondary);
-  font-size: 11px;
+  font-size: var(--app-font-xs);
   white-space: nowrap;
 }
 
@@ -230,8 +230,8 @@ defineExpose<SceneViewportExposed>({
   bottom: 13px;
   padding: 5px 9px;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: var(--app-control-radius);
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
   background: color-mix(in srgb, var(--app-surface) 94%, transparent);
   pointer-events: none;

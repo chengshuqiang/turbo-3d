@@ -200,7 +200,7 @@ function finishDrop(parentGroupId: string | null): void {
   height: 100%;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
   overflow: hidden;
 }
@@ -209,7 +209,7 @@ function finishDrop(parentGroupId: string | null): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 15px;
+  padding: var(--app-panel-header-padding);
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -220,39 +220,39 @@ function finishDrop(parentGroupId: string | null): void {
 
 .panel__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--app-font-md);
   font-weight: 600;
   color: var(--app-text-primary);
 }
 
 .panel__subtitle {
   color: var(--app-text-secondary);
-  font-size: 11px;
+  font-size: var(--app-font-xs);
 }
 
 .panel__actions {
   display: flex;
-  gap: 8px;
-  padding: 10px 12px 0;
+  gap: var(--app-space-xs);
+  padding: var(--app-space-sm) var(--app-space-md) 0;
 }
 
 .panel__hint {
-  margin: 8px 12px 0;
+  margin: var(--app-space-xs) var(--app-space-md) 0;
   color: var(--app-text-secondary);
-  font-size: 11px;
+  font-size: var(--app-font-xs);
   line-height: 1.5;
 }
 
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 10px;
+  padding: var(--app-space-sm);
 }
 
 .object-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--app-space-2xs);
   min-height: 100%;
   margin: 0;
   padding: 0;

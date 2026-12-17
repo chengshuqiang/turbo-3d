@@ -274,7 +274,7 @@ const {
   height: 100%;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
   overflow: hidden;
 }
@@ -283,7 +283,7 @@ const {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 15px;
+  padding: var(--app-panel-header-padding);
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -295,7 +295,7 @@ const {
 
 .panel__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--app-font-md);
   font-weight: 600;
   color: var(--app-text-primary);
 }
@@ -303,7 +303,7 @@ const {
 .panel__subtitle {
   overflow: hidden;
   color: var(--app-text-secondary);
-  font-size: 11px;
+  font-size: var(--app-font-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -311,20 +311,20 @@ const {
 .panel__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 14px;
+  padding: var(--app-panel-padding);
 }
 
 .properties {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--app-space-md);
 }
 
 .properties__divider {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--app-space-xs);
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
@@ -336,28 +336,28 @@ const {
 }
 
 .properties__delete {
-  margin-top: 4px;
+  margin-top: var(--app-space-2xs);
   align-self: flex-start;
 }
 
 .properties__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
 :deep(.el-form-item) {
-  margin-bottom: 10px;
+  margin-bottom: var(--app-space-sm);
 }
 
 :deep(.el-form-item__label) {
-  padding-bottom: 4px;
-  font-size: 13px;
+  padding-bottom: var(--app-space-2xs);
+  font-size: var(--app-font-sm);
   color: var(--app-text-secondary);
 }
 
 :deep(.properties__geometry-heading) {
-  margin: 4px 0 0;
+  margin: var(--app-space-2xs) 0 0;
 }
 
 :deep(.properties__geometry-heading .el-form-item__label) {

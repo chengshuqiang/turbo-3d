@@ -66,13 +66,15 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
         type="button"
         class="object-item__select"
         :aria-pressed="selected"
-        title="单击选中，Ctrl/⌘ 多选，Shift 连选，双击重命名，拖动可移入组"
+        title="单击选中，Ctrl/⌘ 多选，Shift 连选，双击重命名，Delete 删除，拖动可移入组"
         @click="emit('activate', $event)"
         @dblclick="startRename(object)"
+        @keydown.delete.prevent="emit('remove', object.id)"
       >
         <span class="object-item__name">{{ object.name }}</span>
         <span
           class="object-item__color"
+          role="img"
           :style="{ backgroundColor: object.color }"
           :aria-label="`颜色 ${object.color}`"
         />
@@ -98,9 +100,9 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .object-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  gap: var(--app-space-xs);
+  padding: 6px var(--app-space-xs);
+  border-radius: var(--app-control-radius);
   border: 1px solid transparent;
   transition:
     background-color 0.15s ease,
@@ -132,7 +134,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--app-space-xs);
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -147,12 +149,12 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .object-item__select:focus-visible {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--app-radius-xs);
 }
 
 .object-item__name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   color: var(--app-text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -168,7 +170,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 
 .object-item__type {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
@@ -180,7 +182,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--app-control-radius-sm);
   background: transparent;
   color: var(--app-text-secondary);
   cursor: pointer;

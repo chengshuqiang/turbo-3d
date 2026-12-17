@@ -38,6 +38,7 @@ export const MAX_ERROR_ROWS = 20
 export const MAX_RANKING_ROWS = 10
 export const MAX_ERROR_TYPES = 8
 
+/** 图表配色：ECharts 无法读取 CSS 变量，取值与 src/styles/global.css 的 --monitor-* 保持一致。 */
 export const CHART_COLORS = [
   '#12b981',
   '#38bdf8',

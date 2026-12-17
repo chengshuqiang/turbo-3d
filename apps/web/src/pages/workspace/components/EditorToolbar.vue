@@ -216,30 +216,30 @@ function requestImport(): void {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: var(--app-space-sm) 14px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
 }
 
 .toolbar__group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-xs);
   flex-wrap: wrap;
 }
 
 .toolbar__group-label {
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   font-weight: 600;
   margin-right: 2px;
 }
 
 .toolbar__shortcut {
-  margin-left: 4px;
-  font-size: 12px;
+  margin-left: var(--app-space-2xs);
+  font-size: var(--app-font-xs);
   opacity: 0.65;
   font-variant-numeric: tabular-nums;
 }

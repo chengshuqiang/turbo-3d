@@ -139,7 +139,7 @@ function handleTemplateCommand(command: string | number | object): void {
 .library {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--app-space-md);
   height: 100%;
 }
 
@@ -147,26 +147,26 @@ function handleTemplateCommand(command: string | number | object): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--app-space-md);
 }
 
 .library__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--app-space-xs);
 }
 
 .library__count {
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
 .library__error {
-  margin-bottom: 4px;
+  margin-bottom: var(--app-space-2xs);
 }
 
 .library__pagination {
   display: flex;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-top: var(--app-space-2xs);
 }
 </style>

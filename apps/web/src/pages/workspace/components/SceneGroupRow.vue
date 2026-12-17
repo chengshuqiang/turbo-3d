@@ -95,9 +95,10 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
         type="button"
         class="group-item__select"
         :aria-pressed="selected"
-        title="单击选中组，Ctrl/⌘ 多选，Shift 连选，双击重命名，拖动可移入其他组"
+        title="单击选中组，Ctrl/⌘ 多选，Shift 连选，双击重命名，Delete 删除，拖动可移入其他组"
         @click="emit('activate', $event)"
         @dblclick="startRename(group)"
+        @keydown.delete.prevent="emit('delete-group', group.id)"
       >
         <el-icon class="group-item__icon"><Folder /></el-icon>
         <span class="group-item__name">{{ group.name }}</span>
@@ -136,8 +137,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 6px var(--app-space-xs);
+  border-radius: var(--app-control-radius);
   border: 1px solid transparent;
   background: var(--app-surface-hover);
   transition:
@@ -171,7 +172,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .group-item__select {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-xs);
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -186,7 +187,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .group-item__select:focus-visible {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--app-radius-xs);
 }
 
 .group-item__icon {
@@ -196,7 +197,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 
 .group-item__name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   font-weight: 600;
   color: var(--app-text-primary);
   text-overflow: ellipsis;
@@ -206,7 +207,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .group-item__count {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
@@ -214,11 +215,11 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--app-control-radius-sm);
   background: transparent;
   color: var(--app-text-secondary);
   cursor: pointer;

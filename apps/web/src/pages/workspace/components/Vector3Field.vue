@@ -60,7 +60,7 @@ function handleChange(axis: AxisKey, value: number | null | undefined): void {
 }
 
 .vector-field__label {
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   color: var(--app-text-secondary);
 }
 
@@ -73,28 +73,28 @@ function handleChange(axis: AxisKey, value: number | null | undefined): void {
 .vector-field__item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--app-space-2xs);
 }
 
 .vector-field__axis {
   flex: 0 0 auto;
   width: 14px;
-  font-size: 11px;
+  font-size: var(--app-font-xs);
   font-weight: 600;
   text-align: center;
   color: var(--app-text-secondary);
 }
 
 .vector-field__axis--x {
-  color: var(--error-color);
+  color: var(--app-axis-x);
 }
 
 .vector-field__axis--y {
-  color: var(--primary-color);
+  color: var(--app-axis-y);
 }
 
 .vector-field__axis--z {
-  color: #2f6fd0;
+  color: var(--app-axis-z);
 }
 
 .vector-field__number {

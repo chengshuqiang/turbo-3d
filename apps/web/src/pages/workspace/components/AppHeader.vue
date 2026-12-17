@@ -113,9 +113,9 @@ function handleUserMenuCommand(command: string): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--app-space-lg);
   min-height: var(--app-header-height);
-  padding: 8px 18px;
+  padding: var(--app-space-xs) 18px;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
   flex: 0 0 auto;
@@ -124,7 +124,7 @@ function handleUserMenuCommand(command: string): void {
 .app-header__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--app-space-sm);
   min-width: 0;
 }
 
@@ -134,10 +134,10 @@ function handleUserMenuCommand(command: string): void {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   background: var(--primary-color);
   color: var(--bg-color-container);
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   font-weight: 700;
   letter-spacing: 0.5px;
   flex: 0 0 auto;
@@ -146,7 +146,7 @@ function handleUserMenuCommand(command: string): void {
 .app-header__title {
   overflow: hidden;
   color: var(--app-text-primary);
-  font-size: 15px;
+  font-size: var(--app-font-lg);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,12 +155,12 @@ function handleUserMenuCommand(command: string): void {
 .app-header__user-trigger {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-xs);
   min-width: 0;
   max-width: 260px;
-  padding: 4px 8px;
+  padding: var(--app-space-2xs) var(--app-space-xs);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
   background: transparent;
   color: var(--app-text-primary);
   cursor: pointer;
@@ -186,23 +186,23 @@ function handleUserMenuCommand(command: string): void {
 .app-header__user-email {
   overflow: hidden;
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .app-header__user-chevron {
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   flex: 0 0 auto;
 }
 
 .project-toolbar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--app-space-lg);
   min-height: 58px;
-  padding: 8px 18px;
+  padding: var(--app-space-xs) 18px;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
   flex: 0 0 auto;
@@ -212,7 +212,7 @@ function handleUserMenuCommand(command: string): void {
 .project-toolbar__details {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-xs);
 }
 
 .project-toolbar__actions {
@@ -226,7 +226,7 @@ function handleUserMenuCommand(command: string): void {
 
 .project-toolbar__label {
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   white-space: nowrap;
 }
 
@@ -237,32 +237,32 @@ function handleUserMenuCommand(command: string): void {
 
 .project-toolbar__saved-at {
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   white-space: nowrap;
 }
 
 @media (max-width: 760px) {
   .app-header {
-    gap: 8px;
-    padding: 8px 12px;
+    gap: var(--app-space-xs);
+    padding: var(--app-space-xs) var(--app-space-md);
   }
 
   .app-header__user-trigger {
     max-width: 190px;
     gap: 6px;
-    padding: 4px;
+    padding: var(--app-space-2xs);
   }
 
   .app-header__user-email {
     max-width: 135px;
-    font-size: 12px;
+    font-size: var(--app-font-xs);
   }
 
   .project-toolbar {
     align-items: flex-start;
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: var(--app-space-sm);
+    padding: var(--app-space-sm) var(--app-space-md);
   }
 
   .project-toolbar__actions {

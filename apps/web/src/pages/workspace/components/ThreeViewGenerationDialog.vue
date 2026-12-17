@@ -72,31 +72,31 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
 
 <style scoped>
 .generation-note {
-  margin: 0 0 16px;
+  margin: 0 0 var(--app-space-lg);
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: var(--app-font-sm);
   line-height: 1.6;
 }
 
 .view-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--app-space-md);
 }
 
 .view-card {
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: var(--app-space-sm);
   min-width: 0;
-  padding: 12px;
+  padding: var(--app-space-md);
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--app-control-radius);
 }
 
 .view-card h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--app-font-sm);
 }
 
 .view-card img,
@@ -107,9 +107,9 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
   object-fit: contain;
   place-items: center;
   background: var(--app-viewport-bg);
-  border-radius: 6px;
+  border-radius: var(--app-control-radius-sm);
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
 }
 
 .view-actions {
@@ -120,7 +120,7 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
 
 .view-upload {
   color: var(--primary-color);
-  font-size: 12px;
+  font-size: var(--app-font-xs);
   cursor: pointer;
 }
 
@@ -144,7 +144,7 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
 }
 
 .task-result {
-  margin-top: 16px;
+  margin-top: var(--app-space-lg);
 }
 
 @media (max-width: 620px) {

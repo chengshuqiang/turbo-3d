@@ -29,12 +29,12 @@ onMounted(() => {
   min-height: 100%;
   place-content: center;
   justify-items: center;
-  gap: 12px;
+  gap: var(--app-space-md);
   color: var(--text-color-secondary);
 }
 
 .auth-startup__spinner {
   color: var(--primary-color);
-  font-size: 26px;
+  font-size: var(--app-font-title);
 }
 </style>
