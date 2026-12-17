@@ -8,6 +8,20 @@ export const MAX_BATCH_SIZE_LIMIT = 500
 export const DEFAULT_MAX_QUEUE_SIZE = 500
 export const MAX_QUEUE_SIZE_LIMIT = 10_000
 
+/** API 请求数据本地暂存阈值：攒够这么多条触发一次上报。 */
+export const DEFAULT_API_BATCH_SIZE = 10
+
+/** sendBeacon 载荷上限：超过后降级为 XMLHttpRequest。 */
+export const MAX_BEACON_PAYLOAD_BYTES = 64 * 1024
+
+/** 会话级错误去重：已上报 errorId 的存储键与容量上限。 */
+export const ERROR_DEDUPE_STORAGE_KEY = 'monitor:error-seen'
+export const MAX_ERROR_DEDUPE_ENTRIES = 200
+
+/** 错误唯一 ID：散列盐值与长度（与设备指纹一致，16 位十六进制）。 */
+export const ERROR_ID_HASH_SEED = '3d-studio:monitor:error:v1'
+export const ERROR_ID_LENGTH = 16
+
 /** 上报接口路径，固定由 baseUrl 拼接。 */
 export const EVENTS_API_PATH = '/api/v1/events'
 

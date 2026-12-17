@@ -1,8 +1,8 @@
 /** SDK 内部运行时契约：采集器、队列与会话之间的类型。 */
 
-import type { MonitorDevice } from './device.js'
-import type { MonitorPage, TrackEvent } from './event.js'
-import type { ResolvedMonitorOptions, RouterLocationLike, StorageLike } from './options.js'
+import type { MonitorDevice } from './device.ts'
+import type { TrackEvent } from './event.ts'
+import type { StorageLike, RouterLocationLike } from './options.ts'
 
 /** 采集器返回的卸载函数。 */
 export type Cleanup = () => void
@@ -32,13 +32,18 @@ export interface PageLifecycleHooks {
   resume(): void
 }
 
+/** 事件队列的上报通道：由内核注入，可替换为 beacon / XHR / fetch。 */
+export interface EventTransport {
+  send(url: string, body: string): Promise<boolean>
+}
+
 /** 事件队列入参。 */
 export interface EventQueueOptions {
   baseUrl: string
   batchSize: number
   maxQueueSize: number
   sampleRate: number
-  fetch?: typeof fetch | undefined
+  transport: EventTransport
 }
 
 /** 事件工厂上下文：应用与环境的稳定标识，以及一次性采集的设备画像。 */
@@ -60,12 +65,7 @@ export interface EventSink {
   track(input: TrackEvent): void
 }
 
-/** 采集器与主流程共享的上下文。 */
-export interface MonitorContext extends EventSink {
-  readonly options: ResolvedMonitorOptions
-  flush(): Promise<void>
-  currentPage(route?: RouterLocationLike): MonitorPage
-  leave(): void
-  resume(): void
-  isRunning(): boolean
+/** 错误采集器的接收端：统一走内核的错误上报（带 errorId 与会话去重）。 */
+export interface ErrorEventSink {
+  reportError(input: TrackEvent): void
 }

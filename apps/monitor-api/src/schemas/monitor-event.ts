@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   DEVICE_FINGERPRINT_PATTERN,
+  ERROR_ID_PATTERN,
   EVENT_CATEGORIES,
   MAX_APP_ID_LENGTH,
   MAX_APP_NAME_LENGTH,
@@ -100,6 +101,7 @@ export const MonitorEventSchema = z
     appId: boundedString(MAX_APP_ID_LENGTH).optional(),
     environment: boundedString(MAX_ENVIRONMENT_LENGTH),
     timestamp: z.iso.datetime().max(MAX_TIMESTAMP_LENGTH),
+    errorId: z.string().regex(ERROR_ID_PATTERN, 'Invalid error id').optional(),
     device: deviceSchema.optional(),
     page: z
       .object({

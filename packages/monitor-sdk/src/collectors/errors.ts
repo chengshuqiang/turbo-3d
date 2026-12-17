@@ -1,9 +1,9 @@
-import { MAX_ERROR_NAME_LENGTH } from '../constants.js'
-import type { VueAppAdapter, VueErrorHandler } from '../types/options.js'
-import type { Cleanup, EventSink } from '../types/runtime.js'
-import { addListener, noop } from '../utils/dom.js'
-import { describeError } from '../utils/error.js'
-import { sanitizeText } from '../utils/privacy.js'
+import { MAX_ERROR_NAME_LENGTH } from '../constants.ts'
+import type { VueAppAdapter, VueErrorHandler } from '../types/options.ts'
+import type { Cleanup, ErrorEventSink } from '../types/runtime.ts'
+import { addListener, noop } from '../utils/dom.ts'
+import { describeError } from '../utils/error.ts'
+import { sanitizeText } from '../utils/privacy.ts'
 
 /**
  * 浏览器错误分类：
@@ -11,7 +11,7 @@ import { sanitizeText } from '../utils/privacy.js'
  * - 无 error / message 的 window.error → resource-error（资源加载失败）
  * - unhandledrejection → js-error
  */
-export function collectBrowserErrors(sink: EventSink): Cleanup {
+export function collectBrowserErrors(sink: ErrorEventSink): Cleanup {
   if (typeof window === 'undefined') return noop
   const cleanups = [
     addListener(
@@ -19,7 +19,7 @@ export function collectBrowserErrors(sink: EventSink): Cleanup {
       'error',
       ((event: ErrorEvent) => {
         if (event.error || event.message) {
-          sink.track({
+          sink.reportError({
             category: 'js-error',
             error: event.error
               ? describeError(event.error)
@@ -27,7 +27,7 @@ export function collectBrowserErrors(sink: EventSink): Cleanup {
           })
           return
         }
-        sink.track({
+        sink.reportError({
           category: 'resource-error',
           error: { name: 'ResourceError', message: 'A resource failed to load' },
         })
@@ -35,7 +35,7 @@ export function collectBrowserErrors(sink: EventSink): Cleanup {
       true,
     ),
     addListener(window, 'unhandledrejection', ((event: PromiseRejectionEvent) => {
-      sink.track({ category: 'js-error', error: describeError(event.reason) })
+      sink.reportError({ category: 'js-error', error: describeError(event.reason) })
     }) as EventListener),
   ]
   return () => {
@@ -44,13 +44,13 @@ export function collectBrowserErrors(sink: EventSink): Cleanup {
 }
 
 /** Vue 全局错误处理：包装后透传原有 handler。 */
-export function collectVueErrors(app: VueAppAdapter, sink: EventSink): Cleanup {
+export function collectVueErrors(app: VueAppAdapter, sink: ErrorEventSink): Cleanup {
   const config = app?.config
   if (!config || typeof config !== 'object') return noop
   const previous = config.errorHandler
   const wrapper: VueErrorHandler = (error, instance, info) => {
     const details = describeError(error)
-    sink.track({
+    sink.reportError({
       category: 'js-error',
       error: {
         ...details,

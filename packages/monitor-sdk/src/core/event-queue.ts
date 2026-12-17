@@ -1,20 +1,21 @@
-import { EVENTS_API_PATH } from '../constants.js'
-import type { MonitorEvent } from '../types/event.js'
-import type { EventQueueOptions } from '../types/runtime.js'
+import { EVENTS_API_PATH } from '../constants.ts'
+import type { MonitorEvent } from '../types/event.ts'
+import type { EventQueueOptions } from '../types/runtime.ts'
 
-/** 有界事件队列：采样、批量、失败回填与丢弃最旧。 */
+/**
+ * 有界事件队列：采样、批量、失败回填与丢弃最旧。
+ *
+ * 上报时机由调用方决定：`push(event, true)` 用于 PV、错误与自定义行为（触发即发），
+ * `push(event, false)` 用于接口数据等按批量阈值发送的事件。
+ */
 export class EventQueue {
   private readonly events: MonitorEvent[] = []
   private readonly endpoint: string
-  private readonly fetcher: typeof fetch | undefined
   private dropped = 0
   private task: Promise<void> | undefined
 
   constructor(private readonly options: EventQueueOptions) {
     this.endpoint = `${options.baseUrl.replace(/\/+$/, '')}${EVENTS_API_PATH}`
-    this.fetcher =
-      options.fetch ??
-      (typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : undefined)
   }
 
   get size(): number {
@@ -25,24 +26,22 @@ export class EventQueue {
     return this.dropped
   }
 
-  push(event: MonitorEvent): void {
+  push(event: MonitorEvent, immediate = false): void {
     if (this.options.sampleRate < 1 && Math.random() >= this.options.sampleRate) return
     if (this.events.length >= this.options.maxQueueSize) {
       this.events.shift()
       this.dropped += 1
     }
     this.events.push(event)
-    if (this.events.length >= this.options.batchSize) void this.flush()
+    if (immediate || this.events.length >= this.options.batchSize) void this.flush()
   }
 
   flush(): Promise<void> {
     if (this.task) {
       return this.task.then(() => (this.events.length > 0 ? this.flush() : undefined))
     }
-    const fetcher = this.fetcher
-    if (this.events.length === 0 || !fetcher) return Promise.resolve()
-    const batchCount = Math.ceil(this.events.length / this.options.batchSize)
-    const task = this.flushBatches(batchCount, fetcher)
+    if (this.events.length === 0) return Promise.resolve()
+    const task = this.flushBatches()
       .catch(() => false)
       .then((succeeded) => {
         this.task = undefined
@@ -52,19 +51,14 @@ export class EventQueue {
     return task
   }
 
-  private async flushBatches(batchCount: number, fetcher: typeof fetch): Promise<boolean> {
-    for (let index = 0; index < batchCount && this.events.length > 0; index += 1) {
+  private async flushBatches(): Promise<boolean> {
+    while (this.events.length > 0) {
       const batch = this.events.splice(0, this.options.batchSize)
-      try {
-        const response = await fetcher(this.endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'omit',
-          keepalive: true,
-          body: JSON.stringify({ events: batch }),
-        })
-        if (!response.ok) throw new Error('Monitor transport rejected the batch')
-      } catch {
+      const succeeded = await this.options.transport.send(
+        this.endpoint,
+        JSON.stringify({ events: batch }),
+      )
+      if (!succeeded) {
         this.restore(batch)
         return false
       }

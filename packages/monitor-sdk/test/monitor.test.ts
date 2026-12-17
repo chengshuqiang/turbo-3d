@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BrowserMonitor } from '../src/core/browser-monitor.js'
-import { createDeviceProfile } from '../src/utils/device.js'
+import { BrowserMonitor } from '../src/core/browser-monitor.ts'
+import { createDeviceProfile } from '../src/utils/device.ts'
 import type {
   MonitorEvent,
   MonitorOptions,
   RouterAdapter,
   StorageLike,
   VueAppAdapter,
-} from '../src/types/index.js'
+} from '../src/types/index.ts'
 
 const responseFetch: typeof fetch = async () => new Response(null, { status: 202 })
 
@@ -140,14 +140,14 @@ describe('BrowserMonitor', () => {
     expect(reloadEvent?.page?.refreshAt).toBeTypeOf('string')
   })
 
-  it('splits the queue into bounded batches at the monitor endpoint', async () => {
+  it('splits queued api events into bounded batches at the monitor endpoint', async () => {
     const send = vi.fn(
       async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 202 }),
     )
     const monitor = createMonitor({ batchSize: 2 }, send as typeof fetch)
-    monitor.track({ category: 'custom', custom: { name: 'one' } })
-    monitor.track({ category: 'custom', custom: { name: 'two' } })
-    monitor.track({ category: 'custom', custom: { name: 'three' } })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 1, success: true })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 2, success: true })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 3, success: true })
 
     await monitor.flush()
 
@@ -168,14 +168,91 @@ describe('BrowserMonitor', () => {
       return new Response(null, { status: 202 })
     }
     const monitor = createMonitor({ maxQueueSize: 2, batchSize: 20 }, fetcher)
-    monitor.track({ category: 'custom', custom: { name: 'first' } })
-    monitor.track({ category: 'custom', custom: { name: 'second' } })
-    monitor.track({ category: 'custom', custom: { name: 'third' } })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 1, success: true })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 2, success: true })
+    monitor.track({ category: 'api', method: 'GET', durationMs: 3, success: true })
 
     expect(monitor.queueSize).toBe(2)
     expect(monitor.droppedCount).toBe(1)
     await monitor.flush()
-    expect(sent.flat().map((event) => event.custom?.name)).toEqual(['second', 'third'])
+    expect(sent.flat().map((event) => event.durationMs)).toEqual([2, 3])
+  })
+
+  it('reports custom behavior immediately without waiting for a batch', async () => {
+    const send = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 202 }),
+    )
+    const monitor = createMonitor({ batchSize: 20 }, send as typeof fetch)
+    monitor.track({ category: 'custom', custom: { name: 'click' } })
+
+    expect(send).toHaveBeenCalledOnce()
+    expect(JSON.parse(String(send.mock.calls[0]?.[1]?.body)).events[0].custom?.name).toBe('click')
+  })
+
+  it('flushes api events when the local api batch reaches the configured threshold', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 })),
+    )
+    const send = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 202 }),
+    )
+    const monitor = createMonitor({ captureApi: true, apiBatchSize: 2 }, send as typeof fetch)
+
+    monitor.start()
+    const sendsAfterStart = send.mock.calls.length
+    await globalThis.fetch('/one')
+    await globalThis.fetch('/two')
+    monitor.stop()
+    await monitor.flush()
+
+    expect(send.mock.calls.length).toBeGreaterThan(sendsAfterStart)
+  })
+
+  it('deduplicates identical errors within a session and reports them again in a new session', async () => {
+    const windowTarget = new EventTarget()
+    vi.stubGlobal('window', windowTarget)
+    const storage = createSessionStorage()
+    const sent: MonitorEvent[][] = []
+    const fetcher: typeof fetch = async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)).events as MonitorEvent[])
+      return new Response(null, { status: 202 })
+    }
+    const rejection = () =>
+      Object.assign(new Event('unhandledrejection'), { reason: new Error('boom') })
+
+    const first = createMonitor({ captureErrors: true, sessionStorage: storage }, fetcher)
+    first.start()
+    windowTarget.dispatchEvent(rejection())
+    windowTarget.dispatchEvent(rejection())
+    first.stop()
+    await first.flush()
+
+    const firstErrors = sent.flat().filter((event) => event.category === 'js-error')
+    expect(firstErrors).toHaveLength(1)
+    expect(firstErrors[0]?.errorId).toMatch(/^[0-9a-f]{16}$/)
+    const errorId = firstErrors[0]?.errorId
+
+    sent.length = 0
+    const second = createMonitor({ captureErrors: true, sessionStorage: storage }, fetcher)
+    second.start()
+    windowTarget.dispatchEvent(rejection())
+    second.stop()
+    await second.flush()
+    expect(sent.flat().filter((event) => event.category === 'js-error')).toHaveLength(0)
+
+    sent.length = 0
+    const third = createMonitor(
+      { captureErrors: true, sessionStorage: createSessionStorage() },
+      fetcher,
+    )
+    third.start()
+    windowTarget.dispatchEvent(rejection())
+    third.stop()
+    await third.flush()
+    const thirdErrors = sent.flat().filter((event) => event.category === 'js-error')
+    expect(thirdErrors).toHaveLength(1)
+    expect(thirdErrors[0]?.errorId).toBe(errorId)
   })
 
   it('strips URL details, identifiers, secrets, and non-primitive custom fields', async () => {

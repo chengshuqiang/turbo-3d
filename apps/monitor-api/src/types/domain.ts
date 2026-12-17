@@ -56,6 +56,8 @@ export interface MonitorEvent {
   appId?: string
   environment: string
   timestamp: string
+  /** 错误唯一 ID：客户端用于会话去重，服务端用于聚合相同错误。 */
+  errorId?: string
   device?: MonitorDevice
   page?: MonitorPage
   durationMs?: number

@@ -8,24 +8,10 @@ import {
   MAX_DEVICE_PLATFORM_LENGTH,
   MAX_DEVICE_TIMEZONE_LENGTH,
   MAX_DEVICE_USER_AGENT_LENGTH,
-} from '../constants.js'
-import type { DeviceSignals, MonitorDevice } from '../types/device.js'
-import { sanitizeText } from './privacy.js'
-
-const FNV_OFFSET_BASIS = 0xcbf29ce484222325n
-const FNV_PRIME = 0x100000001b3n
-const UINT64_MASK = 0xffffffffffffffffn
-
-/** FNV-1a 64 位散列，输出 16 位十六进制；单向且与输入顺序强相关。 */
-export function hashDeviceSignals(signals: readonly string[]): string {
-  const input = signals.join('|')
-  let hash = FNV_OFFSET_BASIS
-  for (let index = 0; index < input.length; index += 1) {
-    hash ^= BigInt(input.charCodeAt(index))
-    hash = (hash * FNV_PRIME) & UINT64_MASK
-  }
-  return hash.toString(16).padStart(16, '0')
-}
+} from '../constants.ts'
+import type { DeviceSignals, MonitorDevice } from '../types/device.ts'
+import { hashSignals } from './hash.ts'
+import { sanitizeText } from './privacy.ts'
 
 function boundedInteger(value: number | undefined, min: number, max: number): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
@@ -67,7 +53,7 @@ export function createDeviceProfile(signals: DeviceSignals): MonitorDevice {
     MAX_DEVICE_HARDWARE_CONCURRENCY,
   )
 
-  const fingerprint = hashDeviceSignals([
+  const fingerprint = hashSignals([
     FINGERPRINT_HASH_SEED,
     userAgent,
     platform,

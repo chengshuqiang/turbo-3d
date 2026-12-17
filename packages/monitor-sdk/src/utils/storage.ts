@@ -1,4 +1,4 @@
-import type { StorageLike } from '../types/options.js'
+import type { StorageLike } from '../types/options.ts'
 
 /** 解析会话标记存储，隐私模式下访问会抛错，统一降级为不可用。 */
 export function resolveSessionStorage(custom?: StorageLike): StorageLike | undefined {

@@ -62,6 +62,8 @@ export const MAX_CUSTOM_VALUE_LENGTH = 1024
 
 /** 设备指纹与设备画像字段上限。 */
 export const DEVICE_FINGERPRINT_PATTERN = /^[0-9a-f]{16}$/
+/** 错误唯一 ID：与 SDK 一致，16 位十六进制散列，用于聚合相同错误。 */
+export const ERROR_ID_PATTERN = /^[0-9a-f]{16}$/
 export const MAX_DEVICE_USER_AGENT_LENGTH = 256
 export const MAX_DEVICE_PLATFORM_LENGTH = 64
 export const MAX_DEVICE_LANGUAGE_LENGTH = 32

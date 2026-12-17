@@ -3,13 +3,13 @@ import {
   MAX_METHOD_LENGTH,
   MAX_METRIC_NAME_LENGTH,
   MAX_METRIC_UNIT_LENGTH,
-} from '../constants.js'
-import type { MonitorEvent, TrackEvent } from '../types/event.js'
-import type { EventFactoryContext } from '../types/runtime.js'
-import type { PageSessionView } from '../types/session.js'
-import { createEventId } from '../utils/id.js'
-import { sanitizeCustom, sanitizePage, sanitizeText } from '../utils/privacy.js'
-import { clampDuration } from '../utils/time.js'
+} from '../constants.ts'
+import type { MonitorEvent, TrackEvent } from '../types/event.ts'
+import type { EventFactoryContext } from '../types/runtime.ts'
+import type { PageSessionView } from '../types/session.ts'
+import { createEventId } from '../utils/id.ts'
+import { sanitizeCustom, sanitizePage, sanitizeText } from '../utils/privacy.ts'
+import { clampDuration } from '../utils/time.ts'
 
 /** 把业务入参转换为可上报事件，所有可变文本在这里完成清洗。 */
 export function createEvent(

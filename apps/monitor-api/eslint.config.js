@@ -8,6 +8,12 @@ export default tseslint.config(
   // 服务端源码与测试使用同一套规则。
   {
     files: ['src/**/*.ts', 'test/**/*.ts'],
+    languageOptions: {
+      // 从仓库根批量 lint（lint-staged）时固定本服务目录，避免 tsconfig 候选歧义。
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     rules: {
       // 禁止隐式 any：上报数据必须经过 schema 校验后才进入业务层。
       '@typescript-eslint/no-explicit-any': 'error',

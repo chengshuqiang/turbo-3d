@@ -1,5 +1,5 @@
-import type { MonitorCustom, MonitorEvent, MonitorPage } from '../types/event.js'
-import type { PageSessionView } from '../types/session.js'
+import type { MonitorCustom, MonitorEvent, MonitorPage } from '../types/event.ts'
+import type { PageSessionView } from '../types/session.ts'
 import {
   BEARER,
   DYNAMIC_PATH_ID,
@@ -17,7 +17,7 @@ import {
   SECRET_KEY,
   URL_WITH_QUERY,
   UUID,
-} from '../constants.js'
+} from '../constants.ts'
 
 /** 去掉查询串、hash、凭证、邮箱、长 ID 等敏感片段。 */
 export function sanitizeText(value: unknown, maxLength = MAX_TEXT_LENGTH): string {

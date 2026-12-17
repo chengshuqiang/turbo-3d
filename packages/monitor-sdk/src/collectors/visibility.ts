@@ -1,5 +1,5 @@
-import type { Cleanup, EventSink } from '../types/runtime.js'
-import { addListener, noop } from '../utils/dom.js'
+import type { Cleanup, EventSink } from '../types/runtime.ts'
+import { addListener, noop } from '../utils/dom.ts'
 
 /** 页面可见性变化：切到后台立即 flush，避免事件滞留。 */
 export function collectVisibility(sink: EventSink, flush: () => Promise<void>): Cleanup {

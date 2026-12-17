@@ -10,6 +10,9 @@
     "outDir": "dist",
     "declaration": true,
     "strict": true,
+    // 相对导入统一书写 .ts 后缀；构建时由编译器改写为 .js
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     // 采集字段大量来自运行时对象，索引访问必须显式判空
     "noUncheckedIndexedAccess": true,
     // 区分「未传」与「显式传 undefined」，配置合并逻辑依赖该行为

@@ -1,6 +1,6 @@
-import type { RouterAdapter } from '../types/options.js'
-import type { Cleanup, RouteChangeHooks } from '../types/runtime.js'
-import { noop } from '../utils/dom.js'
+import type { RouterAdapter } from '../types/options.ts'
+import type { Cleanup, RouteChangeHooks } from '../types/runtime.ts'
+import { noop } from '../utils/dom.ts'
 
 /** 路由切换监听：用于切分页面会话。 */
 export function collectRouter(router: RouterAdapter | undefined, hooks: RouteChangeHooks): Cleanup {

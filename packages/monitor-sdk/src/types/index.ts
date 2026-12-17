@@ -1,4 +1,4 @@
-export type { DeviceSignals, MonitorDevice } from './device.js'
+export type { DeviceSignals, MonitorDevice } from './device.ts'
 export type {
   MonitorCategory,
   MonitorCustom,
@@ -8,7 +8,7 @@ export type {
   MonitorMetric,
   MonitorPage,
   TrackEvent,
-} from './event.js'
+} from './event.ts'
 export type {
   MonitorOptions,
   ResolvedMonitorOptions,
@@ -17,17 +17,19 @@ export type {
   StorageLike,
   VueAppAdapter,
   VueErrorHandler,
-} from './options.js'
+} from './options.ts'
 export type {
   Cleanup,
+  ErrorEventSink,
   EventFactoryContext,
   EventQueueOptions,
   EventSink,
-  MonitorContext,
+  EventTransport,
   NetworkCollectorOptions,
   PageLifecycleHooks,
   PageSessionDependencies,
   RouteChangeHooks,
   XhrRequestState,
-} from './runtime.js'
-export type { PageSessionMarker, PageSessionStartOptions, PageSessionView } from './session.js'
+} from './runtime.ts'
+export type { KernelApi, MonitorPlugin, PluginCleanup, ReportMode } from './plugin.ts'
+export type { PageSessionMarker, PageSessionStartOptions, PageSessionView } from './session.ts'

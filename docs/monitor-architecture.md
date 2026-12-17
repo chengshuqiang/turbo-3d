@@ -45,35 +45,45 @@ flowchart LR
 - 服务端不保存请求体、Cookie、Authorization；SDK 也不读取这些内容。
 - 单日数据量与字段长度都有上限，超限直接拒绝，不做静默截断入库。
 
-## 2. SDK 模块分层
+## 2. SDK 模块分层：内核 + 插件
 
 ```mermaid
 flowchart TB
-  subgraph Entry["入口层"]
+  subgraph Entry["实例层"]
     IDX["index.ts<br/>initialize · start · stop · track · flush"]
-    BM["core/browser-monitor.ts<br/>生命周期编排"]
+    BM["core/browser-monitor.ts<br/>Instance = 内核 + 默认插件"]
   end
 
-  subgraph Core["核心层"]
-    RO["core/resolve-options.ts<br/>默认值 · 上限收敛"]
-    PS["core/page-session.ts<br/>enteredAt · leftAt · refreshAt · refreshCount"]
-    EF["core/event-factory.ts<br/>字段组装与清洗"]
-    EQ["core/event-queue.ts<br/>采样 · 批量 · 失败回填"]
+  subgraph Kernel["内核 core/（公共基础逻辑）"]
+    RO["resolve-options.ts<br/>配置初始化 · 默认值 · 上限收敛"]
+    EF["event-factory.ts<br/>数据格式化与清洗"]
+    PS["page-session.ts<br/>PV 会话 · 刷新判定"]
+    EQ["event-queue.ts<br/>有界队列 · 批量 / 立即上报"]
+    TR["transport.ts<br/>sendBeacon → XMLHttpRequest → fetch"]
+    DD["dedupe.ts<br/>会话级错误去重"]
+    EID["utils/error-id.ts<br/>错误唯一 ID"]
   end
 
-  subgraph Collectors["采集器层"]
-    L["lifecycle.ts<br/>pagehide · beforeunload · pageshow"]
-    V["visibility.ts<br/>visibilitychange"]
-    R["router.ts<br/>afterEach"]
-    E["errors.ts<br/>error · unhandledrejection · Vue"]
-    P["performance.ts<br/>navigation timing"]
-    N["network.ts<br/>fetch · XMLHttpRequest"]
+  subgraph Plugins["插件 plugins/:每个小功能独立挂载"]
+    PG["page.ts<br/>页面生命周期 · 路由"]
+    ER["errors.ts<br/>JS / Promise / Vue 错误"]
+    PF["performance.ts<br/>首屏性能"]
+    AP["api.ts<br/>fetch / XHR 数据"]
+  end
+
+  subgraph Collectors["采集器层（纯 DOM / API 插桩）"]
+    L["lifecycle.ts"]
+    V["visibility.ts"]
+    R["router.ts"]
+    E["errors.ts"]
+    P["performance.ts"]
+    N["network.ts"]
   end
 
   subgraph Foundation["基础层"]
-    T["types/<br/>event · options · session"]
+    T["types/<br/>event · options · plugin · session"]
     K["constants.ts<br/>阈值 · 长度上限 · 脱敏正则"]
-    U["utils/<br/>privacy · time · route · dom · storage"]
+    U["utils/<br/>privacy · time · route · dom · storage · hash · device"]
   end
 
   IDX --> BM
@@ -81,25 +91,52 @@ flowchart TB
   BM --> PS
   BM --> EF
   BM --> EQ
-  L --> BM
+  BM --> DD
+  DD --> EID
+  EQ --> TR
+  BM --> PG
+  BM --> ER
+  BM --> PF
+  BM --> AP
+  PG --> L
+  PG --> R
+  ER --> E
+  PF --> P
+  AP --> N
   V --> BM
-  R --> BM
-  E --> BM
-  P --> BM
-  N --> BM
-  PS --> EF
-  EQ --> EF
-  EF --> U
-  PS --> K
-  U --> K
   BM --> T
+  U --> K
 ```
 
 约定：
 
+- **内核**只放所有插件共用的公共逻辑：配置初始化、事件格式化、页面会话、队列与上报通道、
+  错误去重；不感知具体业务能力。
+- **插件**是一个个独立能力（页面、错误、性能、接口…），实现 `MonitorPlugin.install(kernel)`，
+  返回的函数在 `stop()` 时执行清理；插件只能通过 `KernelApi` 接触内核。
+- 采集器只依赖 `EventSink.track()` / `ErrorEventSink.reportError()`，不直接操作队列。
 - `types/` 只有类型声明（`import type`），没有任何运行时代码。
 - `constants.ts` 只有常量，阈值与长度上限禁止写成魔鬼数字。
-- 采集器只依赖 `EventSink.track()`，不直接操作队列，便于按需挂载与卸载。
+
+### 2.1 上报通道与时机
+
+```mermaid
+flowchart LR
+  A["事件"] --> B{"sendBeacon 可用<br/>且 ≤ 64 KB?"}
+  B -->|"是"| C["navigator.sendBeacon<br/>application/json Blob"]
+  B -->|"否 / 返回 false"| D["XMLHttpRequest POST"]
+  D -->|"失败 / 不可用"| E["fetch(keepalive)"]
+```
+
+| 数据             | 上报时机                                                                         |
+| ---------------- | -------------------------------------------------------------------------------- |
+| PV、错误、自定义 | 触发后立即上报（`push(event, immediate)`）                                       |
+| 性能数据         | 等待页面 `load`、navigation timing 采集完成后上报                                |
+| API 请求数据     | 本地暂存，攒够 `apiBatchSize`（默认 10）条触发；可见性变化、页面关闭前统一 flush |
+| 点击等其他数据   | 与 API 数据相同：本地暂存 + 批量阈值 + 卸载前 flush                              |
+
+`reportIntervalMs` 仅作为兜底定时器，防止低频事件长期滞留；队列仍受 `batchSize` 与
+`maxQueueSize` 约束，失败时回填并丢弃最旧事件。
 
 ## 3. 页面生命周期与刷新判定
 
@@ -120,7 +157,7 @@ sequenceDiagram
     S->>S: enteredAt = now，refreshCount = 0
   end
   S->>Q: page 事件（name / enteredAt / refreshAt / refreshCount）
-  Q->>A: 批量 POST /api/v1/events
+  Q->>A: 立即 POST /api/v1/events
 
   B->>S: 路由切换（router.afterEach）
   S->>Q: 上一页 page 事件（leftAt + durationMs）
@@ -177,7 +214,10 @@ flowchart TD
   E --> G
   F --> G
   G --> H["error.name / error.message<br/>长度裁剪 · 敏感片段替换"]
-  H --> I["入队，按 reportIntervalMs 或 batchSize 上报"]
+  H --> H2["errorId = hash(category · name · 归一化 message)"]
+  H2 --> H3{"本会话已上报过该 errorId？"}
+  H3 -->|"是"| H4["丢弃，不重复上报"]
+  H3 -->|"否"| I["入队并立即上报"]
   I --> J{"monitor-api 校验"}
   J -->|"通过"| K["写入 events.jsonl"]
   J -->|"敏感字段 / 超限"| L["400 拒绝，不落盘"]
@@ -185,12 +225,43 @@ flowchart TD
 
 | 分类                     | 触发点                                                   | 必带字段                                        |
 | ------------------------ | -------------------------------------------------------- | ----------------------------------------------- |
-| `js-error`               | `window.error`、`unhandledrejection`、Vue `errorHandler` | `error.name`、`error.message`                   |
-| `resource-error`         | `window.error` 捕获阶段且无错误对象                      | `error.name = ResourceError`                    |
+| `js-error`               | `window.error`、`unhandledrejection`、Vue `errorHandler` | `error.name`、`error.message`、`errorId`        |
+| `resource-error`         | `window.error` 捕获阶段且无错误对象                      | `error.name = ResourceError`、`errorId`         |
 | `api`（需 `captureApi`） | fetch / XHR 完成或失败                                   | `method`、`durationMs`、`statusCode`、`success` |
 | `performance`            | navigation timing                                        | `metric.name`、`metric.value`、`metric.unit`    |
 | `page` / `route`         | 生命周期与路由                                           | `page.name`、`page.enteredAt` 等                |
 | `custom`                 | 业务手动 `track()`                                       | `custom.name`、`custom.properties`              |
+
+### 4.1 错误唯一 ID
+
+`errorId = hashSignals(seed, category, error.name, normalize(message))`，输出 16 位十六进制：
+
+- 归一化会抹掉 UUID、24 位以上长标识与 4 位以上数字，避免同一错误因参数不同被拆成多条；
+- 客户端用它做会话级去重，服务端用同一字段聚合相同错误（`events.jsonl` 中的 `errorId` 可直接分组）；
+- ID 不包含时间、页面路径与用户信息，因此同一错误跨页面仍会稳定复用。
+
+### 4.2 会话级去重
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant SDK
+  participant Store as sessionStorage<br/>monitor:error-seen
+  participant API as monitor-api
+
+  SDK->>Store: 读取本会话已上报的 errorId
+  SDK->>SDK: 计算 errorId
+  alt 已存在
+    SDK->>SDK: 丢弃（同一会话重复错误无意义）
+  else 不存在
+    SDK->>Store: 追加 errorId（上限 200 条）
+    SDK->>API: 立即上报（含 errorId）
+  end
+```
+
+- 会话以 `sessionStorage` 为界：同标签页会话内只报一次，关闭标签页后的新会话会重新上报；
+- 存储不可用（隐私模式）时退化为内存 Set，至少保证当前页面不重复；
+- 容量上限 200 条，超出后淘汰最早的 ID，避免存储无限增长。
 
 ## 5. 数据模型
 
@@ -204,6 +275,7 @@ flowchart TD
 | `appId`                                                | string?                      | 应用标识，来自 `appId`，用于多应用区分                                              |
 | `environment`                                          | string                       | 运行环境                                                                            |
 | `timestamp`                                            | ISO string                   | 事件时间                                                                            |
+| `errorId`                                              | string?                      | 错误唯一 ID（16 位十六进制）：客户端会话去重、服务端聚合相同错误                    |
 | `device.fingerprint`                                   | string                       | 浏览器指纹：16 位十六进制散列，由稳定信号单向派生，不含 IP/Cookie/账号              |
 | `device.userAgent` / `platform` / `language`           | string?                      | 设备画像文本字段，已裁剪长度并脱敏邮箱与长 ID                                       |
 | `device.timezone` / `screen` / `viewport`              | string?                      | 时区、屏幕分辨率（如 `1920x1080`）与视口尺寸（如 `1280x720`）                       |
@@ -240,6 +312,8 @@ flowchart TD
 | `captureErrors`      | `true`           | 浏览器错误采集                                   |
 | `captureDevice`      | `true`           | 浏览器指纹与设备画像采集                         |
 | `captureApi`         | `false`          | fetch / XHR 耗时采集                             |
+| `apiBatchSize`       | `10`             | API 数据本地暂存阈值，攒够即 flush               |
+| `sendBeacon`         | 浏览器实现       | 可注入自定义 sendBeacon，返回 false 时降级 XHR   |
 | `router` / `vueApp`  | 空               | 结构兼容的路由与 Vue 应用适配器                  |
 | `sessionStorage`     | `sessionStorage` | 刷新判定标记存储，可注入                         |
 

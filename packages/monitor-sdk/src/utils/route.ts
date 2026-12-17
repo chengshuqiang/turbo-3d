@@ -1,5 +1,5 @@
-import type { MonitorPage } from '../types/event.js'
-import type { RouterLocationLike } from '../types/options.js'
+import type { MonitorPage } from '../types/event.ts'
+import type { RouterLocationLike } from '../types/options.ts'
 
 /** 从路由对象提取不带查询串与 hash 的路径。 */
 export function routePath(location: RouterLocationLike | undefined): string | undefined {

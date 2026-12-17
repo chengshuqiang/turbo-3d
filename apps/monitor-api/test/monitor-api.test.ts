@@ -100,12 +100,13 @@ test('accepts device fingerprint and records it in events and access logs', asyn
   }
   await request(app)
     .post('/api/v1/events')
-    .send({ events: [event({ device })] })
+    .send({ events: [event({ errorId: 'fedcba9876543210', device })] })
     .expect(202, { accepted: 1 })
 
   const day = new Date().toISOString().slice(0, 10)
   const data = await readFile(path.join(root, 'data', day, 'events.jsonl'), 'utf8')
   assert.equal(data.includes('0123456789abcdef'), true)
+  assert.equal(data.includes('fedcba9876543210'), true)
   // 访问日志在响应 finish 事件里同步记录，稍等片刻再读文件避免与 pino 写入竞争。
   await new Promise((resolve) => setTimeout(resolve, 50))
   const logs = await readAllFiles(path.join(root, 'logs'))
@@ -136,6 +137,10 @@ test('rejects malformed device fingerprints, unknown device fields, and out-of-r
         event({ device: { fingerprint: '0123456789abcdef', touch: false, devicePixelRatio: 99 } }),
       ],
     })
+    .expect(400)
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ errorId: 'not-an-error-id' })] })
     .expect(400)
 })
 

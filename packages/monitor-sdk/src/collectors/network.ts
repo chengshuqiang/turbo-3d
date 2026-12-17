@@ -3,9 +3,9 @@ import type {
   EventSink,
   NetworkCollectorOptions,
   XhrRequestState,
-} from '../types/runtime.js'
-import { noop } from '../utils/dom.js'
-import { clampDuration, nowMs } from '../utils/time.js'
+} from '../types/runtime.ts'
+import { noop } from '../utils/dom.ts'
+import { clampDuration, nowMs } from '../utils/time.ts'
 
 /** 采集 fetch / XMLHttpRequest 的耗时与状态；不读取请求体、响应体与 header。 */
 export function collectNetwork(options: NetworkCollectorOptions): Cleanup {

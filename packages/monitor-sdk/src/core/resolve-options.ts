@@ -1,4 +1,5 @@
 import {
+  DEFAULT_API_BATCH_SIZE,
   DEFAULT_BATCH_SIZE,
   DEFAULT_MAX_QUEUE_SIZE,
   DEFAULT_REPORT_INTERVAL_MS,
@@ -8,10 +9,10 @@ import {
   MAX_ENVIRONMENT_LENGTH,
   MAX_QUEUE_SIZE_LIMIT,
   MAX_REPORT_INTERVAL_MS,
-} from '../constants.js'
-import type { MonitorOptions, ResolvedMonitorOptions } from '../types/options.js'
-import { boundedInteger, boundedRatio } from '../utils/number.js'
-import { sanitizeText } from '../utils/privacy.js'
+} from '../constants.ts'
+import type { MonitorOptions, ResolvedMonitorOptions } from '../types/options.ts'
+import { boundedInteger, boundedRatio } from '../utils/number.ts'
+import { sanitizeText } from '../utils/privacy.ts'
 
 /** 归一化配置：补齐默认值并收敛非法输入，构造后不可变语义。 */
 export function resolveMonitorOptions(options: MonitorOptions): ResolvedMonitorOptions {
@@ -37,5 +38,10 @@ export function resolveMonitorOptions(options: MonitorOptions): ResolvedMonitorO
     captureErrors: options.captureErrors ?? true,
     captureDevice: options.captureDevice ?? true,
     captureApi: options.captureApi ?? false,
+    apiBatchSize: boundedInteger(
+      options.apiBatchSize,
+      DEFAULT_API_BATCH_SIZE,
+      MAX_BATCH_SIZE_LIMIT,
+    ),
   }
 }

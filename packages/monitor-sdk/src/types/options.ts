@@ -53,10 +53,14 @@ export interface MonitorOptions {
   captureDevice?: boolean
   /** 是否采集 fetch / XMLHttpRequest 耗时，默认关闭。 */
   captureApi?: boolean
+  /** API 数据本地暂存条数：攒够后触发一次上报，默认 10。 */
+  apiBatchSize?: number
   router?: RouterAdapter
   vueApp?: VueAppAdapter
   fetch?: typeof fetch
   XMLHttpRequest?: typeof XMLHttpRequest
+  /** 自定义 sendBeacon，返回 false 时 SDK 降级为 XMLHttpRequest。 */
+  sendBeacon?: (url: string, data: Blob) => boolean
   /** 刷新判定标记的存储实现，默认 sessionStorage。 */
   sessionStorage?: StorageLike
 }
@@ -73,4 +77,5 @@ export interface ResolvedMonitorOptions extends MonitorOptions {
   captureErrors: boolean
   captureDevice: boolean
   captureApi: boolean
+  apiBatchSize: number
 }

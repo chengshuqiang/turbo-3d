@@ -5,6 +5,11 @@ import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import 'element-plus/dist/index.css'
 import App from '@/App.vue'
+import {
+  MONITOR_MAX_QUEUE_SIZE,
+  MONITOR_REPORT_BATCH_SIZE,
+  MONITOR_REPORT_INTERVAL_MS,
+} from '@/constant'
 import '@/styles/main.css'
 
 const app = createApp(App)
@@ -16,6 +21,10 @@ if (import.meta.env.VITE_MONITOR_ENABLED === 'true' && monitorBaseUrl) {
     appName: '3d-studio-web',
     appId: '3d-studio-web',
     environment: import.meta.env.MODE,
+    // 兜底定时 flush 间隔、单次上报条数与本地队列上限。
+    reportIntervalMs: MONITOR_REPORT_INTERVAL_MS,
+    batchSize: MONITOR_REPORT_BATCH_SIZE,
+    maxQueueSize: MONITOR_MAX_QUEUE_SIZE,
     capturePerformance: true,
     captureErrors: true,
     captureApi: false,

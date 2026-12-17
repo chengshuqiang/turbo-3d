@@ -1,5 +1,5 @@
-export { BrowserMonitor } from './core/browser-monitor.js'
-export { resolveMonitorOptions } from './core/resolve-options.js'
+export { BrowserMonitor } from './core/browser-monitor.ts'
+export { resolveMonitorOptions } from './core/resolve-options.ts'
 export type {
   DeviceSignals,
   MonitorCategory,
@@ -11,6 +11,7 @@ export type {
   MonitorMetric,
   MonitorOptions,
   MonitorPage,
+  MonitorPlugin,
   ResolvedMonitorOptions,
   RouterAdapter,
   RouterLocationLike,
@@ -18,10 +19,10 @@ export type {
   TrackEvent,
   VueAppAdapter,
   VueErrorHandler,
-} from './types/index.js'
+} from './types/index.ts'
 
-import { BrowserMonitor } from './core/browser-monitor.js'
-import type { MonitorOptions, TrackEvent } from './types/index.js'
+import { BrowserMonitor } from './core/browser-monitor.ts'
+import type { MonitorOptions, TrackEvent } from './types/index.ts'
 
 let defaultMonitor: BrowserMonitor | undefined
 

@@ -1,6 +1,6 @@
-import { PERFORMANCE_METRICS } from '../constants.js'
-import type { Cleanup, EventSink } from '../types/runtime.js'
-import { addListener, noop } from '../utils/dom.js'
+import { PERFORMANCE_METRICS } from '../constants.ts'
+import type { Cleanup, EventSink } from '../types/runtime.ts'
+import { addListener, noop } from '../utils/dom.ts'
 
 /** 采集首屏导航计时，每个指标只上报一次。 */
 export function collectNavigationTiming(sink: EventSink): Cleanup {

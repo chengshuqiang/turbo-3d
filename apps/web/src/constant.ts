@@ -56,6 +56,11 @@ export const GROUP_DELETE_CONFIRM_CANCEL = '取消'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
 export const MESSAGE_DISMISS_MS = 2_600
 
+/** 监控上报：兜底 flush 间隔、单次上报条数与本地队列上限。 */
+export const MONITOR_REPORT_INTERVAL_MS = 10_000
+export const MONITOR_REPORT_BATCH_SIZE = 20
+export const MONITOR_MAX_QUEUE_SIZE = 500
+
 /** 3D 场景渲染参数。 */
 export const SCENE_BACKGROUND_COLOR = '#f3f5f8'
 export const SCENE_FOG_NEAR = 30

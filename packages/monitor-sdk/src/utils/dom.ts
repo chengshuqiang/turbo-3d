@@ -1,4 +1,4 @@
-import type { Cleanup } from '../types/runtime.js'
+import type { Cleanup } from '../types/runtime.ts'
 
 const noop: Cleanup = () => {}
 
