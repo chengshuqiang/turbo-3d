@@ -8,6 +8,8 @@ import {
   UserFilled,
 } from '@element-plus/icons-vue'
 import { formatDateTime } from '@3d-studio/utils'
+import { PROJECT_TEMPLATES } from '@3d-studio/shared'
+import type { ProjectTemplateId } from '@3d-studio/shared'
 import { APP_TITLE } from '@/constant'
 
 defineProps<{
@@ -21,7 +23,7 @@ defineProps<{
 const emit = defineEmits<{
   'update:projectName': [name: string]
   save: []
-  'new-project': []
+  'new-project': [templateId: ProjectTemplateId]
   'open-library': []
   logout: []
 }>()
@@ -30,6 +32,13 @@ function handleUserMenuCommand(command: string): void {
   if (command === 'logout') {
     emit('logout')
   }
+}
+
+function handleNewProjectCommand(command: string | number | object): void {
+  if (typeof command !== 'string') {
+    return
+  }
+  emit('new-project', command as ProjectTemplateId)
 }
 </script>
 
@@ -58,7 +67,23 @@ function handleUserMenuCommand(command: string): void {
 
   <section class="project-toolbar" aria-label="项目操作">
     <div class="project-toolbar__actions">
-      <el-button :icon="Plus" size="small" plain @click="emit('new-project')">新建</el-button>
+      <el-dropdown trigger="click" :disabled="isSaving" @command="handleNewProjectCommand">
+        <el-button :icon="Plus" size="small" plain>
+          新建
+          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+        </el-button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item
+              v-for="template in PROJECT_TEMPLATES"
+              :key="template.id"
+              :command="template.id"
+            >
+              {{ template.label }}
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
       <el-button :icon="FolderOpened" size="small" plain @click="emit('open-library')">
         项目库
       </el-button>
