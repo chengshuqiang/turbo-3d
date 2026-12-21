@@ -92,6 +92,7 @@ const {
 
 const {
   addObject,
+  addPreset,
   duplicateSelected,
   select,
   setSelection,
@@ -191,6 +192,7 @@ useUnsavedChangesGuard(isDirty)
           :is-exporting="isExporting"
           :transform-mode="transformMode"
           @add="addObject"
+          @add-preset="addPreset"
           @duplicate="duplicateSelected"
           @undo="undoScene"
           @toggle-grid="toggleGrid"

@@ -8,6 +8,7 @@ import {
   IMPORTED_NODE_PATH_PATTERN,
   MAX_PAGE_SIZE,
   OBJECT_NAME_MAX_LENGTH,
+  PRESET_MODEL_IDS,
   PRIMITIVE_TYPES,
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
@@ -17,10 +18,15 @@ import {
   SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
-import type { GeometryParameterKey, PrimitiveType } from '@3d-studio/shared'
+import type { GeometryParameterKey, PresetModelId, PrimitiveType } from '@3d-studio/shared'
 
 const primitiveTypeSchema = z.enum([...PRIMITIVE_TYPES] as [PrimitiveType, ...PrimitiveType[]], {
   message: '不支持的几何体类型',
+})
+
+/** 预设模型清单来自 shared，服务端只接受已登记的预设 ID。 */
+const presetModelIdSchema = z.enum([...PRESET_MODEL_IDS] as [PresetModelId, ...PresetModelId[]], {
+  message: '不支持的预设模型',
 })
 
 const coordinateSchema = z
@@ -88,7 +94,7 @@ export const sceneObjectSchema = z
       .trim()
       .min(1, '对象名称不能为空')
       .max(OBJECT_NAME_MAX_LENGTH, `对象名称不能超过 ${OBJECT_NAME_MAX_LENGTH} 个字符`),
-    type: z.union([primitiveTypeSchema, z.literal('importedMesh')]),
+    type: z.union([primitiveTypeSchema, z.literal('importedMesh'), z.literal('presetMesh')]),
     visible: z.boolean({ message: 'visible 必须是布尔值' }),
     color: z
       .string({ message: '颜色必须是字符串' })
@@ -104,17 +110,56 @@ export const sceneObjectSchema = z
       )
       .regex(IMPORTED_NODE_PATH_PATTERN, '节点路径必须是子节点索引链，例如 0/3/1')
       .optional(),
+    presetId: presetModelIdSchema.optional(),
     groupId: z.string().trim().min(1).max(64).optional(),
     groupName: z.string().trim().min(1).max(OBJECT_NAME_MAX_LENGTH).optional(),
     transform: transformSchema,
   })
   .superRefine((object, context) => {
+    if (object.type === 'presetMesh') {
+      if (!object.presetId) {
+        context.addIssue({
+          code: 'custom',
+          path: ['presetId'],
+          message: '预设模型缺少预设 ID',
+        })
+      }
+      if (object.assetId) {
+        context.addIssue({
+          code: 'custom',
+          path: ['assetId'],
+          message: '预设模型不能引用项目上传资源',
+        })
+      }
+      if (object.geometry) {
+        context.addIssue({
+          code: 'custom',
+          path: ['geometry'],
+          message: '预设模型不能包含基础几何体参数',
+        })
+      }
+      if (object.nodePath) {
+        context.addIssue({
+          code: 'custom',
+          path: ['nodePath'],
+          message: '预设模型不能包含导入模型节点路径',
+        })
+      }
+      return
+    }
     if (object.type === 'importedMesh') {
       if (!object.assetId) {
         context.addIssue({
           code: 'custom',
           path: ['assetId'],
           message: '导入模型缺少资源 ID',
+        })
+      }
+      if (object.presetId) {
+        context.addIssue({
+          code: 'custom',
+          path: ['presetId'],
+          message: '导入模型不能包含预设 ID',
         })
       }
       if (object.geometry) {
@@ -138,6 +183,13 @@ export const sceneObjectSchema = z
         code: 'custom',
         path: ['nodePath'],
         message: '基础几何体不能包含导入模型节点路径',
+      })
+    }
+    if (object.presetId) {
+      context.addIssue({
+        code: 'custom',
+        path: ['presetId'],
+        message: '基础几何体不能包含预设 ID',
       })
     }
     if (!Object.hasOwn(GEOMETRY_PARAMETERS_BY_TYPE, object.type)) {

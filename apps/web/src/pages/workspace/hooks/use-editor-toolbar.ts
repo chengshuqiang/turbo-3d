@@ -1,5 +1,6 @@
-import { PRIMITIVE_TYPES } from '@3d-studio/shared'
-import type { PrimitiveType } from '@3d-studio/shared'
+import { PRESET_MODELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
+import type { PresetModelId, PrimitiveType } from '@3d-studio/shared'
+import { PRESET_COMMAND_PREFIX } from '@/pages/workspace/constant'
 import type { EditorToolbarApi, EditorToolbarOptions } from '@/pages/workspace/types'
 
 /**
@@ -9,6 +10,9 @@ import type { EditorToolbarApi, EditorToolbarOptions } from '@/pages/workspace/t
 export function useEditorToolbar(options: EditorToolbarOptions): EditorToolbarApi {
   const primitiveTypesByCommand = new Map<string, PrimitiveType>(
     PRIMITIVE_TYPES.map((type) => [type, type]),
+  )
+  const presetIdsByCommand = new Map<string, PresetModelId>(
+    PRESET_MODELS.map((preset) => [`${PRESET_COMMAND_PREFIX}${preset.id}`, preset.id]),
   )
 
   function handleFileChange(event: Event): void {
@@ -25,6 +29,11 @@ export function useEditorToolbar(options: EditorToolbarOptions): EditorToolbarAp
 
   function handleAddCommand(command: string | number | object): void {
     if (typeof command !== 'string') {
+      return
+    }
+    const presetId = presetIdsByCommand.get(command)
+    if (presetId) {
+      options.onAddPreset(presetId)
       return
     }
     const type = primitiveTypesByCommand.get(command)

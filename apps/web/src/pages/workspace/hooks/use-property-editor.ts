@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { GEOMETRY_PARAMETERS_BY_TYPE } from '@3d-studio/shared'
+import { GEOMETRY_PARAMETERS_BY_TYPE, isPrimitiveType } from '@3d-studio/shared'
 import type { GeometryParameterKey, Vec3 } from '@3d-studio/shared'
 import type { TransformGroup } from '@/types'
 import { AXIS_KEYS } from '@/pages/workspace/constant'
@@ -14,7 +14,7 @@ export function usePropertyEditor(options: PropertyEditorOptions): PropertyEdito
 
   const geometryParameters = computed(() => {
     const object = options.object()
-    return object && object.type !== 'importedMesh' ? GEOMETRY_PARAMETERS_BY_TYPE[object.type] : []
+    return object && isPrimitiveType(object.type) ? GEOMETRY_PARAMETERS_BY_TYPE[object.type] : []
   })
 
   watch(

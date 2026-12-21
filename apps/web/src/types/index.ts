@@ -132,6 +132,8 @@ export interface SceneViewportOptions {
   onCameraChange?: (state: CameraState) => void
   onTransformChange?: (selection: SceneSelection, transform: Transform) => void
   loadAsset?: (assetId: string) => Promise<ArrayBuffer>
+  /** 读取内置预设模型 GLB；预设随前端静态发布，不经过项目资源接口。 */
+  loadPreset?: (presetId: string) => Promise<ArrayBuffer>
   onAssetError?: (objectId: string, error: Error) => void
 }
 

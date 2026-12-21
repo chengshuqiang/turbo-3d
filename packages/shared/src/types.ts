@@ -6,6 +6,8 @@
  * 都必须先改本文件，避免两边各自维护互不一致的定义。
  */
 
+import type { PresetModelId } from './preset-models.ts'
+
 /** 三维向量，单位由具体语义决定（长度单位/角度）。 */
 export interface Vec3 {
   x: number
@@ -26,7 +28,7 @@ export type PrimitiveType =
   | 'dodecahedron'
   | 'torusKnot'
 
-export type SceneObjectType = PrimitiveType | 'importedMesh'
+export type SceneObjectType = PrimitiveType | 'importedMesh' | 'presetMesh'
 
 export type GeometryParameterKey =
   | 'width'
@@ -82,6 +84,11 @@ export interface SceneObject {
    * 有值时该对象只渲染对应网格（导入时按网格拆分）；缺省表示整个文件作为一个对象。
    */
   nodePath?: string
+  /**
+   * 内置预设模型的 ID，指向 `PRESET_MODELS` 中的一项。
+   * 预设模型由前端静态托管，不占用项目上传资源，因此不使用 `assetId`。
+   */
+  presetId?: PresetModelId
   transform: Transform
   /** 所属组的 ID，指向 `Project.groups` 中的一项；缺省表示未分组。 */
   groupId?: string

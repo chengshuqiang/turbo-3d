@@ -32,6 +32,7 @@ import {
   ORBIT_MAX_DISTANCE,
   ORBIT_MAX_POLAR_ANGLE,
   ORBIT_MIN_DISTANCE,
+  PRESET_SCENE_CACHE_PREFIX,
   SCENE_BACKGROUND_COLOR,
   SELECTION_BOX_COLOR,
   SELECTION_HELPER_RENDER_ORDER,
@@ -47,7 +48,7 @@ import {
   findNodeByPath,
   parseGlb,
 } from '@/three/glb-file'
-import type { ManagedObject, SceneManagerOptions } from '@/three/types'
+import type { AssetVisualSource, ManagedObject, SceneManagerOptions } from '@/three/types'
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
   const materials = Array.isArray(material) ? material : [material]
@@ -84,6 +85,9 @@ function getGeometrySignature(object: SceneObject): string {
   if (object.type === 'importedMesh') {
     return `importedMesh:${object.assetId ?? ''}:${object.nodePath ?? ''}`
   }
+  if (object.type === 'presetMesh') {
+    return `presetMesh:${object.presetId ?? ''}`
+  }
   return JSON.stringify(withGeometryDefaults(object.type, object.geometry))
 }
 
@@ -117,6 +121,7 @@ export class SceneManager {
   private readonly onTransformChange:
     ((selection: SceneSelection, transform: Transform) => void) | undefined
   private readonly loadAsset: ((assetId: string) => Promise<ArrayBuffer>) | undefined
+  private readonly loadPreset: ((presetId: string) => Promise<ArrayBuffer>) | undefined
   private readonly onAssetError: ((objectId: string, error: Error) => void) | undefined
   /** GLB 解析结果缓存：拆分后的多个对象共享同一份节点树，避免重复下载与解析。 */
   private readonly assetScenes = new Map<string, THREE.Group>()
@@ -135,6 +140,7 @@ export class SceneManager {
     this.onCameraChange = options.onCameraChange
     this.onTransformChange = options.onTransformChange
     this.loadAsset = options.loadAsset
+    this.loadPreset = options.loadPreset
     this.onAssetError = options.onAssetError
 
     this.scene = new THREE.Scene()
@@ -460,13 +466,12 @@ export class SceneManager {
     this.clearVisual(managed)
     const signature = getGeometrySignature(object)
     managed.geometrySignature = signature
-    if (object.type === 'importedMesh') {
-      if (!object.assetId || !this.loadAsset) {
-        this.onAssetError?.(object.id, new Error('未配置导入模型资源读取能力'))
+    if (object.type === 'importedMesh' || object.type === 'presetMesh') {
+      const source = this.resolveVisualSource(object)
+      if (!source) {
         return
       }
-      const { assetId } = object
-      void this.loadAssetScene(assetId).then(
+      void this.loadAssetScene(source).then(
         (root) => {
           // 期间对象可能被删除或改写（资源/节点变化），只接受仍然匹配的加载结果。
           if (
@@ -517,35 +522,51 @@ export class SceneManager {
     managed.usesSharedAsset = false
   }
 
-  /** 加载并缓存 GLB 节点树；拆分出的多个对象共用一次下载与解析。 */
-  private loadAssetScene(assetId: string): Promise<THREE.Group> {
-    const cached = this.assetScenes.get(assetId)
+  /** 解析对象的 GLB 来源：预设模型走前端静态资源，导入模型走项目上传资源。 */
+  private resolveVisualSource(object: SceneObject): AssetVisualSource | null {
+    if (object.type === 'presetMesh') {
+      if (!object.presetId || !this.loadPreset) {
+        this.onAssetError?.(object.id, new Error('未配置预设模型读取能力'))
+        return null
+      }
+      return {
+        cacheKey: `${PRESET_SCENE_CACHE_PREFIX}${object.presetId}`,
+        sourceId: object.presetId,
+        load: this.loadPreset,
+      }
+    }
+    if (!object.assetId || !this.loadAsset) {
+      this.onAssetError?.(object.id, new Error('未配置导入模型资源读取能力'))
+      return null
+    }
+    return { cacheKey: object.assetId, sourceId: object.assetId, load: this.loadAsset }
+  }
+
+  /** 加载并缓存 GLB 节点树；同一来源的对象（含拆分对象）共用一次下载与解析。 */
+  private loadAssetScene(source: AssetVisualSource): Promise<THREE.Group> {
+    const cached = this.assetScenes.get(source.cacheKey)
     if (cached) {
       return Promise.resolve(cached)
     }
-    const pending = this.assetLoads.get(assetId)
+    const pending = this.assetLoads.get(source.cacheKey)
     if (pending) {
       return pending
     }
-    const loadAsset = this.loadAsset
-    if (!loadAsset) {
-      return Promise.reject(new Error('未配置导入模型资源读取能力'))
-    }
     const promise = (async () => {
-      const data = await loadAsset(assetId)
+      const data = await source.load(source.sourceId)
       const gltf = await parseGlb(data)
       if (this.disposed) {
         disposeNodeResources(gltf.scene)
         throw new Error('3D 视口已释放，无法继续加载模型')
       }
-      this.assetScenes.set(assetId, gltf.scene)
+      this.assetScenes.set(source.cacheKey, gltf.scene)
       return gltf.scene
     })()
-    this.assetLoads.set(assetId, promise)
+    this.assetLoads.set(source.cacheKey, promise)
     // 无论成功失败都清掉进行中标记：失败时允许后续重试。
     promise.then(
-      () => this.assetLoads.delete(assetId),
-      () => this.assetLoads.delete(assetId),
+      () => this.assetLoads.delete(source.cacheKey),
+      () => this.assetLoads.delete(source.cacheKey),
     )
     return promise
   }
@@ -594,20 +615,23 @@ export class SceneManager {
     }
   }
 
-  /** 释放不再被任何对象引用的 GLB 缓存。 */
+  /** 释放不再被任何对象引用的 GLB 缓存（含预设模型缓存）。 */
   private pruneAssetScenes(objects: readonly SceneObject[]): void {
-    const usedAssetIds = new Set<string>()
+    const usedKeys = new Set<string>()
     for (const object of objects) {
       if (object.type === 'importedMesh' && object.assetId) {
-        usedAssetIds.add(object.assetId)
+        usedKeys.add(object.assetId)
+      }
+      if (object.type === 'presetMesh' && object.presetId) {
+        usedKeys.add(`${PRESET_SCENE_CACHE_PREFIX}${object.presetId}`)
       }
     }
-    for (const [assetId, scene] of this.assetScenes) {
-      if (usedAssetIds.has(assetId)) {
+    for (const [cacheKey, scene] of this.assetScenes) {
+      if (usedKeys.has(cacheKey)) {
         continue
       }
       disposeNodeResources(scene)
-      this.assetScenes.delete(assetId)
+      this.assetScenes.delete(cacheKey)
     }
   }
 
@@ -734,14 +758,14 @@ export class SceneManager {
         throw new Error('隐藏对象不能导出')
       }
       if (selection.kind === 'object' && !target.isReady) {
-        throw new Error('导入模型尚未加载完成')
+        throw new Error('模型尚未加载完成')
       }
       if (selection.kind === 'group') {
         const pending = [...this.objects.values()].some(
           (managed) => managed.group.parent === target.node && !managed.isReady,
         )
         if (pending) {
-          throw new Error('导入模型尚未加载完成')
+          throw new Error('模型尚未加载完成')
         }
       }
       return exportGlbFile([target.node])
@@ -752,7 +776,7 @@ export class SceneManager {
     )
     for (const item of visibleObjects) {
       if (!item.isReady) {
-        throw new Error('导入模型尚未加载完成')
+        throw new Error('模型尚未加载完成')
       }
     }
     if (visibleObjects.length === 0) {

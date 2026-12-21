@@ -6,11 +6,14 @@ import {
   PRIMITIVE_LABELS,
   SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
+  findPresetModel,
+  isPrimitiveType,
   withGeometryDefaults,
 } from '@3d-studio/shared'
 import type {
   CameraState,
   GeometryParameterKey,
+  PresetModelId,
   PrimitiveType,
   Project,
   SceneGroup,
@@ -252,6 +255,54 @@ export const useProjectStore = defineStore('project', () => {
       color: DEFAULT_OBJECT_COLOR,
       transform: placeNewObjectTransform(
         createDefaultTransform('box', objects.value.length),
+        parentGroup,
+      ),
+      ...(parentGroup ? { groupId: parentGroup.id } : {}),
+    }
+    objects.value = [...objects.value, object]
+    if (parentGroup) {
+      selectedGroupIds.value = [parentGroup.id]
+      selectedObjectIds.value = []
+    } else {
+      selectedObjectIds.value = [object.id]
+      selectedGroupIds.value = []
+    }
+    isDirty.value = true
+    return object
+  }
+
+  /**
+   * 添加内置预设模型。
+   *
+   * 预设 GLB 由前端静态托管，不依赖项目上传资源，因此不要求项目已保存；
+   * 几何已按“底边中心对齐原点”离线处理，这里直接把变换放在场景原点。
+   */
+  function addPresetObject(presetId: PresetModelId): SceneObject | null {
+    const preset = findPresetModel(presetId)
+    if (!preset || !canAddObject.value) {
+      return null
+    }
+    recordHistory()
+    const parentGroup = selectedGroup.value
+    let name = preset.label
+    let suffix = 2
+    while (objects.value.some((item) => item.name === name)) {
+      name = `${preset.label} ${suffix}`
+      suffix += 1
+    }
+    const object: SceneObject = {
+      id: createSceneObjectId(),
+      name,
+      type: 'presetMesh',
+      presetId,
+      visible: true,
+      color: DEFAULT_OBJECT_COLOR,
+      transform: placeNewObjectTransform(
+        {
+          position: createVec3(0, 0, 0),
+          rotation: createVec3(0, 0, 0),
+          scale: createVec3(1, 1, 1),
+        },
         parentGroup,
       ),
       ...(parentGroup ? { groupId: parentGroup.id } : {}),
@@ -708,7 +759,7 @@ export const useProjectStore = defineStore('project', () => {
 
   function setGeometryParameter(id: string, key: GeometryParameterKey, value: number): void {
     const object = findObject(id)
-    if (!object || object.type === 'importedMesh' || !Number.isFinite(value)) {
+    if (!object || !isPrimitiveType(object.type) || !Number.isFinite(value)) {
       return
     }
     const definition = GEOMETRY_PARAMETERS_BY_TYPE[object.type].find(
@@ -903,6 +954,7 @@ export const useProjectStore = defineStore('project', () => {
     selectedObject,
     addObject,
     addImportedMesh,
+    addPresetObject,
     duplicateSelectedObject,
     selectObject,
     toggleNodeSelection,

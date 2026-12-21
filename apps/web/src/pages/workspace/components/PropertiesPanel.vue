@@ -4,10 +4,10 @@ import {
   COORDINATE_ABS_MAX,
   GROUP_NAME_MAX_LENGTH,
   OBJECT_NAME_MAX_LENGTH,
-  PRIMITIVE_LABELS,
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
+  isPrimitiveType,
 } from '@3d-studio/shared'
 import type { GeometryParameterKey, SceneGroup, SceneObject } from '@3d-studio/shared'
 import Vector3Field from '@/pages/workspace/components/Vector3Field.vue'
@@ -21,6 +21,7 @@ import type { AxisKey, TransformGroup } from '@/types'
 import { EMPTY_STATE_IMAGE_SIZE } from '@/pages/workspace/constant'
 import { usePropertyEditor } from '@/pages/workspace/hooks/use-property-editor'
 import { useGroupEditor } from '@/pages/workspace/hooks/use-group-editor'
+import { getObjectTypeLabel } from '@/utils/object-label'
 
 const props = defineProps<{
   object: SceneObject | null
@@ -92,7 +93,7 @@ const {
         </p>
       </div>
       <el-tag v-if="object" size="small" effect="plain" round>
-        {{ object.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[object.type] }}
+        {{ getObjectTypeLabel(object) }}
       </el-tag>
       <el-tag v-else-if="group" size="small" effect="plain" round>组</el-tag>
     </header>
@@ -110,7 +111,7 @@ const {
             />
           </el-form-item>
 
-          <el-form-item v-if="object.type !== 'importedMesh'" label="颜色">
+          <el-form-item v-if="isPrimitiveType(object.type)" label="颜色">
             <el-color-picker
               :model-value="object.color"
               :predefine="COLOR_PRESET"

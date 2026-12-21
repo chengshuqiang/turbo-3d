@@ -13,10 +13,19 @@ import {
   Upload,
 } from '@element-plus/icons-vue'
 import { ref } from 'vue'
-import { MAX_SCENE_ASSET_BYTES, PRIMITIVE_LABELS, PRIMITIVE_TYPES } from '@3d-studio/shared'
-import type { PrimitiveType } from '@3d-studio/shared'
+import {
+  MAX_SCENE_ASSET_BYTES,
+  PRESET_MODEL_GROUPS,
+  PRIMITIVE_LABELS,
+  PRIMITIVE_TYPES,
+} from '@3d-studio/shared'
+import type { PresetModelId, PrimitiveType } from '@3d-studio/shared'
 import type { TransformMode } from '@/types'
-import { GLB_FILE_ACCEPT, TRANSFORM_MODE_OPTIONS } from '@/pages/workspace/constant'
+import {
+  GLB_FILE_ACCEPT,
+  PRESET_COMMAND_PREFIX,
+  TRANSFORM_MODE_OPTIONS,
+} from '@/pages/workspace/constant'
 import { useEditorToolbar } from '@/pages/workspace/hooks/use-editor-toolbar'
 
 defineProps<{
@@ -35,6 +44,7 @@ defineProps<{
 
 const emit = defineEmits<{
   add: [type: PrimitiveType]
+  'add-preset': [presetId: PresetModelId]
   duplicate: []
   undo: []
   'toggle-grid': []
@@ -49,6 +59,7 @@ const emit = defineEmits<{
 
 const { handleFileChange, handleAddCommand } = useEditorToolbar({
   onAdd: (type) => emit('add', type),
+  onAddPreset: (presetId) => emit('add-preset', presetId),
   onImportFile: (file) => emit('import-file', file),
 })
 
@@ -83,6 +94,18 @@ function requestImport(): void {
             <el-dropdown-item v-for="type in PRIMITIVE_TYPES" :key="type" :command="type">
               {{ PRIMITIVE_LABELS[type] }}
             </el-dropdown-item>
+            <template v-for="group in PRESET_MODEL_GROUPS" :key="group.category.id">
+              <el-dropdown-item divided disabled>
+                {{ group.category.label }}
+              </el-dropdown-item>
+              <el-dropdown-item
+                v-for="preset in group.models"
+                :key="preset.id"
+                :command="`${PRESET_COMMAND_PREFIX}${preset.id}`"
+              >
+                {{ preset.label }}
+              </el-dropdown-item>
+            </template>
           </el-dropdown-menu>
         </template>
       </el-dropdown>

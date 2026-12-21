@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { PRIMITIVE_LABELS } from '@3d-studio/shared'
 import type { CameraState, SceneGroup, SceneObject, Transform } from '@3d-studio/shared'
 import { useScenePropsSync } from '@/composables/use-scene-props-sync'
 import { useSceneViewport } from '@/composables/use-scene-viewport'
 import { useWebglSupport } from '@/composables/use-webgl-support'
 import { fetchProjectAsset } from '@/api/project-api'
+import { fetchPresetModel } from '@/api/preset-model-api'
 import { describeError } from '@/api/errors'
 import { EMPTY_SCENE_HINT, WEBGL_UNSUPPORTED_MESSAGE, WEBGL_UNSUPPORTED_TITLE } from '@/constant'
+import { getObjectTypeLabel } from '@/utils/object-label'
 import type { SceneSelection, SceneViewportExposed, TransformMode } from '@/types'
 
 const props = defineProps<{
@@ -60,6 +61,7 @@ const {
     }
     return fetchProjectAsset(props.projectId, assetId)
   },
+  loadPreset: (presetId) => fetchPresetModel(presetId),
   onAssetError: (id, error) => emit('asset-error', id, describeError(error)),
 })
 
@@ -114,9 +116,7 @@ defineExpose<SceneViewportExposed>({
     <div v-if="selectedObject?.visible" class="viewport__selection" role="status">
       <span class="viewport__selection-indicator" aria-hidden="true" />
       <span class="viewport__selection-name">{{ selectedObject.name }}</span>
-      <span class="viewport__selection-type">{{
-        selectedObject.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[selectedObject.type]
-      }}</span>
+      <span class="viewport__selection-type">{{ getObjectTypeLabel(selectedObject) }}</span>
     </div>
 
     <div v-else-if="selectedGroup" class="viewport__selection" role="status">

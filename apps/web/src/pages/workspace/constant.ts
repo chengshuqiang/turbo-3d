@@ -47,6 +47,9 @@ export const UNDO_SHORTCUT_KEY = 'z'
 /** 导入模型只接受 GLB 扩展名。 */
 export const GLB_FILE_EXTENSION = '.glb'
 
+/** “添加模型”下拉里预设模型命令的前缀，用于与基础几何体类型区分。 */
+export const PRESET_COMMAND_PREFIX = 'preset:'
+
 /** 导入 GLB 时自动创建项目的命名与描述兜底文案。 */
 export const IMPORT_PROJECT_FALLBACK_NAME = '导入模型项目'
 export const IMPORT_OBJECT_FALLBACK_NAME = '导入模型'

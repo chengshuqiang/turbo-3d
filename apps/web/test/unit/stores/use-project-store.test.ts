@@ -78,6 +78,26 @@ describe('useProjectStore', () => {
     expect(store.isDirty).toBe(true)
   })
 
+  it('adds a preset model without a saved project and keeps its preset reference', () => {
+    const store = useProjectStore()
+
+    const first = store.addPresetObject('opera-stage-roof')
+    const second = store.addPresetObject('opera-stage-roof')
+
+    expect(first).toMatchObject({
+      type: 'presetMesh',
+      presetId: 'opera-stage-roof',
+      name: '戏台·屋顶',
+      visible: true,
+    })
+    expect(first?.assetId).toBeUndefined()
+    expect(first?.geometry).toBeUndefined()
+    expect(first?.transform.position).toEqual({ x: 0, y: 0, z: 0 })
+    expect(second?.name).toBe('戏台·屋顶 2')
+    expect(store.selectedId).toBe(second?.id)
+    expect(store.isDirty).toBe(true)
+  })
+
   it('复制选中对象时深拷贝模型数据、错开位置并选中新对象', () => {
     const store = useProjectStore()
     const original = store.addObject('box')

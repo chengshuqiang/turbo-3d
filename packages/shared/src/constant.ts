@@ -1,4 +1,9 @@
-import type { GeometryParameterDefinition, GeometryParameterKey, PrimitiveType } from './types.ts'
+import type {
+  GeometryParameterDefinition,
+  GeometryParameterKey,
+  PrimitiveType,
+  SceneObjectType,
+} from './types.ts'
 
 /** API 版本前缀，前后端共用，避免任一侧硬编码。 */
 export const API_PREFIX = '/api/v1'
@@ -64,6 +69,11 @@ export const PRIMITIVE_LABELS: Record<PrimitiveType, string> = {
   icosphere: '二十面体',
   dodecahedron: '十二面体',
   torusKnot: '环面结',
+}
+
+/** 判断类型是否为可编辑的基础几何体；导入模型与预设模型都没有几何参数。 */
+export function isPrimitiveType(type: SceneObjectType): type is PrimitiveType {
+  return (PRIMITIVE_TYPES as readonly string[]).includes(type)
 }
 
 const dimension = (

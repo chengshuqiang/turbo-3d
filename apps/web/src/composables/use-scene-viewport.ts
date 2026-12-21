@@ -35,6 +35,7 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
         ...(options.onCameraChange ? { onCameraChange: options.onCameraChange } : {}),
         ...(options.onTransformChange ? { onTransformChange: options.onTransformChange } : {}),
         ...(options.loadAsset ? { loadAsset: options.loadAsset } : {}),
+        ...(options.loadPreset ? { loadPreset: options.loadPreset } : {}),
         ...(options.onAssetError ? { onAssetError: options.onAssetError } : {}),
       })
       isReady.value = true

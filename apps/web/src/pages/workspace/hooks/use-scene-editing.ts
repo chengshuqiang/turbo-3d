@@ -1,5 +1,11 @@
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { GeometryParameterKey, PrimitiveType, SceneGroup, Transform } from '@3d-studio/shared'
+import type {
+  GeometryParameterKey,
+  PresetModelId,
+  PrimitiveType,
+  SceneGroup,
+  Transform,
+} from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
 import type { AxisKey, SceneNodeRef, SceneSelection, TransformGroup } from '@/types'
 import {
@@ -32,6 +38,13 @@ export function useSceneEditing(): SceneEditingApi {
 
   function addObject(type: PrimitiveType): void {
     if (!store.addObject(type)) {
+      notifyWarning(MESSAGE_OBJECT_LIMIT_REACHED)
+    }
+  }
+
+  /** 添加内置预设模型；预设文件随前端发布，无需项目已保存。 */
+  function addPreset(presetId: PresetModelId): void {
+    if (!store.addPresetObject(presetId)) {
       notifyWarning(MESSAGE_OBJECT_LIMIT_REACHED)
     }
   }
@@ -178,6 +191,7 @@ export function useSceneEditing(): SceneEditingApi {
 
   return {
     addObject,
+    addPreset,
     duplicateSelected,
     select,
     setSelection,

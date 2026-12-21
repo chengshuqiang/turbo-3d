@@ -13,6 +13,15 @@ export interface ManagedObject {
   usesSharedAsset: boolean
 }
 
+/** GLB 视觉来源：项目上传资源或前端静态预设文件，两者共用同一份解析缓存。 */
+export interface AssetVisualSource {
+  /** 解析缓存键，预设模型带前缀以便与上传资源区分。 */
+  cacheKey: string
+  /** 传给加载函数的原始标识（资源 ID 或预设 ID）。 */
+  sourceId: string
+  load: (id: string) => Promise<ArrayBuffer>
+}
+
 /** 视口管理器初始化参数。 */
 export interface SceneManagerOptions {
   container: HTMLElement
@@ -24,5 +33,7 @@ export interface SceneManagerOptions {
   /** 视口 Gizmo 拖动结束时回传被编辑的节点（对象或组）与业务变换。 */
   onTransformChange?: (selection: SceneSelection, transform: Transform) => void
   loadAsset?: (assetId: string) => Promise<ArrayBuffer>
+  /** 读取内置预设模型 GLB；预设由前端静态托管，不经过项目资源接口。 */
+  loadPreset?: (presetId: string) => Promise<ArrayBuffer>
   onAssetError?: (objectId: string, error: Error) => void
 }

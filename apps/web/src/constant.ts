@@ -160,6 +160,16 @@ export const DEFAULT_LIST_LIMIT = 20
 /** 导入 GLB 时节点无名称的兜底前缀。 */
 export const IMPORTED_MESH_FALLBACK_NAME = '网格'
 
+/** 对象类型文案：层级、视口与属性面板共用，避免各写一份。 */
+export const IMPORTED_MESH_TYPE_LABEL = '导入模型'
+export const PRESET_MESH_TYPE_LABEL = '预设模型'
+
+/**
+ * 预设模型在渲染层 GLB 缓存里的键前缀。
+ * 预设与项目上传资源共用同一份解析缓存，用前缀区分两者的加载来源。
+ */
+export const PRESET_SCENE_CACHE_PREFIX = 'preset:'
+
 /**
  * 三视图图片尺寸解析参数（PNG/JPEG 文件头格式魔数，非可调业务参数）。
  * 只读取头部信息，避免为了校验尺寸把整图解码进内存。

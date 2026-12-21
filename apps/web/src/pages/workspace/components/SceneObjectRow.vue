@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Delete, Hide, View } from '@element-plus/icons-vue'
-import { OBJECT_NAME_MAX_LENGTH, PRIMITIVE_LABELS } from '@3d-studio/shared'
+import { OBJECT_NAME_MAX_LENGTH } from '@3d-studio/shared'
 import type { SceneObject } from '@3d-studio/shared'
 import { useObjectRename } from '@/pages/workspace/hooks/use-object-rename'
 import { HIERARCHY_INDENT_PX } from '@/pages/workspace/constant'
+import { getObjectTypeLabel } from '@/utils/object-label'
 
 defineProps<{
   object: SceneObject
@@ -78,9 +79,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
           :style="{ backgroundColor: object.color }"
           :aria-label="`颜色 ${object.color}`"
         />
-        <span class="object-item__type">{{
-          object.type === 'importedMesh' ? '导入模型' : PRIMITIVE_LABELS[object.type]
-        }}</span>
+        <span class="object-item__type">{{ getObjectTypeLabel(object) }}</span>
       </button>
     </div>
 

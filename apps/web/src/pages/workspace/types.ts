@@ -8,6 +8,7 @@ import type {
   GenerationTaskResponse,
   GeometryParameterDefinition,
   GeometryParameterKey,
+  PresetModelId,
   PrimitiveType,
   ProjectSummary,
   ProjectTemplateId,
@@ -66,6 +67,7 @@ export interface ThreeViewGenerationApi {
 /** 场景对象编辑钩子的返回值：只暴露动作，状态仍归 Pinia。 */
 export interface SceneEditingApi {
   addObject: (type: PrimitiveType) => void
+  addPreset: (presetId: PresetModelId) => void
   duplicateSelected: () => void
   select: (id: string | null) => void
   setSelection: (nodes: SceneNodeRef[]) => void
@@ -192,6 +194,7 @@ export interface ProjectActionsApi {
 /** 工具栏钩子的入参：只负责把用户操作转成事件。 */
 export interface EditorToolbarOptions {
   onAdd: (type: PrimitiveType) => void
+  onAddPreset: (presetId: PresetModelId) => void
   onImportFile: (file: File) => void
 }
 

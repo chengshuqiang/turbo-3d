@@ -57,6 +57,26 @@ persisted after the user saves them; they never modify existing projects.
 - If any upload or project update step fails, the newly created project is
   deleted so no empty or half-imported project remains.
 
+## Preset models
+
+The toolbar's “添加模型” menu also lists built-in preset models: three height
+bands of the open-air opera stage (base, column frame with bracket sets, roof)
+and six material parts of the watermill workshop. Preset GLB files ship with the
+web app under `apps/web/public/models/presets` and are registered in
+`packages/shared/src/preset-models.ts`.
+
+Adding a preset creates a `presetMesh` object that stores `presetId` instead of
+an uploaded `assetId`; the client fetches the static GLB and caches the parsed
+scene by preset ID. Preset geometry is pre-centered offline (bottom edge on the
+ground plane, centered on X/Z) so each part can be placed independently. The API
+rejects unknown preset IDs, and preset objects that reference uploaded assets,
+node paths, or primitive geometry parameters.
+
+The opera stage source GLB contains a single mesh, primitive, and material, so
+importing it can only produce one object. Its preset files are the offline split
+of that mesh into three horizontal bands; the watermill presets come from its
+existing per-material meshes.
+
 ## Persistence and authorization
 
 Scene JSON stores object metadata, transforms, visibility, and asset
