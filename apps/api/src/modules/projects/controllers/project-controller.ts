@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express'
 import type { Logger } from 'pino'
-import { DEFAULT_PAGE_SIZE, type ProjectListResponse } from '@3d-studio/shared'
+import { DEFAULT_PAGE_SIZE, DEFAULT_PROJECT_LIST_SCOPE } from '@3d-studio/shared'
+import type { ProjectListResponse } from '@3d-studio/shared'
 import { ApiError } from '@/common/api-error'
 import { HTTP_STATUS_CREATED, HTTP_STATUS_NO_CONTENT } from '@/common/constant'
 import {
@@ -44,7 +45,11 @@ export class ProjectController {
     const query = parseOrThrow(listProjectsQuerySchema, req.query, '分页参数不合法')
     const limit = query.limit ?? DEFAULT_PAGE_SIZE
     const offset = query.offset ?? 0
-    const { items, total } = this.service.list(getUserId(req), { limit, offset })
+    const { items, total } = this.service.list(getUserId(req), {
+      limit,
+      offset,
+      scope: query.scope ?? DEFAULT_PROJECT_LIST_SCOPE,
+    })
     const body: ProjectListResponse = { items, total, limit, offset }
     res.status(HTTP_STATUS_OK).json(body)
   }
@@ -59,8 +64,11 @@ export class ProjectController {
     res.status(HTTP_STATUS_CREATED).json(project)
   }
 
+  /** 读取单个项目：自己的项目或他人公开的项目；写入类端点仍只允许所有者。 */
   readonly findById: RequestHandler = (req, res) => {
-    res.status(HTTP_STATUS_OK).json(this.service.findById(getProjectId(req), getUserId(req)))
+    res
+      .status(HTTP_STATUS_OK)
+      .json(this.service.findViewableById(getProjectId(req), getUserId(req)))
   }
 
   readonly update: RequestHandler = (req, res) => {

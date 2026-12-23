@@ -11,14 +11,22 @@ import {
   PRESET_MODEL_IDS,
   PRIMITIVE_TYPES,
   PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_LIST_SCOPES,
   PROJECT_NAME_MAX_LENGTH,
+  PROJECT_VISIBILITIES,
   ROTATION_ABS_MAX,
   SCALE_MAX,
   SCALE_MIN,
   SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
-import type { GeometryParameterKey, PresetModelId, PrimitiveType } from '@3d-studio/shared'
+import type {
+  GeometryParameterKey,
+  PresetModelId,
+  PrimitiveType,
+  ProjectListScope,
+  ProjectVisibility,
+} from '@3d-studio/shared'
 
 const primitiveTypeSchema = z.enum([...PRIMITIVE_TYPES] as [PrimitiveType, ...PrimitiveType[]], {
   message: '不支持的几何体类型',
@@ -241,6 +249,11 @@ export const createProjectSchema = z.strictObject({
       `项目描述不能超过 ${PROJECT_DESCRIPTION_MAX_LENGTH} 个字符`,
     )
     .optional(),
+  visibility: z
+    .enum([...PROJECT_VISIBILITIES] as [ProjectVisibility, ...ProjectVisibility[]], {
+      message: '可见性只能是 private 或 public',
+    })
+    .optional(),
   objects: z
     .array(sceneObjectSchema, { message: 'objects 必须是数组' })
     .max(SCENE_MAX_OBJECTS, `单个场景最多 ${SCENE_MAX_OBJECTS} 个对象`)
@@ -267,6 +280,11 @@ export const listProjectsQuerySchema = z.strictObject({
     .number({ message: 'offset 必须是数字' })
     .int('offset 必须是整数')
     .min(0, 'offset 不能为负数')
+    .optional(),
+  scope: z
+    .enum([...PROJECT_LIST_SCOPES] as [ProjectListScope, ...ProjectListScope[]], {
+      message: 'scope 只能是 own 或 visible',
+    })
     .optional(),
 })
 

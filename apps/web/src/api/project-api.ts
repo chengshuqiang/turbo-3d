@@ -57,7 +57,7 @@ export async function fetchProjectGenerationTask(
 /** 分页查询项目列表（按更新时间倒序）。 */
 export async function fetchProjectList(query: ProjectListQuery): Promise<ProjectListResponse> {
   const { data } = await httpClient.get<ProjectListResponse>(PROJECTS_PATH, {
-    params: { limit: query.limit, offset: query.offset },
+    params: { limit: query.limit, offset: query.offset, scope: query.scope },
   })
   return data
 }

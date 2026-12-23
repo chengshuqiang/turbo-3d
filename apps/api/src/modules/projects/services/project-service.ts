@@ -75,7 +75,9 @@ export class ProjectService {
 
   list(userId: string, query: ProjectListQuery): ProjectListResult {
     const result = this.repository.list(userId, query)
-    if (result.total > 0 || query.offset > 0 || this.defaultProjectPending.has(userId)) {
+    // 默认项目按“自己的项目数”判断：即便场景库里已有他人的公开项目，新用户仍会得到默认汽车项目。
+    const ownCount = query.scope === 'own' ? result.total : this.repository.countOwn(userId)
+    if (ownCount > 0 || query.offset > 0 || this.defaultProjectPending.has(userId)) {
       return result
     }
     this.defaultProjectPending.add(userId)
@@ -115,6 +117,18 @@ export class ProjectService {
     return project
   }
 
+  /**
+   * 读取可查看的项目：所有者本人或他人公开的场景均返回，用于只读查看页与资源下载。
+   * 私有项目的非所有者一律得到 404，不区分“不存在”与“无权访问”。
+   */
+  findViewableById(id: string, userId: string): Project {
+    const project = this.repository.findViewableById(id, userId)
+    if (!project) {
+      throw ApiError.notFound('项目不存在或已被删除')
+    }
+    return project
+  }
+
   update(id: string, userId: string, input: UpdateProjectDto): Project {
     const existing = this.findById(id, userId)
     for (const object of input.objects ?? []) {
@@ -140,6 +154,7 @@ export class ProjectService {
     const copy = this.repository.create(userId, {
       name: createCopyName(source.name),
       description: source.description,
+      visibility: source.visibility,
       objects: source.objects,
       groups: source.groups,
       camera: source.camera,

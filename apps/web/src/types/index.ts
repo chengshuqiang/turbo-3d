@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import type {
   CameraState,
   Project,
+  ProjectListScope,
   ProjectSummary,
   SceneGroup,
   SceneObject,
@@ -70,6 +71,8 @@ export interface GlbInspection {
 export interface ProjectListQuery {
   limit: number
   offset: number
+  /** `own` 只看自己的项目（工作区项目库），`visible` 追加他人公开的场景（首页场景库）。 */
+  scope: ProjectListScope
 }
 
 /** 保存项目时提交的场景快照。 */
@@ -110,6 +113,8 @@ export interface SceneViewportApi {
   setGridVisible: (visible: boolean) => void
   setAxesVisible: (visible: boolean) => void
   setTransformMode: (mode: TransformMode) => void
+  /** 只读查看页关闭 Gizmo，仅保留选中高亮。 */
+  setTransformEnabled: (enabled: boolean) => void
   resetView: () => void
   focusSelected: () => boolean
   getCameraState: () => CameraState | null
@@ -148,12 +153,15 @@ export interface SceneSyncOptions {
   showGrid: () => boolean
   showAxes: () => boolean
   transformMode: () => TransformMode
+  /** 只读模式下关闭 Gizmo；编辑页恒为 true。 */
+  transformEnabled: () => boolean
   isReady: Ref<boolean>
   syncObjects: (objects: SceneObject[], groups: SceneGroup[]) => void
   setSelected: (selection: SceneSelection | null) => void
   setGridVisible: (visible: boolean) => void
   setAxesVisible: (visible: boolean) => void
   setTransformMode: (mode: TransformMode) => void
+  setTransformEnabled: (enabled: boolean) => void
 }
 
 /** 项目库钩子的回调约定，避免钩子直接依赖 store。 */

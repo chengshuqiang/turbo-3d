@@ -4,7 +4,7 @@ import AppHeader from '@/pages/workspace/components/AppHeader.vue'
 import EditorToolbar from '@/pages/workspace/components/EditorToolbar.vue'
 import ObjectListPanel from '@/pages/workspace/components/ObjectListPanel.vue'
 import PropertiesPanel from '@/pages/workspace/components/PropertiesPanel.vue'
-import ParentSceneViewport from '@/pages/workspace/components/SceneViewport.vue'
+import ParentSceneViewport from '@/components/SceneViewport.vue'
 import ProjectLibraryDrawer from '@/pages/workspace/components/ProjectLibraryDrawer.vue'
 import ThreeViewGenerationDialog from '@/pages/workspace/components/ThreeViewGenerationDialog.vue'
 import { useProjectStore } from '@/stores/use-project-store'
@@ -16,6 +16,7 @@ import { useViewControls } from '@/pages/workspace/hooks/use-view-controls'
 import { useWorkspaceShortcuts } from '@/pages/workspace/hooks/use-workspace-shortcuts'
 import { useGlbTransfer } from '@/pages/workspace/hooks/use-glb-transfer'
 import { useProjectActions } from '@/pages/workspace/hooks/use-project-actions'
+import { useWorkspaceRoute } from '@/pages/workspace/hooks/use-workspace-route'
 import type { SceneViewportExposed, TransformMode } from '@/types'
 
 const store = useProjectStore()
@@ -78,6 +79,8 @@ const {
   duplicate: duplicateProject,
 } = library
 
+const { isRouteLoading, applyTemplate } = useWorkspaceRoute({ viewportRef })
+
 const {
   isLibraryOpen,
   isGenerationDialogOpen,
@@ -87,8 +90,9 @@ const {
   removeProject,
   requestGeneration,
   newProject,
+  openHome,
   logout,
-} = useProjectActions({ library, viewportRef })
+} = useProjectActions({ library, viewportRef, applyTemplate })
 
 const {
   addObject,
@@ -152,10 +156,15 @@ useUnsavedChangesGuard(isDirty)
       @save="saveProject"
       @new-project="newProject"
       @open-library="openLibrary"
+      @open-home="openHome"
       @logout="logout"
     />
 
-    <div v-loading="isOpening" element-loading-text="正在载入项目…" class="app-body">
+    <div
+      v-loading="isOpening || isRouteLoading"
+      element-loading-text="正在载入项目…"
+      class="app-body"
+    >
       <aside class="app-body__side">
         <ObjectListPanel
           :objects="objects"

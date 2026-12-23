@@ -559,4 +559,97 @@ describe('projects API', () => {
 
     expect((response.body as ApiErrorBody).error.code).toBe('PAYLOAD_TOO_LARGE')
   })
+
+  it('新建项目默认私有，列表项标注可见性与归属', async () => {
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '私有场景' })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+    expect(project.visibility).toBe('private')
+    expect(project.ownedByMe).toBe(true)
+
+    const list = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
+    const item = (list.body as ProjectListResponse).items.find((entry) => entry.id === project.id)
+    expect(item?.visibility).toBe('private')
+    expect(item?.ownedByMe).toBe(true)
+  })
+
+  it('切换为公开展示后，其他用户可只读查看但不能修改', async () => {
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '公开场景', objects: [buildObject()] })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+
+    const published = await client
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .send({ visibility: 'public' })
+      .expect(HTTP_STATUS_OK)
+    expect((published.body as Project).visibility).toBe('public')
+
+    const other = await createAuthenticatedAgent(context.app, 'viewer@example.test')
+
+    const viewable = await other.agent.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
+    expect((viewable.body as Project).visibility).toBe('public')
+    expect((viewable.body as Project).ownedByMe).toBe(false)
+
+    const ownList = await other.agent
+      .get(PROJECTS_URL)
+      .query({ scope: 'own' })
+      .expect(HTTP_STATUS_OK)
+    expect((ownList.body as ProjectListResponse).items.some((item) => item.id === project.id)).toBe(
+      false,
+    )
+
+    const sharedList = await other.agent
+      .get(PROJECTS_URL)
+      .query({ scope: 'visible' })
+      .expect(HTTP_STATUS_OK)
+    const sharedItem = (sharedList.body as ProjectListResponse).items.find(
+      (item) => item.id === project.id,
+    )
+    expect(sharedItem?.ownedByMe).toBe(false)
+    expect(sharedItem?.visibility).toBe('public')
+
+    await other.agent
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .set(AUTH_CSRF_HEADER_NAME, other.csrfToken)
+      .send({ name: '越权改名' })
+      .expect(HTTP_STATUS_NOT_FOUND)
+
+    await other.agent
+      .delete(`${PROJECTS_URL}/${project.id}`)
+      .set(AUTH_CSRF_HEADER_NAME, other.csrfToken)
+      .expect(HTTP_STATUS_NOT_FOUND)
+  })
+
+  it('私有项目对其他用户返回 404 且不出现在其场景库中', async () => {
+    const created = await client
+      .post(PROJECTS_URL)
+      .send({ name: '私有场景' })
+      .expect(HTTP_STATUS_CREATED)
+    const project = created.body as Project
+
+    const other = await createAuthenticatedAgent(context.app, 'stranger@example.test')
+
+    await other.agent.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_NOT_FOUND)
+
+    const sharedList = await other.agent
+      .get(PROJECTS_URL)
+      .query({ scope: 'visible' })
+      .expect(HTTP_STATUS_OK)
+    expect(
+      (sharedList.body as ProjectListResponse).items.some((item) => item.id === project.id),
+    ).toBe(false)
+  })
+
+  it('非法 scope 参数被拒绝', async () => {
+    const response = await client
+      .get(PROJECTS_URL)
+      .query({ scope: 'all' })
+      .expect(HTTP_STATUS_BAD_REQUEST)
+
+    expect((response.body as ApiErrorBody).error.code).toBe('VALIDATION_ERROR')
+  })
 })

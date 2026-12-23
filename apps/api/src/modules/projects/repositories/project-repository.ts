@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { CreateProjectInput, Project, UpdateProjectInput } from '@3d-studio/shared'
+import { DEFAULT_PROJECT_VISIBILITY } from '@3d-studio/shared'
+import type {
+  CreateProjectInput,
+  Project,
+  ProjectListScope,
+  UpdateProjectInput,
+} from '@3d-studio/shared'
 import { ensureDirectory, readJsonFile, writeJsonFileAtomically } from '@3d-studio/utils/node'
 import type { ProjectListQuery, ProjectListResult } from '@/types/index'
 import {
@@ -30,7 +36,7 @@ export class ProjectRepository {
   list(userId: string, query: ProjectListQuery): ProjectListResult {
     this.claimUnownedProjectsForFirstUser(userId)
     const projects = this.readAllProjects()
-      .filter((project) => project.userId === userId)
+      .filter((project) => this.isListable(project, userId, query.scope))
       .sort(
         (left, right) =>
           right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id),
@@ -39,15 +45,34 @@ export class ProjectRepository {
     return {
       items: projects
         .slice(query.offset, query.offset + query.limit)
-        .map((project) => this.toSummary(project)),
+        .map((project) => this.toSummary(project, userId)),
       total: projects.length,
     }
+  }
+
+  /** 当前用户拥有的项目数量；默认项目只在“自己的项目数为 0”时创建。 */
+  countOwn(userId: string): number {
+    this.claimUnownedProjectsForFirstUser(userId)
+    return this.readAllProjects().filter((project) => project.userId === userId).length
   }
 
   findById(id: string, userId: string): Project | null {
     this.claimUnownedProjectsForFirstUser(userId)
     const project = this.readProject(id)
-    return project?.userId === userId ? this.toProject(project) : null
+    return project?.userId === userId ? this.toProject(project, userId) : null
+  }
+
+  /**
+   * 读取“当前用户可查看”的项目：自己的项目或他人公开的项目。
+   * 写入、删除与复制仍必须走 `findById`，保证只有所有者能改。
+   */
+  findViewableById(id: string, userId: string): Project | null {
+    this.claimUnownedProjectsForFirstUser(userId)
+    const project = this.readProject(id)
+    if (!project || !this.isViewable(project, userId)) {
+      return null
+    }
+    return this.toProject(project, userId)
   }
 
   create(userId: string, input: CreateProjectInput): Project {
@@ -59,6 +84,7 @@ export class ProjectRepository {
       userId,
       name: input.name,
       description: input.description ?? '',
+      visibility: input.visibility ?? DEFAULT_PROJECT_VISIBILITY,
       objects: input.objects ?? [],
       groups: input.groups ?? [],
       camera: input.camera ?? null,
@@ -66,7 +92,7 @@ export class ProjectRepository {
       updatedAt: now,
     })
     this.writeProject(project)
-    return this.toProject(project)
+    return this.toProject(project, userId)
   }
 
   /** 部分更新：未提供的字段沿用当前 JSON 文件中的值。 */
@@ -81,13 +107,14 @@ export class ProjectRepository {
       ...existing,
       name: input.name ?? existing.name,
       description: input.description ?? existing.description,
+      visibility: input.visibility ?? existing.visibility,
       objects: input.objects ?? existing.objects,
       groups: input.groups ?? existing.groups,
       camera: input.camera === undefined ? existing.camera : input.camera,
       updatedAt: new Date().toISOString(),
     })
     this.writeProject(updated)
-    return this.toProject(updated)
+    return this.toProject(updated, userId)
   }
 
   remove(id: string, userId: string): boolean {
@@ -182,10 +209,10 @@ export class ProjectRepository {
     return path.join(this.projectsDir, `${id}${PROJECT_FILE_EXTENSION}`)
   }
 
-  private toProject(project: ProjectFile): Project {
+  private toProject(project: ProjectFile, userId: string): Project {
     const groups = this.normalizeGroupParents(project.groups)
     return {
-      ...this.toSummary(project),
+      ...this.toSummary(project, userId),
       objects: this.dropDanglingGroupReferences(project.objects, groups),
       groups,
       camera: project.camera,
@@ -237,12 +264,24 @@ export class ProjectRepository {
     })
   }
 
-  private toSummary(project: ProjectFile) {
+  /** 列表可见性：`own` 只列自己的，`visible` 额外列出他人的公开项目。 */
+  private isListable(project: ProjectFile, userId: string, scope: ProjectListScope): boolean {
+    return scope === 'own' ? project.userId === userId : this.isViewable(project, userId)
+  }
+
+  /** 所有者可查看自己的任何项目，其他用户只能查看公开项目。 */
+  private isViewable(project: ProjectFile, userId: string): boolean {
+    return project.userId === userId || project.visibility === 'public'
+  }
+
+  private toSummary(project: ProjectFile, userId: string) {
     return {
       id: project.id,
       name: project.name,
       description: project.description,
       objectCount: project.objects.length,
+      visibility: project.visibility,
+      ownedByMe: project.userId === userId,
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,
     }

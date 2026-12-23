@@ -31,6 +31,8 @@ export const GROUP_NAME_START_INDEX = 1
 export const APP_TITLE = '3D Studio'
 export const APP_SUBTITLE = '浏览器端 3D 建模工作区'
 export const EMPTY_SCENE_HINT = '场景为空，使用工具栏添加基础几何体'
+export const EMPTY_SCENE_READONLY_TITLE = '场景为空'
+export const EMPTY_SCENE_READONLY_HINT = '该场景没有可展示的对象'
 export const EMPTY_SELECTION_HINT = '选中对象后可编辑位置、旋转、缩放与颜色'
 export const WEBGL_UNSUPPORTED_TITLE = '当前浏览器无法创建 3D 渲染上下文'
 export const WEBGL_UNSUPPORTED_MESSAGE =
@@ -55,6 +57,10 @@ export const GROUP_DELETE_CONFIRM_BUTTON = '删除'
 export const GROUP_DELETE_CONFIRM_CANCEL = '取消'
 export const MESSAGE_DEFAULT_ERROR = '操作失败，请稍后重试'
 export const MESSAGE_DISMISS_MS = 2_600
+
+/** GLB 导出共用参数：整场景文件名与 MIME 类型，编辑页与只读查看页一致。 */
+export const EXPORT_SCENE_FILE_NAME = 'scene.glb'
+export const GLB_MIME_TYPE = 'model/gltf-binary'
 
 /** 撤销栈上限：只保留最近的场景修改，避免快照无限增长。 */
 export const SCENE_HISTORY_LIMIT = 50

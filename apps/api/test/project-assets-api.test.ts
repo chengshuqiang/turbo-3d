@@ -277,4 +277,37 @@ describe('project file assets API', () => {
       .expect(200)
     expect(task.body.status).toBe('failed')
   })
+
+  it('serves public project assets to other users but keeps uploads owner-only', async () => {
+    const created = await owner.agent
+      .post(PROJECTS_URL)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ name: '公开模型' })
+      .expect(201)
+    const project = created.body as Project
+    const upload = await owner.agent
+      .post(`${PROJECTS_URL}/${project.id}/assets`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .set('Content-Type', 'model/gltf-binary')
+      .send(createValidGlb())
+      .expect(201)
+    const asset = upload.body as { id: string }
+
+    const viewer = await createAuthenticatedAgent(context.app, 'asset-viewer@example.test')
+    await viewer.agent.get(`${PROJECTS_URL}/${project.id}/assets/${asset.id}`).expect(404)
+
+    await owner.agent
+      .put(`${PROJECTS_URL}/${project.id}`)
+      .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
+      .send({ visibility: 'public' })
+      .expect(200)
+
+    await viewer.agent.get(`${PROJECTS_URL}/${project.id}/assets/${asset.id}`).expect(200)
+    await viewer.agent
+      .post(`${PROJECTS_URL}/${project.id}/assets`)
+      .set(AUTH_CSRF_HEADER_NAME, viewer.csrfToken)
+      .set('Content-Type', 'model/gltf-binary')
+      .send(createValidGlb())
+      .expect(404)
+  })
 })

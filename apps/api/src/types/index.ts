@@ -1,7 +1,7 @@
 import type { LevelWithSilent } from 'pino'
 import type { Logger } from 'pino'
 import type { RequestHandler } from 'express'
-import type { ProjectSummary } from '@3d-studio/shared'
+import type { ProjectListScope, ProjectSummary } from '@3d-studio/shared'
 import type { AuthController } from '@/modules/auth/controllers/auth-controller'
 import type { JsonSessionStore } from '@/modules/auth/repositories/json-session-store'
 import type { GenerationTaskController } from '@/modules/projects/controllers/generation-task-controller'
@@ -39,6 +39,8 @@ export interface AppConfig {
 export interface ProjectListQuery {
   limit: number
   offset: number
+  /** 查询范围：`own` 只看自己的项目，`visible` 额外包含其他用户的公开项目。 */
+  scope: ProjectListScope
 }
 
 /** 仓库层的列表结果。 */

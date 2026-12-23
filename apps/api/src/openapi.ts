@@ -19,6 +19,8 @@ const projectSummarySchema = z.strictObject({
   name: z.string(),
   description: z.string(),
   objectCount: z.number().int().nonnegative(),
+  visibility: z.enum(['private', 'public']),
+  ownedByMe: z.boolean(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 })
@@ -208,9 +210,9 @@ export const API_OPENAPI_DOCUMENT = {
       get: {
         tags: ['Projects'],
         operationId: 'listProjects',
-        summary: '分页列出当前用户项目',
+        summary: '分页列出项目',
         description:
-          '当用户没有任何项目时，服务端会幂等创建包含可编辑 3D 汽车部件的默认项目后再返回列表。',
+          '`scope=own`（默认）只返回当前用户的项目；`scope=visible` 额外返回其他用户设为公开的项目，供只读查看。当用户没有任何项目时，服务端会幂等创建包含可编辑 3D 汽车部件的默认项目后再返回列表。',
         security: sessionOnly,
         parameters: [
           {
@@ -219,6 +221,11 @@ export const API_OPENAPI_DOCUMENT = {
             schema: { type: 'integer', minimum: 1, maximum: 200, default: 20 },
           },
           { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+          {
+            name: 'scope',
+            in: 'query',
+            schema: { type: 'string', enum: ['own', 'visible'], default: 'own' },
+          },
         ],
         responses: {
           '200': jsonResponse('分页项目摘要', 'ProjectListResponse'),
@@ -252,7 +259,7 @@ export const API_OPENAPI_DOCUMENT = {
       get: {
         tags: ['Projects'],
         operationId: 'getProject',
-        summary: '读取当前用户的项目',
+        summary: '读取项目（自己的或他人公开的项目）',
         security: sessionOnly,
         responses: {
           '200': jsonResponse('完整项目场景', 'Project'),
@@ -363,7 +370,7 @@ export const API_OPENAPI_DOCUMENT = {
       get: {
         tags: ['Project assets'],
         operationId: 'downloadProjectAsset',
-        summary: '读取当前项目资源',
+        summary: '读取项目资源（自己的或他人公开的项目）',
         security: sessionOnly,
         responses: {
           '200': {

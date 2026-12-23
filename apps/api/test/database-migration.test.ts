@@ -96,7 +96,7 @@ describe('SQLite 到 JSON 的本地数据迁移', () => {
       password_hash: '$2b$12$legacy-hash',
     })
 
-    const projectList = projects.list(legacyUserId, { limit: 20, offset: 0 })
+    const projectList = projects.list(legacyUserId, { limit: 20, offset: 0, scope: 'own' })
     expect(projectList.items).toEqual([
       expect.objectContaining({ id: legacyProjectId, name: 'Legacy scene' }),
     ])

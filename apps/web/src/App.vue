@@ -3,7 +3,6 @@ import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Loading } from '@element-plus/icons-vue'
 import AuthPage from '@/pages/auth/index.vue'
-import WorkspacePage from '@/pages/workspace/index.vue'
 import { useAuthStore } from '@/stores/use-auth-store'
 
 const authStore = useAuthStore()
@@ -20,7 +19,7 @@ onMounted(() => {
     <p>正在恢复登录状态…</p>
   </main>
   <AuthPage v-else-if="status === 'anonymous' || status === 'error'" />
-  <WorkspacePage v-else />
+  <RouterView v-else />
 </template>
 
 <style scoped>

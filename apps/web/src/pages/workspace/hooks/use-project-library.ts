@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { DEFAULT_PAGE_SIZE } from '@3d-studio/shared'
+import { DEFAULT_PAGE_SIZE, DEFAULT_PROJECT_LIST_SCOPE } from '@3d-studio/shared'
 import type { ProjectSummary } from '@3d-studio/shared'
 import {
   createProject,
@@ -52,7 +52,12 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
     const offset = (page.value - FIRST_PAGE) * pageSize.value
 
     try {
-      const response = await fetchProjectList({ limit: pageSize.value, offset })
+      // 工作区项目库只列自己的项目；他人公开场景在首页场景库查看。
+      const response = await fetchProjectList({
+        limit: pageSize.value,
+        offset,
+        scope: DEFAULT_PROJECT_LIST_SCOPE,
+      })
       projects.value = response.items
       total.value = response.total
 

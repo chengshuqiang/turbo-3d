@@ -14,13 +14,11 @@ import { createSceneObjectId } from '@/utils/id'
 import { createImportedSceneObjects } from '@/utils/imported-mesh'
 import { sanitizeName } from '@/utils/text'
 import { createDefaultTransform } from '@/utils/transform'
-import { EXPORT_URL_REVOKE_DELAY_MS } from '@/constant'
+import { EXPORT_URL_REVOKE_DELAY_MS, EXPORT_SCENE_FILE_NAME, GLB_MIME_TYPE } from '@/constant'
 import type { GlbInspection } from '@/types'
 import {
-  EXPORT_SCENE_FILE_NAME,
   EXPORT_SELECTION_FILE_NAME,
   GLB_FILE_EXTENSION,
-  GLB_MIME_TYPE,
   IMPORT_OBJECT_FALLBACK_NAME,
   IMPORT_PROJECT_DESCRIPTION,
   IMPORT_PROJECT_FALLBACK_NAME,

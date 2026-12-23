@@ -2,6 +2,8 @@ import type {
   GeometryParameterDefinition,
   GeometryParameterKey,
   PrimitiveType,
+  ProjectListScope,
+  ProjectVisibility,
   SceneObjectType,
 } from './types.ts'
 
@@ -9,6 +11,14 @@ import type {
 export const API_PREFIX = '/api/v1'
 /** 会话接口与前端请求拦截器共用的 CSRF header 名称。 */
 export const AUTH_CSRF_HEADER_NAME = 'x-csrf-token'
+
+/** 场景可见性枚举：校验、默认值与前端选项共用同一份来源。 */
+export const PROJECT_VISIBILITIES: readonly ProjectVisibility[] = ['private', 'public']
+/** 新建项目默认私有，避免误把作品公开。 */
+export const DEFAULT_PROJECT_VISIBILITY: ProjectVisibility = 'private'
+/** 项目列表查询范围枚举；默认只查自己的项目，首页显式传 `visible`。 */
+export const PROJECT_LIST_SCOPES: readonly ProjectListScope[] = ['own', 'visible']
+export const DEFAULT_PROJECT_LIST_SCOPE: ProjectListScope = 'own'
 
 /** 分页默认值与可选值，遵循项目统一约定：20/50/100/200，默认 20。 */
 export const DEFAULT_PAGE_SIZE = 20

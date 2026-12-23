@@ -68,6 +68,10 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     manager?.setTransformMode(mode)
   }
 
+  function setTransformEnabled(enabled: boolean): void {
+    manager?.setTransformEnabled(enabled)
+  }
+
   function resetView(): void {
     manager?.resetView()
   }
@@ -116,6 +120,7 @@ export function useSceneViewport(options: SceneViewportOptions): SceneViewportAp
     setGridVisible,
     setAxesVisible,
     setTransformMode,
+    setTransformEnabled,
     resetView,
     focusSelected,
     getCameraState,

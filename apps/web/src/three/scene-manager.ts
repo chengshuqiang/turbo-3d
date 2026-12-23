@@ -129,6 +129,8 @@ export class SceneManager {
 
   private selectionHelper: THREE.BoxHelper | null = null
   private selected: SceneSelection | null = null
+  /** 是否挂载 Gizmo：只读查看页关闭后仍可选中高亮，但不能拖动变换。 */
+  private transformEnabled = true
   private animationFrameId = 0
   private pointerDownPosition: { x: number; y: number } | null = null
   private disposed = false
@@ -662,7 +664,12 @@ export class SceneManager {
       return
     }
 
-    this.transformControls.attach(target.node)
+    // 只读查看模式只保留选中高亮，不挂载 Gizmo，避免看起来可以拖动。
+    if (this.transformEnabled) {
+      this.transformControls.attach(target.node)
+    } else {
+      this.transformControls.detach()
+    }
     // 空组没有网格，BoxHelper 会得到退化包围盒，此时只保留 Gizmo。
     if (target.node.children.length === 0) {
       return
@@ -694,6 +701,15 @@ export class SceneManager {
 
   setTransformMode(mode: TransformMode): void {
     this.transformControls.setMode(mode)
+  }
+
+  /** 只读模式下不挂载 Gizmo；恢复可编辑时会按当前选中重新挂载。 */
+  setTransformEnabled(enabled: boolean): void {
+    if (this.transformEnabled === enabled) {
+      return
+    }
+    this.transformEnabled = enabled
+    this.refreshSelection()
   }
 
   focusSelected(): boolean {

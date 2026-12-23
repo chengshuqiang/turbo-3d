@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowDown,
+  Back,
   FolderOpened,
   Plus,
   SwitchButton,
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   save: []
   'new-project': [templateId: ProjectTemplateId]
   'open-library': []
+  'open-home': []
   logout: []
 }>()
 
@@ -67,6 +69,7 @@ function handleNewProjectCommand(command: string | number | object): void {
 
   <section class="project-toolbar" aria-label="项目操作">
     <div class="project-toolbar__actions">
+      <el-button :icon="Back" size="small" plain @click="emit('open-home')">场景库</el-button>
       <el-dropdown trigger="click" :disabled="isSaving" @command="handleNewProjectCommand">
         <el-button :icon="Plus" size="small" plain>
           新建

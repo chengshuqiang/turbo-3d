@@ -5,6 +5,7 @@
 
 import type { AxisKey, TransformMode, TransformModeOption } from '@/types'
 import type { ThreeViewField } from '@/pages/workspace/types'
+import { GLB_MIME_TYPE } from '@/constant'
 
 /** 项目库分页起始页码。 */
 export const FIRST_PAGE_INDEX = 1
@@ -55,10 +56,8 @@ export const IMPORT_PROJECT_FALLBACK_NAME = '导入模型项目'
 export const IMPORT_OBJECT_FALLBACK_NAME = '导入模型'
 export const IMPORT_PROJECT_DESCRIPTION = '从 GLB 文件导入的模型项目。'
 
-/** 导出 GLB 的文件名与 MIME 类型。 */
-export const EXPORT_SCENE_FILE_NAME = 'scene.glb'
+/** 导出 GLB 的文件名（整场景文件名与 MIME 类型在 `@/constant` 中与查看页共用）。 */
 export const EXPORT_SELECTION_FILE_NAME = 'model.glb'
-export const GLB_MIME_TYPE = 'model/gltf-binary'
 
 /** 文件选择框的 accept 过滤值。 */
 export const GLB_FILE_ACCEPT = `${GLB_FILE_EXTENSION},${GLB_MIME_TYPE}`

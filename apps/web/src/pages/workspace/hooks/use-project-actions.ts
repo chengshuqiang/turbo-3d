@@ -1,47 +1,47 @@
 import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { PROJECT_TEMPLATES, createProjectTemplateScene } from '@3d-studio/shared'
+import { PROJECT_TEMPLATES } from '@3d-studio/shared'
 import type { ProjectSummary, ProjectTemplateId } from '@3d-studio/shared'
 import { useProjectStore } from '@/stores/use-project-store'
 import { useAuthStore } from '@/stores/use-auth-store'
-import { createSceneObjectId } from '@/utils/id'
+import { useUnsavedChangesConfirm } from '@/composables/use-unsaved-changes-confirm'
+import { EDITOR_TEMPLATE_QUERY_KEY, ROUTE_NAME_EDITOR, ROUTE_NAME_HOME } from '@/router/constant'
 import type { ProjectActionsApi, ProjectActionsOptions } from '@/pages/workspace/types'
 
 /**
- * 项目动作钩子：保存、新建、打开、删除、登出与“未保存修改”确认。
- * 组件只消费返回的动作，不再直接调用 API 或弹确认框。
+ * 项目动作钩子：保存、新建、打开、删除、返回场景库与登出。
+ * 组件只消费返回的动作，不再直接调用 API、弹确认框或拼路由。
  */
 export function useProjectActions(options: ProjectActionsOptions): ProjectActionsApi {
   const store = useProjectStore()
   const authStore = useAuthStore()
+  const route = useRoute()
+  const router = useRouter()
+  const { confirmDiscardChanges } = useUnsavedChangesConfirm()
   const isLibraryOpen = ref(false)
   const isGenerationDialogOpen = ref(false)
-  const { library, viewportRef } = options
+  const { library, viewportRef, applyTemplate } = options
+
+  /** 当前 URL 中的项目 ID，用于判断保存/打开后是否需要同步地址栏。 */
+  function currentRouteId(): string | null {
+    return typeof route.params.id === 'string' ? route.params.id : null
+  }
 
   onMounted(() => {
     // 进入工作区即请求一次项目列表：服务端会在用户没有任何项目时创建默认汽车项目。
     void library.refresh()
   })
 
-  /** 有未保存修改时先确认，避免新建/载入导致数据丢失。 */
-  async function confirmDiscardChanges(actionLabel: string): Promise<boolean> {
-    if (!store.isDirty) {
-      return true
-    }
-    try {
-      await ElMessageBox.confirm(
-        `当前场景有未保存的修改，${actionLabel}会丢失这些修改。是否继续？`,
-        '未保存的修改',
-        { type: 'warning', confirmButtonText: '继续', cancelButtonText: '取消' },
-      )
-      return true
-    } catch {
-      return false
-    }
-  }
-
   async function saveProject(): Promise<void> {
-    await library.save()
+    if (!(await library.save())) {
+      return
+    }
+    const projectId = store.projectId
+    if (projectId && currentRouteId() !== projectId) {
+      // 首次保存后把草稿地址换成 `/editor/:id`，同时清掉 `?template=`，刷新后仍载入该场景。
+      await router.replace({ name: ROUTE_NAME_EDITOR, params: { id: projectId } })
+    }
   }
 
   async function openLibrary(): Promise<void> {
@@ -54,8 +54,12 @@ export function useProjectActions(options: ProjectActionsOptions): ProjectAction
       return
     }
     const loaded = await library.open(projectId)
-    if (loaded) {
-      isLibraryOpen.value = false
+    if (!loaded) {
+      return
+    }
+    isLibraryOpen.value = false
+    if (currentRouteId() !== projectId) {
+      await router.replace({ name: ROUTE_NAME_EDITOR, params: { id: projectId } })
     }
   }
 
@@ -74,7 +78,12 @@ export function useProjectActions(options: ProjectActionsOptions): ProjectAction
     } catch {
       return
     }
+    const wasCurrent = store.projectId === project.id
     await library.remove(project.id)
+    if (wasCurrent) {
+      // 项目已删除但场景内容保留为未保存草稿，地址回到“新场景”。
+      await router.replace({ name: ROUTE_NAME_EDITOR })
+    }
   }
 
   /** 三视图生成必须绑定已保存的项目，未保存时引导用户先打开或新建项目。 */
@@ -95,17 +104,26 @@ export function useProjectActions(options: ProjectActionsOptions): ProjectAction
     if (!template) {
       return
     }
-    const scene = createProjectTemplateScene(template.id, createSceneObjectId)
-    store.startDraftScene({
-      name: template.projectName,
-      description: template.projectDescription,
-      objects: scene.objects,
-      groups: scene.groups,
-      camera: scene.camera,
-    })
-    viewportRef.value?.applyCameraState(scene.camera)
     isLibraryOpen.value = false
+    applyTemplate(template.id)
+    // 地址同步成带模板参数的草稿地址；刷新后仍能恢复到同一模板。
+    await router.replace({
+      name: ROUTE_NAME_EDITOR,
+      query: { [EDITOR_TEMPLATE_QUERY_KEY]: template.id },
+    })
     ElMessage.success(`已新建「${template.label}」场景，保存后加入项目库`)
+  }
+
+  async function openHome(): Promise<void> {
+    if (!(await confirmDiscardChanges('返回场景库'))) {
+      return
+    }
+    if (store.isDirty) {
+      // 用户已确认丢弃，清空草稿避免回到首页后重复提示。
+      store.resetScene()
+      viewportRef.value?.applyCameraState(null)
+    }
+    await router.push({ name: ROUTE_NAME_HOME })
   }
 
   async function logout(): Promise<void> {
@@ -127,6 +145,7 @@ export function useProjectActions(options: ProjectActionsOptions): ProjectAction
     removeProject,
     requestGeneration,
     newProject,
+    openHome,
     logout,
   }
 }

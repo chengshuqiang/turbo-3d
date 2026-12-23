@@ -1,10 +1,13 @@
 import { z } from 'zod'
 import {
+  DEFAULT_PROJECT_VISIBILITY,
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
+  PROJECT_VISIBILITIES,
   SCENE_MAX_GROUPS,
   SCENE_MAX_OBJECTS,
 } from '@3d-studio/shared'
+import type { ProjectVisibility } from '@3d-studio/shared'
 import {
   cameraSchema,
   sceneGroupSchema,
@@ -21,6 +24,10 @@ export const projectFileSchema = z.strictObject({
   isDefault: z.boolean().optional(),
   name: z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH),
   description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH),
+  // 旧快照没有 visibility，读入时按私有补齐，避免历史项目被误公开或判为损坏。
+  visibility: z
+    .enum([...PROJECT_VISIBILITIES] as [ProjectVisibility, ...ProjectVisibility[]])
+    .default(DEFAULT_PROJECT_VISIBILITY),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   objects: z.array(sceneObjectSchema).max(SCENE_MAX_OBJECTS),

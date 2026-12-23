@@ -141,12 +141,29 @@ export interface CameraState {
   target: Vec3
 }
 
+/**
+ * 场景可见性：
+ * - `private` 只有所有者可见（默认）；
+ * - `public` 出现在所有用户的场景库里，其他用户只能只读查看。
+ */
+export type ProjectVisibility = 'private' | 'public'
+
+/**
+ * 项目列表的查询范围：
+ * - `own` 只返回当前用户创建的项目（工作区项目库）；
+ * - `visible` 返回「公开的 + 自己的」项目（首页场景库）。
+ */
+export type ProjectListScope = 'own' | 'visible'
+
 /** 项目列表项（不含对象明细，避免列表接口传输大对象）。 */
 export interface ProjectSummary {
   id: string
   name: string
   description: string
   objectCount: number
+  visibility: ProjectVisibility
+  /** 当前登录用户是否为该项目的所有者；非所有者进入只读查看页。 */
+  ownedByMe: boolean
   createdAt: string
   updatedAt: string
 }
@@ -173,6 +190,7 @@ export interface CreateProjectInput {
   objects?: SceneObject[]
   groups?: SceneGroup[]
   camera?: CameraState | null
+  visibility?: ProjectVisibility
 }
 
 /** 更新项目入参，语义为“整体替换传入字段”。 */
@@ -182,6 +200,7 @@ export interface UpdateProjectInput {
   objects?: SceneObject[]
   groups?: SceneGroup[]
   camera?: CameraState | null
+  visibility?: ProjectVisibility
 }
 
 /** 统一的错误码，前端可据此做差异化提示。 */

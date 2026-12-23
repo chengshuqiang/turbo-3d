@@ -57,4 +57,14 @@ export function useScenePropsSync(options: SceneSyncOptions): void {
     },
     { immediate: true },
   )
+
+  watch(
+    [options.transformEnabled, options.isReady],
+    () => {
+      if (options.isReady.value) {
+        options.setTransformEnabled(options.transformEnabled())
+      }
+    },
+    { immediate: true },
+  )
 }

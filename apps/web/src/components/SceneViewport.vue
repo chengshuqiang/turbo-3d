@@ -7,7 +7,13 @@ import { useWebglSupport } from '@/composables/use-webgl-support'
 import { fetchProjectAsset } from '@/api/project-api'
 import { fetchPresetModel } from '@/api/preset-model-api'
 import { describeError } from '@/api/errors'
-import { EMPTY_SCENE_HINT, WEBGL_UNSUPPORTED_MESSAGE, WEBGL_UNSUPPORTED_TITLE } from '@/constant'
+import {
+  EMPTY_SCENE_HINT,
+  EMPTY_SCENE_READONLY_HINT,
+  EMPTY_SCENE_READONLY_TITLE,
+  WEBGL_UNSUPPORTED_MESSAGE,
+  WEBGL_UNSUPPORTED_TITLE,
+} from '@/constant'
 import { getObjectTypeLabel } from '@/utils/object-label'
 import type { SceneSelection, SceneViewportExposed, TransformMode } from '@/types'
 
@@ -21,6 +27,8 @@ const props = defineProps<{
   showAxes: boolean
   transformMode: TransformMode
   projectId: string | null
+  /** 只读查看：关闭 Gizmo，仅保留选中高亮。 */
+  readonly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -43,6 +51,7 @@ const {
   setGridVisible,
   setAxesVisible,
   setTransformMode,
+  setTransformEnabled,
   resetView,
   focusSelected,
   getCameraState,
@@ -74,12 +83,14 @@ useScenePropsSync({
   showGrid: () => props.showGrid,
   showAxes: () => props.showAxes,
   transformMode: () => props.transformMode,
+  transformEnabled: () => props.readonly !== true,
   isReady,
   syncObjects,
   setSelected,
   setGridVisible,
   setAxesVisible,
   setTransformMode,
+  setTransformEnabled,
 })
 
 defineExpose<SceneViewportExposed>({
@@ -109,8 +120,8 @@ defineExpose<SceneViewportExposed>({
     </div>
 
     <div v-else-if="objects.length === 0" class="viewport__hint">
-      <strong>从空场景开始</strong>
-      <span>{{ EMPTY_SCENE_HINT }}</span>
+      <strong>{{ readonly ? EMPTY_SCENE_READONLY_TITLE : '从空场景开始' }}</strong>
+      <span>{{ readonly ? EMPTY_SCENE_READONLY_HINT : EMPTY_SCENE_HINT }}</span>
     </div>
 
     <div v-if="selectedObject?.visible" class="viewport__selection" role="status">

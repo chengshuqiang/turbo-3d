@@ -176,9 +176,11 @@ export interface GlbTransferApi {
 export interface ProjectActionsOptions {
   library: ProjectLibraryApi
   viewportRef: Ref<SceneViewportExposed | null>
+  /** 用模板初始化草稿场景；由路由钩子提供，保证 URL 与场景状态一致。 */
+  applyTemplate: (templateId: ProjectTemplateId) => void
 }
 
-/** 项目动作钩子的返回值（保存、新建、打开、删除、登出）。 */
+/** 项目动作钩子的返回值（保存、新建、打开、删除、返回场景库、登出）。 */
 export interface ProjectActionsApi {
   isLibraryOpen: Ref<boolean>
   isGenerationDialogOpen: Ref<boolean>
@@ -188,7 +190,20 @@ export interface ProjectActionsApi {
   removeProject: (project: ProjectSummary) => Promise<void>
   requestGeneration: () => Promise<void>
   newProject: (templateId?: ProjectTemplateId) => Promise<void>
+  openHome: () => Promise<void>
   logout: () => Promise<void>
+}
+
+/** 工作区路由钩子的入参。 */
+export interface WorkspaceRouteOptions {
+  viewportRef: Ref<SceneViewportExposed | null>
+}
+
+/** 工作区路由钩子的返回值。 */
+export interface WorkspaceRouteApi {
+  isRouteLoading: Ref<boolean>
+  /** 用模板初始化草稿场景；新建项目与 `/editor?template=` 共用。 */
+  applyTemplate: (templateId: ProjectTemplateId) => void
 }
 
 /** 工具栏钩子的入参：只负责把用户操作转成事件。 */

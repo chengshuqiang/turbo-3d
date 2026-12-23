@@ -18,6 +18,8 @@ function createProject(overrides: Partial<Project> = {}): Project {
     name: '测试项目',
     description: '描述',
     objectCount: 1,
+    visibility: 'private',
+    ownedByMe: true,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
     camera: { position: { x: 1, y: 2, z: 3 }, target: { x: 0, y: 0, z: 0 } },
