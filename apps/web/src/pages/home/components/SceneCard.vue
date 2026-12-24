@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MoreFilled } from '@element-plus/icons-vue'
+import { Edit, MoreFilled } from '@element-plus/icons-vue'
 import { formatDateTime } from '@3d-studio/utils'
 import type { ProjectSummary } from '@3d-studio/shared'
 import {
@@ -79,11 +79,15 @@ function handleCommand(command: string | number | object): void {
 
     <footer class="scene-card__footer">
       <el-button
+        v-if="project.ownedByMe"
         size="small"
-        :type="project.ownedByMe ? 'primary' : 'default'"
+        type="primary"
+        :icon="Edit"
+        :aria-label="SCENE_ACTION_EDIT"
         @click.stop="emit('open')"
-      >
-        {{ project.ownedByMe ? SCENE_ACTION_EDIT : SCENE_ACTION_VIEW }}
+      />
+      <el-button v-else size="small" @click.stop="emit('open')">
+        {{ SCENE_ACTION_VIEW }}
       </el-button>
 
       <el-dropdown v-if="project.ownedByMe" trigger="click" @command="handleCommand">

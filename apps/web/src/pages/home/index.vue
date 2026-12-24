@@ -128,23 +128,25 @@ function handleRemove(project: ProjectSummary): void {
         :closable="false"
       />
 
-      <div v-loading="isLoading" element-loading-text="正在加载场景…" class="home__grid">
-        <SceneCard
-          v-for="project in projects"
-          :key="project.id"
-          :project="project"
-          :deleting="deletingId === project.id"
-          :updating="updatingId === project.id"
-          @open="handleOpen(project)"
-          @toggle-visibility="handleToggleVisibility(project)"
-          @remove="handleRemove(project)"
-        />
-      </div>
+      <div v-loading="isLoading" element-loading-text="正在加载场景…" class="home__list">
+        <div class="home__grid">
+          <SceneCard
+            v-for="project in projects"
+            :key="project.id"
+            :project="project"
+            :deleting="deletingId === project.id"
+            :updating="updatingId === project.id"
+            @open="handleOpen(project)"
+            @toggle-visibility="handleToggleVisibility(project)"
+            @remove="handleRemove(project)"
+          />
+        </div>
 
-      <div v-if="!isLoading && projects.length === 0" class="home__empty">
-        <el-empty :description="GALLERY_EMPTY_TITLE" :image-size="GALLERY_EMPTY_IMAGE_SIZE">
-          <p class="home__empty-hint">{{ GALLERY_EMPTY_DESCRIPTION }}</p>
-        </el-empty>
+        <div v-if="!isLoading && projects.length === 0" class="home__empty">
+          <el-empty :description="GALLERY_EMPTY_TITLE" :image-size="GALLERY_EMPTY_IMAGE_SIZE">
+            <p class="home__empty-hint">{{ GALLERY_EMPTY_DESCRIPTION }}</p>
+          </el-empty>
+        </div>
       </div>
 
       <div v-if="total > pageSize" class="home__pagination">
@@ -167,7 +169,8 @@ function handleRemove(project: ProjectSummary): void {
 .home {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--app-bg);
 }
 
@@ -268,6 +271,8 @@ function handleRemove(project: ProjectSummary): void {
   margin: 0 auto;
   padding: var(--app-space-xl) var(--app-space-18) var(--app-space-xl);
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .home__intro {
@@ -307,11 +312,20 @@ function handleRemove(project: ProjectSummary): void {
   margin-bottom: var(--app-space-2xs);
 }
 
+/* 列表区独立滚动：页头、统计与分页固定，卡片在容器内滚动。 */
+.home__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .home__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--app-space-md);
-  min-height: 200px;
+  align-content: start;
+  padding-right: var(--app-space-6);
 }
 
 .home__empty {
