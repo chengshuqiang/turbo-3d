@@ -41,6 +41,28 @@
   --app-space-md: 12px;
   --app-space-lg: 16px;
   --app-space-xl: 24px;
+  --app-space-2xl: 32px;
+  /* 间距刻度：2px 步进，覆盖语义刻度之外的间距需求，组件内不再写裸 px。 */
+  --app-space-2: 2px;
+  --app-space-4: 4px;
+  --app-space-6: 6px;
+  --app-space-8: 8px;
+  --app-space-10: 10px;
+  --app-space-12: 12px;
+  --app-space-14: 14px;
+  --app-space-16: 16px;
+  --app-space-18: 18px;
+  --app-space-20: 20px;
+  --app-space-22: 22px;
+  --app-space-24: 24px;
+  --app-space-30: 30px;
+  --app-space-32: 32px;
+  --app-space-34: 34px;
+  /* 线宽、字距与焦点环。 */
+  --app-hairline: 1px;
+  --app-letter-spacing-wide: 0.5px;
+  --app-focus-ring-width: 2px;
+  --app-focus-ring-offset: 2px;
   --app-panel-shadow: 0 1px 3px rgb(0 0 0 / 4%);
   /* 浮层（视口提示、选中标签）用的阴影，比面板略强但仍克制。 */
   --app-overlay-shadow: 0 8px 24px rgb(0 0 0 / 6%);

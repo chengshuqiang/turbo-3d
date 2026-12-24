@@ -177,9 +177,9 @@ function handleRemove(project: ProjectSummary): void {
   justify-content: space-between;
   gap: var(--app-space-lg);
   min-height: var(--app-header-height);
-  padding: var(--app-space-xs) 18px;
+  padding: var(--app-space-xs) var(--app-space-18);
   background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
   flex: 0 0 auto;
 }
 
@@ -201,7 +201,7 @@ function handleRemove(project: ProjectSummary): void {
   color: var(--bg-color-container);
   font-size: var(--app-font-sm);
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--app-letter-spacing-wide);
   flex: 0 0 auto;
 }
 
@@ -266,7 +266,7 @@ function handleRemove(project: ProjectSummary): void {
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: var(--app-space-xl) 18px var(--app-space-xl);
+  padding: var(--app-space-xl) var(--app-space-18) var(--app-space-xl);
   flex: 1 1 auto;
 }
 
@@ -318,7 +318,7 @@ function handleRemove(project: ProjectSummary): void {
   display: flex;
   justify-content: center;
   padding: var(--app-space-xl) 0;
-  border: 1px dashed var(--app-border);
+  border: var(--app-hairline) dashed var(--app-border);
   border-radius: var(--app-panel-radius);
   background: var(--app-surface);
 }
@@ -345,7 +345,7 @@ function handleRemove(project: ProjectSummary): void {
 
   .home__user-trigger {
     max-width: 190px;
-    gap: 6px;
+    gap: var(--app-space-6);
     padding: var(--app-space-2xs);
   }
 

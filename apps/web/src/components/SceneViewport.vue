@@ -150,7 +150,7 @@ defineExpose<SceneViewportExposed>({
   border-radius: var(--app-panel-radius);
   overflow: hidden;
   background: var(--app-viewport-bg);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   box-shadow: var(--app-panel-shadow);
 }
 
@@ -177,12 +177,12 @@ defineExpose<SceneViewportExposed>({
   top: 50%;
   transform: translate(-50%, -50%);
   display: grid;
-  gap: 5px;
+  gap: var(--app-space-4);
   min-width: 240px;
-  padding: var(--app-space-lg) 20px;
+  padding: var(--app-space-lg) var(--app-space-20);
   border-radius: var(--app-panel-radius);
   background: color-mix(in srgb, var(--app-surface) 94%, transparent);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   color: var(--app-text-secondary);
   font-size: var(--app-font-sm);
   text-align: center;
@@ -198,14 +198,14 @@ defineExpose<SceneViewportExposed>({
 
 .viewport__selection {
   position: absolute;
-  left: 14px;
-  bottom: 12px;
+  left: var(--app-space-14);
+  bottom: var(--app-space-12);
   display: flex;
   align-items: center;
   gap: var(--app-space-xs);
   max-width: min(60%, 360px);
-  padding: 7px var(--app-space-sm);
-  border: 1px solid var(--app-border);
+  padding: var(--app-space-8) var(--app-space-sm);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-control-radius);
   background: color-mix(in srgb, var(--app-surface) 94%, transparent);
   box-shadow: var(--app-panel-shadow);
@@ -237,10 +237,10 @@ defineExpose<SceneViewportExposed>({
 
 .viewport__legend {
   position: absolute;
-  right: 12px;
-  bottom: 13px;
-  padding: 5px 9px;
-  border: 1px solid var(--app-border);
+  right: var(--app-space-12);
+  bottom: var(--app-space-12);
+  padding: var(--app-space-4) var(--app-space-8);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-control-radius);
   font-size: var(--app-font-xs);
   color: var(--app-text-secondary);

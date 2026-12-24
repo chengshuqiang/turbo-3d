@@ -56,7 +56,7 @@ function handleChange(axis: AxisKey, value: number | null | undefined): void {
 .vector-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--app-space-6);
 }
 
 .vector-field__label {
@@ -67,7 +67,7 @@ function handleChange(axis: AxisKey, value: number | null | undefined): void {
 .vector-field__inputs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--app-space-6);
 }
 
 .vector-field__item {

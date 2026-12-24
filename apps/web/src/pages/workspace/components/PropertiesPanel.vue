@@ -101,7 +101,7 @@ const {
     <el-scrollbar class="panel__body">
       <div v-if="object" class="properties">
         <el-form label-position="top" size="small" @submit.prevent>
-          <el-form-item label="名称">
+          <el-form-item label="名称" class="properties__item">
             <el-input
               v-model="nameDraft"
               :maxlength="OBJECT_NAME_MAX_LENGTH"
@@ -111,7 +111,7 @@ const {
             />
           </el-form-item>
 
-          <el-form-item v-if="isPrimitiveType(object.type)" label="颜色">
+          <el-form-item v-if="isPrimitiveType(object.type)" label="颜色" class="properties__item">
             <el-color-picker
               :model-value="object.color"
               :predefine="COLOR_PRESET"
@@ -120,7 +120,7 @@ const {
             />
           </el-form-item>
 
-          <el-form-item label="可见">
+          <el-form-item label="可见" class="properties__item">
             <el-switch
               :model-value="object.visible"
               size="small"
@@ -129,11 +129,12 @@ const {
             />
           </el-form-item>
 
-          <el-form-item label="几何参数" class="properties__geometry-heading" />
+          <h3 class="properties__section-title">几何参数</h3>
           <el-form-item
             v-for="parameter in geometryParameters"
             :key="parameter.key"
             :label="parameter.label"
+            class="properties__item"
           >
             <el-input-number
               :model-value="getGeometryValue(parameter.key, parameter.defaultValue)"
@@ -191,7 +192,7 @@ const {
 
       <div v-else-if="group" class="properties">
         <el-form label-position="top" size="small" @submit.prevent>
-          <el-form-item label="组名称">
+          <el-form-item label="组名称" class="properties__item">
             <el-input
               v-model="groupNameDraft"
               :maxlength="GROUP_NAME_MAX_LENGTH"
@@ -201,7 +202,7 @@ const {
             />
           </el-form-item>
 
-          <el-form-item label="可见">
+          <el-form-item label="可见" class="properties__item">
             <el-switch
               :model-value="group.visible"
               size="small"
@@ -274,7 +275,7 @@ const {
   min-height: 0;
   height: 100%;
   background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
   overflow: hidden;
@@ -285,13 +286,13 @@ const {
   align-items: center;
   justify-content: space-between;
   padding: var(--app-panel-header-padding);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
 }
 
 .panel__heading {
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: var(--app-space-2);
 }
 
 .panel__title {
@@ -332,7 +333,7 @@ const {
 .properties__divider::after {
   content: '';
   flex: 1 1 auto;
-  height: 1px;
+  height: var(--app-hairline);
   background: var(--app-border);
 }
 
@@ -347,22 +348,16 @@ const {
   color: var(--app-text-secondary);
 }
 
-:deep(.el-form-item) {
-  margin-bottom: var(--app-space-sm);
-}
-
-:deep(.el-form-item__label) {
-  padding-bottom: var(--app-space-2xs);
-  font-size: var(--app-font-sm);
-  color: var(--app-text-secondary);
-}
-
-:deep(.properties__geometry-heading) {
+.properties__section-title {
   margin: var(--app-space-2xs) 0 0;
-}
-
-:deep(.properties__geometry-heading .el-form-item__label) {
+  font-size: var(--app-font-sm);
   font-weight: 600;
   color: var(--app-text-primary);
+}
+
+/* 表单项间距与标签字号使用 Element Plus 官方 CSS 变量，不覆盖组件库内部类名。 */
+.properties :deep(.properties__item) {
+  --el-form-item-margin-bottom: var(--app-space-sm);
+  --el-form-label-font-size: var(--app-font-sm);
 }
 </style>

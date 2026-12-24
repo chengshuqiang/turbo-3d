@@ -237,11 +237,11 @@ function requestImport(): void {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--app-space-14);
   flex-wrap: wrap;
-  padding: var(--app-space-sm) 14px;
+  padding: var(--app-space-sm) var(--app-space-14);
   background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
 }
@@ -257,7 +257,7 @@ function requestImport(): void {
   color: var(--app-text-secondary);
   font-size: var(--app-font-xs);
   font-weight: 600;
-  margin-right: 2px;
+  margin-right: var(--app-space-2);
 }
 
 .toolbar__shortcut {

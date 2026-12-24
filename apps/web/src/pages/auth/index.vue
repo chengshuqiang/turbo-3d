@@ -109,14 +109,14 @@ const { form, isRegistering, title, submitText, submit, toggleMode } = useAuthFo
   display: grid;
   min-height: 100%;
   place-items: center;
-  padding: 32px var(--app-space-lg);
+  padding: var(--app-space-32) var(--app-space-lg);
   background: var(--app-bg);
 }
 
 .auth-card {
   width: min(100%, 420px);
-  padding: 34px;
-  border: 1px solid var(--border-color);
+  padding: var(--app-space-34);
+  border: var(--app-hairline) solid var(--border-color);
   border-radius: var(--app-panel-radius);
   background: var(--bg-color-container);
   box-shadow: var(--app-panel-shadow);
@@ -154,7 +154,7 @@ const { form, isRegistering, title, submitText, submit, toggleMode } = useAuthFo
 }
 
 .auth-card__heading {
-  margin: 30px 0 22px;
+  margin: var(--app-space-30) 0 var(--app-space-22);
 }
 
 .auth-card__heading h1 {
@@ -179,20 +179,20 @@ const { form, isRegistering, title, submitText, submit, toggleMode } = useAuthFo
   align-items: center;
   justify-content: center;
   gap: var(--app-space-2xs);
-  margin: 18px 0;
+  margin: var(--app-space-18) 0;
   color: var(--text-color-secondary);
 }
 
 .auth-card__privacy {
   padding-top: var(--app-space-lg);
-  border-top: 1px solid var(--border-color);
+  border-top: var(--app-hairline) solid var(--border-color);
   text-align: center;
   line-height: 1.6;
 }
 
 @media (max-width: 480px) {
   .auth-card {
-    padding: var(--app-space-xl) 20px;
+    padding: var(--app-space-xl) var(--app-space-20);
   }
 }
 </style>

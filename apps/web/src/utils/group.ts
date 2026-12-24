@@ -1,6 +1,6 @@
 import { GROUP_MAX_DEPTH } from '@3d-studio/shared'
 import type { SceneGroup, SceneObject, Transform, Vec3 } from '@3d-studio/shared'
-import type { SceneNodeRef } from '@/types'
+import type { Quat, SceneNodeRef } from '@/types'
 import { DEGREES_TO_RADIANS, RADIANS_TO_DEGREES, TRANSFORM_MATH_PRECISION } from '@/constant'
 import { cloneVec3, createVec3, roundTo } from '@/utils/vector'
 
@@ -12,14 +12,6 @@ import { cloneVec3, createVec3, roundTo } from '@/utils/vector'
  * 渲染层（Three.js）对父节点非均匀缩放 + 子节点旋转会产生剪切，
  * 而 TRS 无法表达剪切，因此合成时按分量缩放（组缩放为等比或未旋转时与渲染完全一致）。
  */
-
-/** 单位四元数运算用的内部结构（列主序无关，仅服务本模块）。 */
-interface Quat {
-  x: number
-  y: number
-  z: number
-  w: number
-}
 
 function roundValue(value: number): number {
   return roundTo(value, TRANSFORM_MATH_PRECISION)

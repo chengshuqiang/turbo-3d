@@ -117,7 +117,7 @@ function handleCommand(command: string | number | object): void {
   gap: var(--app-space-xs);
   min-height: 168px;
   padding: var(--app-space-md);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-panel-radius);
   background: var(--app-surface);
   cursor: pointer;
@@ -132,8 +132,8 @@ function handleCommand(command: string | number | object): void {
 }
 
 .scene-card:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
+  outline: var(--app-focus-ring-width) solid var(--primary-color);
+  outline-offset: var(--app-focus-ring-offset);
 }
 
 .scene-card__header {
@@ -177,7 +177,7 @@ function handleCommand(command: string | number | object): void {
 .scene-card__meta div {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: var(--app-space-4);
 }
 
 .scene-card__meta dt {

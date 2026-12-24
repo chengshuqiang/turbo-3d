@@ -38,6 +38,11 @@ export const WEBGL_UNSUPPORTED_TITLE = '当前浏览器无法创建 3D 渲染上
 export const WEBGL_UNSUPPORTED_MESSAGE =
   '请确认浏览器已启用硬件加速或 WebGL，并尝试升级浏览器后重新打开页面。'
 
+/** WebGL 上下文探测参数：不因性能不佳而拒绝创建，避免误判为不支持。 */
+export const WEBGL_CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+  failIfMajorPerformanceCaveat: false,
+}
+
 /** 操作反馈文案。 */
 export const MESSAGE_SAVE_SUCCESS = '项目已保存到本地'
 export const MESSAGE_OPEN_SUCCESS = '项目已载入'

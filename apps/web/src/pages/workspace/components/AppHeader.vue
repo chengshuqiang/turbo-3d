@@ -143,9 +143,9 @@ function handleNewProjectCommand(command: string | number | object): void {
   justify-content: space-between;
   gap: var(--app-space-lg);
   min-height: var(--app-header-height);
-  padding: var(--app-space-xs) 18px;
+  padding: var(--app-space-xs) var(--app-space-18);
   background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
   flex: 0 0 auto;
 }
 
@@ -167,7 +167,7 @@ function handleNewProjectCommand(command: string | number | object): void {
   color: var(--bg-color-container);
   font-size: var(--app-font-sm);
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--app-letter-spacing-wide);
   flex: 0 0 auto;
 }
 
@@ -230,9 +230,9 @@ function handleNewProjectCommand(command: string | number | object): void {
   align-items: center;
   gap: var(--app-space-lg);
   min-height: 58px;
-  padding: var(--app-space-xs) 18px;
+  padding: var(--app-space-xs) var(--app-space-18);
   background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
   flex: 0 0 auto;
 }
 
@@ -277,7 +277,7 @@ function handleNewProjectCommand(command: string | number | object): void {
 
   .app-header__user-trigger {
     max-width: 190px;
-    gap: 6px;
+    gap: var(--app-space-6);
     padding: var(--app-space-2xs);
   }
 

@@ -13,9 +13,8 @@ import {
   ROUTE_NAME_HOME,
   ROUTE_NAME_VIEWER,
 } from '@/router/constant'
+import { MESSAGE_FOREIGN_SCENE } from '@/pages/workspace/constant'
 import type { WorkspaceRouteApi, WorkspaceRouteOptions } from '@/pages/workspace/types'
-
-const MESSAGE_FOREIGN_SCENE = '该场景属于其他用户，已切换为只读查看'
 
 /** 模板参数来自 URL，必须先确认是已登记的模板 ID。 */
 function parseTemplateId(value: unknown): ProjectTemplateId | null {

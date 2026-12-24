@@ -100,9 +100,9 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   display: flex;
   align-items: center;
   gap: var(--app-space-xs);
-  padding: 6px var(--app-space-xs);
+  padding: var(--app-space-6) var(--app-space-xs);
   border-radius: var(--app-control-radius);
-  border: 1px solid transparent;
+  border: var(--app-hairline) solid transparent;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
@@ -146,8 +146,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 }
 
 .object-item__select:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 2px;
+  outline: var(--app-focus-ring-width) solid var(--el-color-primary);
+  outline-offset: var(--app-focus-ring-offset);
   border-radius: var(--app-radius-xs);
 }
 
@@ -163,7 +163,7 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
   flex: 0 0 auto;
   width: 9px;
   height: 9px;
-  border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent);
+  border: var(--app-hairline) solid color-mix(in srgb, var(--text-color) 18%, transparent);
   border-radius: 50%;
 }
 
@@ -193,8 +193,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 }
 
 .object-item__icon-button:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 1px;
+  outline: var(--app-focus-ring-width) solid var(--el-color-primary);
+  outline-offset: var(--app-hairline);
 }
 
 .object-item__icon-button--danger:hover {

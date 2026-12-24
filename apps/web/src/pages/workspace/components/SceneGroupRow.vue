@@ -136,10 +136,10 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 .group-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px var(--app-space-xs);
+  gap: var(--app-space-6);
+  padding: var(--app-space-6) var(--app-space-xs);
   border-radius: var(--app-control-radius);
-  border: 1px solid transparent;
+  border: var(--app-hairline) solid transparent;
   background: var(--app-surface-hover);
   transition:
     background-color 0.15s ease,
@@ -185,8 +185,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 }
 
 .group-item__select:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 2px;
+  outline: var(--app-focus-ring-width) solid var(--el-color-primary);
+  outline-offset: var(--app-focus-ring-offset);
   border-radius: var(--app-radius-xs);
 }
 
@@ -231,8 +231,8 @@ const { editingId, draftName, setNameInputRef, startRename, commitRename, cancel
 }
 
 .group-item__icon-button:focus-visible {
-  outline: 2px solid var(--el-color-primary);
-  outline-offset: 1px;
+  outline: var(--app-focus-ring-width) solid var(--el-color-primary);
+  outline-offset: var(--app-hairline);
 }
 
 .group-item__icon-button--danger:hover {

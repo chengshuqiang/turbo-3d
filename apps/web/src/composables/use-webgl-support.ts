@@ -1,9 +1,6 @@
 import { onMounted, ref } from 'vue'
 import type { WebglSupportState } from '@/types'
-
-const WEBGL_CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
-  failIfMajorPerformanceCaveat: false,
-}
+import { WEBGL_CONTEXT_ATTRIBUTES } from '@/constant'
 
 /** 实际尝试创建上下文，而不是只依赖 UA 判断。 */
 function detectWebgl(): boolean {

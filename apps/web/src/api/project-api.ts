@@ -1,4 +1,3 @@
-import { API_PREFIX } from '@3d-studio/shared'
 import type {
   CreateProjectInput,
   CreateGenerationTaskInput,
@@ -10,8 +9,7 @@ import type {
 } from '@3d-studio/shared'
 import type { ProjectListQuery } from '@/types'
 import { httpClient } from '@/api/http'
-
-const PROJECTS_PATH = `${API_PREFIX}/projects`
+import { PROJECTS_PATH } from '@/api/constant'
 
 export async function uploadProjectAsset(
   projectId: string,

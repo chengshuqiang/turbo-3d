@@ -4,6 +4,7 @@ import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody } from '@3d-studio/shared'
 import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constant'
 import { ApiRequestError } from '@/api/errors'
+import { AUTH_PATH_PREFIX, AUTH_SESSION_EXPIRED_EVENT, SAFE_METHODS } from '@/api/constant'
 
 /**
  * 归一化服务地址。
@@ -28,10 +29,7 @@ export const httpClient: AxiosInstance = axios.create({
   withCredentials: true,
 })
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 let csrfToken: string | null = null
-
-export const AUTH_SESSION_EXPIRED_EVENT = '3d-studio:session-expired'
 
 /** CSRF token is held only in JavaScript memory and never persisted by the browser. */
 export function setCsrfToken(token: string | null): void {
@@ -50,7 +48,7 @@ httpClient.interceptors.response.use(
   (error: AxiosError<ApiErrorBody>) => {
     if (
       error.response?.status === 401 &&
-      !error.config?.url?.includes(`${API_PREFIX}/auth/`) &&
+      !error.config?.url?.includes(AUTH_PATH_PREFIX) &&
       typeof window !== 'undefined'
     ) {
       window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT))

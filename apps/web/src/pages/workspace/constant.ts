@@ -45,6 +45,12 @@ export const GROUP_SHORTCUT_KEY = 'g'
 /** 撤销场景修改的快捷键字母（配合 Ctrl/⌘，不带 Shift）。 */
 export const UNDO_SHORTCUT_KEY = 'z'
 
+/** 输入类元素聚焦时不抢占快捷键。 */
+export const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]'
+
+/** 打开他人场景时的提示：已自动切换为只读查看。 */
+export const MESSAGE_FOREIGN_SCENE = '该场景属于其他用户，已切换为只读查看'
+
 /** 导入模型只接受 GLB 扩展名。 */
 export const GLB_FILE_EXTENSION = '.glb'
 

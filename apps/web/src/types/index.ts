@@ -192,3 +192,11 @@ export interface ProjectLibraryApi {
   remove: (projectId: string) => Promise<void>
   duplicate: (projectId: string) => Promise<void>
 }
+
+/** 组变换数学中使用的四元数结构。 */
+export interface Quat {
+  x: number
+  y: number
+  z: number
+  w: number
+}

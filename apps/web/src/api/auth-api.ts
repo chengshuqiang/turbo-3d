@@ -1,8 +1,6 @@
-import { API_PREFIX } from '@3d-studio/shared'
 import type { AuthCredentials, AuthSessionResponse, CsrfTokenResponse } from '@3d-studio/shared'
 import { httpClient } from '@/api/http'
-
-const AUTH_PATH = `${API_PREFIX}/auth`
+import { AUTH_PATH } from '@/api/constant'
 
 export async function fetchCsrfToken(): Promise<string> {
   const { data } = await httpClient.get<CsrfTokenResponse>(`${AUTH_PATH}/csrf`)

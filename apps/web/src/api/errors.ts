@@ -1,10 +1,7 @@
 import type { AxiosError } from 'axios'
 import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
 import { MESSAGE_DEFAULT_ERROR } from '@/constant'
-
-const NETWORK_ERROR_CODE = 'NETWORK_ERROR'
-const TIMEOUT_ERROR_CODE = 'TIMEOUT'
-const TIMEOUT_AXIOS_CODE = 'ECONNABORTED'
+import { NETWORK_ERROR_CODE, TIMEOUT_AXIOS_CODE, TIMEOUT_ERROR_CODE } from '@/api/constant'
 
 /** 归一化后的请求错误：无论网络异常、超时还是后端错误结构，都可用统一字段判断。 */
 export class ApiRequestError extends Error {

@@ -174,9 +174,9 @@ function rowPadding(row: ViewerOutlineRow): string {
   align-items: center;
   gap: var(--app-space-md);
   min-height: var(--app-header-height);
-  padding: var(--app-space-xs) 18px;
+  padding: var(--app-space-xs) var(--app-space-18);
   background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
   flex: 0 0 auto;
 }
 
@@ -217,7 +217,7 @@ function rowPadding(row: ViewerOutlineRow): string {
   gap: var(--app-space-xs);
   width: 260px;
   padding: var(--app-panel-padding);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-panel-radius);
   background: var(--app-surface);
   flex: 0 0 auto;
@@ -235,7 +235,7 @@ function rowPadding(row: ViewerOutlineRow): string {
 .viewer__outline-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--app-space-2);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -247,8 +247,8 @@ function rowPadding(row: ViewerOutlineRow): string {
   align-items: center;
   gap: var(--app-space-xs);
   width: 100%;
-  padding: 6px 8px;
-  border: 1px solid transparent;
+  padding: var(--app-space-6) var(--app-space-8);
+  border: var(--app-hairline) solid transparent;
   border-radius: var(--app-control-radius-sm);
   background: transparent;
   color: var(--app-text-primary);
@@ -268,8 +268,8 @@ function rowPadding(row: ViewerOutlineRow): string {
 }
 
 .viewer__outline-item:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 1px;
+  outline: var(--app-focus-ring-width) solid var(--primary-color);
+  outline-offset: var(--app-hairline);
 }
 
 .viewer__outline-item--hidden .viewer__outline-name {
@@ -292,7 +292,7 @@ function rowPadding(row: ViewerOutlineRow): string {
 .viewer__outline-hidden {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--app-space-4);
   color: var(--app-text-secondary);
   font-size: var(--app-font-xs);
   flex: 0 0 auto;
@@ -322,7 +322,7 @@ function rowPadding(row: ViewerOutlineRow): string {
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
-  border: 1px dashed var(--app-border);
+  border: var(--app-hairline) dashed var(--app-border);
   border-radius: var(--app-panel-radius);
   background: var(--app-surface);
 }

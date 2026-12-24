@@ -199,7 +199,7 @@ function finishDrop(parentGroupId: string | null): void {
   min-height: 0;
   height: 100%;
   background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-panel-radius);
   box-shadow: var(--app-panel-shadow);
   overflow: hidden;
@@ -210,12 +210,12 @@ function finishDrop(parentGroupId: string | null): void {
   align-items: center;
   justify-content: space-between;
   padding: var(--app-panel-header-padding);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: var(--app-hairline) solid var(--app-border);
 }
 
 .panel__heading {
   display: grid;
-  gap: 2px;
+  gap: var(--app-space-2);
 }
 
 .panel__title {

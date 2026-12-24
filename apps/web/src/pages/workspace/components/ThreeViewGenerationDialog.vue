@@ -90,7 +90,7 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
   gap: var(--app-space-sm);
   min-width: 0;
   padding: var(--app-space-md);
-  border: 1px solid var(--app-border);
+  border: var(--app-hairline) solid var(--app-border);
   border-radius: var(--app-control-radius);
 }
 
@@ -126,14 +126,14 @@ const { views, isSubmitting, task, handleFileChange, removeFile, submitGeneratio
 
 .view-upload input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--app-hairline);
+  height: var(--app-hairline);
   opacity: 0;
   clip: rect(0, 0, 0, 0);
 }
 
 .view-upload:focus-within {
-  outline: 2px solid var(--primary-color);
+  outline: var(--app-focus-ring-width) solid var(--primary-color);
 }
 
 .view-card small {
