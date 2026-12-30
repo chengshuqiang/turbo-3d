@@ -2,13 +2,18 @@ import { createReadStream } from 'node:fs'
 import { appendFile, mkdir, readdir, rmdir, stat, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
-import { DAY_MS, dateOffset, daySpan, isValidDate, utcDate } from '@3d-studio/utils'
+import { DAY_MS, HOUR_MS, dateOffset, daySpan, isValidDate, utcDate } from '@3d-studio/utils'
 import pino from 'pino'
 import type { Logger } from 'pino'
 import { MonitorApiError } from '@/api-error'
-import { MAX_LOG_FILES_PER_TYPE, MAX_QUERY_DAYS } from '@/constants'
-import type { MonitorEvent } from '@/types/domain'
-import type { EventQuery, EventQueryResult } from '@/types/query'
+import {
+  MAX_AGGREGATE_BUCKETS,
+  MAX_LOG_FILES_PER_TYPE,
+  MAX_QUERY_DAYS,
+  SLOW_API_THRESHOLD_MS,
+} from '@/constants'
+import type { MonitorAggregatePoint, MonitorEvent } from '@/types/domain'
+import type { AggregateQuery, AggregateResult, EventQuery, EventQueryResult } from '@/types/query'
 import type {
   LogEntry,
   LogFields,
@@ -16,6 +21,8 @@ import type {
   PinoDestination,
   StorageOptions,
 } from '@/types/storage'
+import { increment, toCounts } from '@/utils/aggregate'
+import { resolveBrowserName } from '@/utils/user-agent'
 
 export class MonitorStorage {
   private readonly locks = new Map<string, Promise<void>>()
@@ -141,6 +148,7 @@ export class MonitorStorage {
         if (
           typeof receivedAt !== 'string' ||
           (query.category && event.category !== query.category) ||
+          (query.source && event.source !== query.source) ||
           (query.app && event.app !== query.app)
         )
           continue
@@ -150,6 +158,119 @@ export class MonitorStorage {
     }
     const newestFirst = found.reverse()
     return { events: newestFirst.slice(0, query.limit), hasMore: newestFirst.length > query.limit }
+  }
+
+  /**
+   * 服务端聚合：把趋势与多维分布的计算下沉到存储层，减少大屏拉取的原始事件量。
+   * 时间桶按 UTC 对齐，`hour` 粒度要求区间不超过 `MAX_AGGREGATE_BUCKETS` 个桶。
+   */
+  async aggregateEvents(query: AggregateQuery): Promise<AggregateResult> {
+    if (!isValidDate(query.from) || !isValidDate(query.to) || query.from > query.to) {
+      throw new Error('Invalid date range')
+    }
+    if (daySpan(query.from, query.to) > MAX_QUERY_DAYS) {
+      throw new Error('Date range exceeds the maximum query window')
+    }
+
+    const bucketMs = query.bucket === 'hour' ? HOUR_MS : DAY_MS
+    const start = Date.parse(`${query.from}T00:00:00.000Z`)
+    const end = Date.parse(`${query.to}T00:00:00.000Z`) + DAY_MS
+    if ((end - start) / bucketMs > MAX_AGGREGATE_BUCKETS) {
+      throw new Error('Aggregate bucket count exceeds the maximum window')
+    }
+
+    const buckets = new Map<number, MonitorAggregatePoint>()
+    for (let time = start; time < end; time += bucketMs) {
+      buckets.set(time, {
+        bucket: new Date(time).toISOString(),
+        events: 0,
+        errors: 0,
+        apiFailures: 0,
+      })
+    }
+
+    const byCategory = new Map<string, number>()
+    const byErrorName = new Map<string, number>()
+    const byPage = new Map<string, number>()
+    const bySource = new Map<string, number>()
+    const byBrowser = new Map<string, number>()
+    const byDevice = new Map<string, number>()
+    const bySlowApi = new Map<string, number>()
+    let totalEvents = 0
+
+    for (let day = query.from; day <= query.to; day = dateOffset(day, 1)) {
+      const file = path.join(this.options.dataDir, day, 'events.jsonl')
+      try {
+        await stat(file)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+        throw error
+      }
+      const input = createInterface({
+        input: createReadStream(file, { encoding: 'utf8' }),
+        crlfDelay: Infinity,
+      })
+      for await (const line of input) {
+        if (line.length === 0) continue
+        let entry: unknown
+        try {
+          entry = JSON.parse(line)
+        } catch {
+          throw new Error(`Corrupt monitor event file for ${day}`)
+        }
+        if (entry === null || typeof entry !== 'object' || !('receivedAt' in entry)) {
+          throw new Error(`Invalid monitor event file for ${day}`)
+        }
+        const { receivedAt: _receivedAt, ...event } = entry as Record<string, unknown> & {
+          receivedAt: string
+        }
+        const parsed = event as unknown as MonitorEvent
+        if (query.source && parsed.source !== query.source) continue
+        if (query.app && parsed.app !== query.app) continue
+
+        totalEvents += 1
+        increment(byCategory, parsed.category)
+        if (parsed.source) increment(bySource, parsed.source)
+        const pageName = parsed.page?.name ?? parsed.page?.path
+        if (pageName) increment(byPage, pageName)
+        const isError = parsed.category === 'js-error' || parsed.category === 'resource-error'
+        if (isError) increment(byErrorName, parsed.error?.name ?? 'Error')
+        const browser = resolveBrowserName(parsed.device?.userAgent)
+        if (browser) increment(byBrowser, browser)
+        const platform = parsed.device?.platform
+        if (platform) increment(byDevice, platform)
+        // 慢接口排行：只看接口事件且耗时超过阈值，按路由聚合。
+        if (
+          parsed.category === 'api' &&
+          typeof parsed.durationMs === 'number' &&
+          parsed.durationMs >= SLOW_API_THRESHOLD_MS
+        ) {
+          const route = parsed.page?.name ?? parsed.page?.path
+          if (route) increment(bySlowApi, route)
+        }
+
+        const time = Date.parse(parsed.timestamp)
+        if (!Number.isFinite(time)) continue
+        const bucket = buckets.get(Math.floor(time / bucketMs) * bucketMs)
+        if (!bucket) continue
+        bucket.events += 1
+        if (isError) bucket.errors += 1
+        if (parsed.category === 'api' && parsed.success === false) bucket.apiFailures += 1
+      }
+    }
+
+    return {
+      totalEvents,
+      bucket: query.bucket,
+      trend: [...buckets.values()],
+      byCategory: toCounts(byCategory),
+      byErrorName: toCounts(byErrorName),
+      byPage: toCounts(byPage),
+      bySource: toCounts(bySource),
+      byBrowser: toCounts(byBrowser),
+      byDevice: toCounts(byDevice),
+      bySlowApi: toCounts(bySlowApi),
+    }
   }
 
   async writeLog(type: string, level: LogSeverity, fields: LogFields): Promise<void> {

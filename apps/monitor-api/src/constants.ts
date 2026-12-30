@@ -1,6 +1,6 @@
 import { DAY_MS } from '@3d-studio/utils'
 import type { LogLevel } from '@/types/config'
-import type { MonitorCategory } from '@/types/domain'
+import type { MonitorCategory, MonitorSource } from '@/types/domain'
 
 /** HTTP 层。 */
 export const API_PREFIX = '/api/v1'
@@ -26,6 +26,14 @@ export const DEFAULT_QUERY_RESULTS = 100
 export const DEFAULT_QUERY_WINDOW_MS = 60_000
 export const DEFAULT_QUERY_MAX_REQUESTS = 120
 
+/** 聚合查询限制：时间桶数量与单维度分组数量上限。 */
+export const MAX_AGGREGATE_BUCKETS = 24 * MAX_QUERY_DAYS
+export const MAX_AGGREGATE_GROUPS = 20
+export const DEFAULT_AGGREGATE_BUCKET = 'day' as const
+
+/** 慢接口阈值（毫秒）：聚合时用它筛选慢请求排行。 */
+export const SLOW_API_THRESHOLD_MS = 1_000
+
 /** 保留与轮转。 */
 export const DEFAULT_LOG_MAX_FILE_BYTES = 1_048_576
 export const MAX_LOG_FILES_PER_TYPE = 32
@@ -43,10 +51,15 @@ export const MAX_ENVIRONMENT_LENGTH = 64
 export const MAX_PAGE_TITLE_LENGTH = 512
 export const MAX_PAGE_NAME_LENGTH = 120
 export const MAX_PAGE_PATH_LENGTH = 2048
+export const MAX_PAGE_URL_LENGTH = 2048
 export const MAX_ROUTE_NAME_LENGTH = 256
 export const MAX_ORIGIN_LENGTH = 512
 export const MAX_ERROR_NAME_LENGTH = 256
 export const MAX_ERROR_MESSAGE_LENGTH = 2048
+export const MAX_ERROR_STACK_LENGTH = 4096
+export const MAX_SESSION_ID_LENGTH = 64
+export const MAX_TRACE_ID_LENGTH = 64
+export const MAX_RELEASE_LENGTH = 64
 export const MAX_METRIC_NAME_LENGTH = 128
 export const MAX_METRIC_UNIT_LENGTH = 32
 export const MAX_METHOD_LENGTH = 16
@@ -82,5 +95,8 @@ export const EVENT_CATEGORIES = [
   'api',
   'custom',
 ] as const satisfies readonly MonitorCategory[]
+
+/** 事件来源枚举：前端浏览器 SDK 与后端 Node SDK。 */
+export const SOURCE_VALUES = ['frontend', 'backend'] as const satisfies readonly MonitorSource[]
 
 export const LOG_LEVELS = ['info', 'warn', 'error', 'silent'] as const satisfies readonly LogLevel[]

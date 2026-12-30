@@ -46,6 +46,7 @@ function event(overrides: Partial<MonitorEvent> = {}): MonitorEvent {
   return {
     id: randomUUID(),
     category: 'page',
+    source: 'frontend',
     app: 'editor',
     environment: 'test',
     timestamp: new Date().toISOString(),
@@ -313,7 +314,85 @@ test('OpenAPI endpoint reflects strict event schemas and implemented paths', asy
   const { app } = await fixture()
   const response = await request(app).get('/openapi.json').expect(200)
   assert.equal(response.body.paths['/api/v1/events'].post.operationId, 'ingestEvents')
+  assert.equal(response.body.paths['/api/v1/aggregate'].get.operationId, 'aggregateEvents')
   assert.equal(response.body.components.schemas.MonitorEvent.additionalProperties, false)
+})
+
+test('accepts full page urls with query and hash while rejecting non-http urls', async () => {
+  const { app, root } = await fixture()
+  await request(app)
+    .post('/api/v1/events')
+    .send({
+      events: [
+        event({
+          page: {
+            title: 'Workspace',
+            path: '/workspace',
+            url: 'https://app.example/workspace?tab=files&token=[redacted]#top',
+          },
+        }),
+      ],
+    })
+    .expect(202, { accepted: 1 })
+  await request(app)
+    .post('/api/v1/events')
+    .send({ events: [event({ page: { path: '/workspace', url: 'javascript:alert(1)' } })] })
+    .expect(400)
+
+  const day = new Date().toISOString().slice(0, 10)
+  const data = await readFile(path.join(root, 'data', day, 'events.jsonl'), 'utf8')
+  assert.equal(data.includes('?tab=files'), true)
+  assert.equal(data.includes('#top'), true)
+})
+
+test('aggregates server-side and separates frontend from backend sources', async () => {
+  const { app } = await fixture()
+  const day = new Date().toISOString().slice(0, 10)
+  await request(app)
+    .post('/api/v1/events')
+    .send({
+      events: [
+        event({
+          category: 'js-error',
+          error: {
+            name: 'TypeError',
+            message: 'boom',
+            stack: 'TypeError: boom\n    at Foo (app.js:1:1)',
+          },
+          device: { fingerprint: '0123456789abcdef', touch: false, platform: 'Win32' },
+        }),
+        event({ category: 'custom', source: 'backend' }),
+        event({
+          category: 'api',
+          durationMs: 1500,
+          statusCode: 200,
+          success: true,
+          page: { name: '/api/v1/projects', path: '/api/v1/projects' },
+        }),
+      ],
+    })
+    .expect(202, { accepted: 3 })
+
+  const result = await request(app)
+    .get(`/api/v1/aggregate?from=${day}&to=${day}&bucket=day`)
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(200)
+  assert.equal(result.body.totalEvents, 3)
+  assert.equal(result.body.byErrorName[0].name, 'TypeError')
+  assert.equal(
+    result.body.bySource.find((item: { name: string }) => item.name === 'backend')?.count,
+    1,
+  )
+  assert.equal(result.body.byDevice[0].name, 'Win32')
+  assert.equal(result.body.bySlowApi[0].name, '/api/v1/projects')
+  assert.equal(result.body.trend.length, 1)
+  assert.equal(result.body.trend[0].errors, 1)
+
+  const backendOnly = await request(app)
+    .get(`/api/v1/aggregate?from=${day}&to=${day}&source=backend`)
+    .set('Authorization', `Bearer ${QUERY_TOKEN}`)
+    .expect(200)
+  assert.equal(backendOnly.body.totalEvents, 1)
 })
 
 async function readAllFiles(directory: string): Promise<string> {

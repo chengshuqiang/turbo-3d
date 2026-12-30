@@ -6,6 +6,7 @@ import { accessLog } from '@/middleware/access-log'
 import { errorHandler } from '@/middleware/error-handler'
 import { createRequestIdStore, requestContext } from '@/middleware/request-context'
 import { createOpenApiDocument } from '@/openapi'
+import { createAggregateRouter } from '@/routes/aggregate'
 import { createEventsRouter } from '@/routes/events'
 import { healthHandler } from '@/routes/health'
 import { MonitorStorage } from '@/storage'
@@ -53,6 +54,16 @@ export function createApp(options: AppOptions): MonitorApp {
       rateWindowMs: options.rateWindowMs,
       rateMaxRequests: options.rateMaxRequests,
       maxRequestBytes: options.maxRequestBytes,
+    }),
+  )
+  app.use(
+    `${API_PREFIX}/aggregate`,
+    createAggregateRouter({
+      storage,
+      queryToken: options.queryToken,
+      requestIds,
+      rateWindowMs: options.rateWindowMs,
+      rateMaxRequests: options.rateMaxRequests,
     }),
   )
 

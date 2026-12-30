@@ -21,6 +21,7 @@ import {
   MAX_ENVIRONMENT_LENGTH,
   MAX_ERROR_MESSAGE_LENGTH,
   MAX_ERROR_NAME_LENGTH,
+  MAX_ERROR_STACK_LENGTH,
   MAX_EVENT_BYTES,
   MAX_EVENT_ID_LENGTH,
   MAX_METRIC_NAME_LENGTH,
@@ -31,17 +32,28 @@ import {
   MAX_PAGE_NAME_LENGTH,
   MAX_PAGE_PATH_LENGTH,
   MAX_PAGE_TITLE_LENGTH,
+  MAX_PAGE_URL_LENGTH,
   MAX_REFRESH_COUNT,
+  MAX_RELEASE_LENGTH,
   MAX_ROUTE_NAME_LENGTH,
+  MAX_SESSION_ID_LENGTH,
   MAX_TIMESTAMP_LENGTH,
+  MAX_TRACE_ID_LENGTH,
+  SOURCE_VALUES,
 } from '@/constants'
 import type { MonitorEvent } from '@/types/domain'
 
 /** 敏感字段名：命中即拒绝写入。 */
 const FORBIDDEN_KEY =
-  /(?:auth|authorization|bearer|body|cookie|credential|csrf|password|passwd|secret|session|token|user[\W_]*id|userid|api[\W_]*key|client[\W_]*secret|payload)/i
+  /(?:auth|authorization|bearer|body|cookie|credential|csrf|password|passwd|secret|session(?:[\W_]*(?:id|token|cookie|data|key))?|token|user[\W_]*id|userid|api[\W_]*key|client[\W_]*secret|payload)/i
+/**
+ * 允许出现的敏感命名：`sessionId` / `traceId` 是链路关联字段，
+ * 值本身是随机标识，不承载账号或凭据信息。
+ */
+const ALLOWED_LINK_KEYS = new Set(['sessionId', 'traceId'])
+/** 敏感取值：`[redacted]` 是 SDK 主动脱敏后的占位，必须放行。 */
 const SENSITIVE_VALUE =
-  /(?:\bBearer\s+\S+|:\/\/[^/\s:@]+:[^/\s:@]+@|(?:password|passwd|token|secret|cookie|session(?:[\W_]*id)?|user[\W_]*id|api[\W_]*key|client[\W_]*secret)\s*[:=]\s*["']?[^,\s;"']+)/i
+  /(?:\bBearer\s+(?!\[redacted\])\S+|:\/\/[^/\s:@]+:[^/\s:@]+@|(?:password|passwd|token|secret|cookie|session(?:[\W_]*id)?|user[\W_]*id|api[\W_]*key|client[\W_]*secret)\s*[:=]\s*["']?(?!\[redacted\])[^,\s;"']+)/i
 
 const boundedString = (max: number) => z.string().min(1).max(max)
 const pagePathSchema = z
@@ -51,6 +63,18 @@ const pagePathSchema = z
   .refine(
     (value) => value.startsWith('/') && !/[?#]/.test(value),
     'Page path must not include query or fragment data',
+  )
+/**
+ * 完整页面地址：允许 query 与 hash（便于定位问题），只要求是 http(s) 地址或以 `/` 开头的站内路径。
+ * 敏感值已由 SDK 脱敏，服务端仍会再走一遍 `containsSensitiveContent` 校验。
+ */
+const pageUrlSchema = z
+  .string()
+  .min(1)
+  .max(MAX_PAGE_URL_LENGTH)
+  .refine(
+    (value) => /^https?:\/\//i.test(value) || value.startsWith('/'),
+    'Page url must be an absolute http(s) url or a root-relative path',
   )
 const originSchema = z
   .string()
@@ -97,15 +121,20 @@ export const MonitorEventSchema = z
   .object({
     id: boundedString(MAX_EVENT_ID_LENGTH),
     category: z.enum(EVENT_CATEGORIES),
+    source: z.enum(SOURCE_VALUES),
     app: boundedString(MAX_APP_NAME_LENGTH),
     appId: boundedString(MAX_APP_ID_LENGTH).optional(),
     environment: boundedString(MAX_ENVIRONMENT_LENGTH),
     timestamp: z.iso.datetime().max(MAX_TIMESTAMP_LENGTH),
+    sessionId: boundedString(MAX_SESSION_ID_LENGTH).optional(),
+    traceId: boundedString(MAX_TRACE_ID_LENGTH).optional(),
+    release: boundedString(MAX_RELEASE_LENGTH).optional(),
     errorId: z.string().regex(ERROR_ID_PATTERN, 'Invalid error id').optional(),
     device: deviceSchema.optional(),
     page: z
       .object({
         title: z.string().max(MAX_PAGE_TITLE_LENGTH).optional(),
+        url: pageUrlSchema.optional(),
         path: pagePathSchema.optional(),
         routeName: z.string().max(MAX_ROUTE_NAME_LENGTH).optional(),
         referrerOrigin: originSchema.optional(),
@@ -136,6 +165,7 @@ export const MonitorEventSchema = z
       .object({
         name: boundedString(MAX_ERROR_NAME_LENGTH),
         message: boundedString(MAX_ERROR_MESSAGE_LENGTH),
+        stack: z.string().min(1).max(MAX_ERROR_STACK_LENGTH).optional(),
       })
       .strict()
       .optional(),
@@ -178,7 +208,8 @@ export function containsSensitiveContent(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(containsSensitiveContent)
   if (value !== null && typeof value === 'object') {
     return Object.entries(value).some(
-      ([key, child]) => FORBIDDEN_KEY.test(key) || containsSensitiveContent(child),
+      ([key, child]) =>
+        (!ALLOWED_LINK_KEYS.has(key) && FORBIDDEN_KEY.test(key)) || containsSensitiveContent(child),
     )
   }
   return false

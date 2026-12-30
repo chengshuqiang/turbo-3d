@@ -64,14 +64,20 @@ export interface RateLimitOptions {
   windowMs: number
   maxRequests: number
   requestIds: RequestIdStore
+  /** 自定义限流键；默认按客户端 IP 计数，上报侧用它实现「IP + 应用」维度。 */
+  keyOf?: (request: Request) => string
 }
 
-/** 事件路由参数：上报与查询共用同一份限额配置。 */
-export interface EventRouterOptions {
+/** 只读查询路由参数：事件查询与聚合查询共用。 */
+export interface QueryRouterOptions {
   storage: MonitorStorage
   queryToken: string
   requestIds: RequestIdStore
   rateWindowMs: number
   rateMaxRequests: number
+}
+
+/** 事件路由参数：上报与查询共用同一份限额配置。 */
+export interface EventRouterOptions extends QueryRouterOptions {
   maxRequestBytes: number
 }

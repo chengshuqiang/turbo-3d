@@ -15,10 +15,64 @@ const response = (description: string, schema?: Record<string, unknown>) => ({
   ...(schema ? { content: { 'application/json': { schema } } } : {}),
 })
 
+/** 聚合计数与聚合响应的 OpenAPI schema，与 `packages/shared` 的契约一一对应。 */
+const aggregateCountSchema = {
+  type: 'object',
+  required: ['name', 'count'],
+  properties: {
+    name: { type: 'string' },
+    count: { type: 'integer', minimum: 0 },
+  },
+  additionalProperties: false,
+}
+
+const aggregateResultSchema = {
+  type: 'object',
+  required: [
+    'totalEvents',
+    'bucket',
+    'trend',
+    'byCategory',
+    'byErrorName',
+    'byPage',
+    'bySource',
+    'byBrowser',
+    'byDevice',
+    'bySlowApi',
+  ],
+  properties: {
+    totalEvents: { type: 'integer', minimum: 0 },
+    bucket: { type: 'string', enum: ['hour', 'day'] },
+    trend: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['bucket', 'events', 'errors', 'apiFailures'],
+        properties: {
+          bucket: { type: 'string', format: 'date-time' },
+          events: { type: 'integer', minimum: 0 },
+          errors: { type: 'integer', minimum: 0 },
+          apiFailures: { type: 'integer', minimum: 0 },
+        },
+        additionalProperties: false,
+      },
+    },
+    byCategory: { type: 'array', items: aggregateCountSchema },
+    byErrorName: { type: 'array', items: aggregateCountSchema },
+    byPage: { type: 'array', items: aggregateCountSchema },
+    bySource: { type: 'array', items: aggregateCountSchema },
+    byBrowser: { type: 'array', items: aggregateCountSchema },
+    byDevice: { type: 'array', items: aggregateCountSchema },
+    bySlowApi: { type: 'array', items: aggregateCountSchema },
+  },
+  additionalProperties: false,
+}
+
 export function createOpenApiDocument() {
   const schemas = {
     MonitorEvent: componentSchema(MonitorEventSchema),
     EventBatch: componentSchema(EventBatchSchema),
+    MonitorAggregateResult: aggregateResultSchema,
   }
   return {
     openapi: '3.0.3',
@@ -109,6 +163,13 @@ export function createOpenApiDocument() {
               },
             },
             {
+              name: 'source',
+              in: 'query',
+              required: false,
+              description: 'Event origin: browser SDK (frontend) or Node SDK (backend)',
+              schema: { type: 'string', enum: ['frontend', 'backend'] },
+            },
+            {
               name: 'app',
               in: 'query',
               required: false,
@@ -130,6 +191,49 @@ export function createOpenApiDocument() {
                 hasMore: { type: 'boolean' },
               },
               additionalProperties: false,
+            }),
+            '400': response('Invalid query or date range'),
+            '401': response('Query bearer token required or invalid'),
+          },
+        },
+      },
+      '/api/v1/aggregate': {
+        get: {
+          operationId: 'aggregateEvents',
+          summary: 'Aggregate telemetry events by time bucket and dimensions',
+          description:
+            'Requires the same MONITOR_QUERY_TOKEN bearer credential. Server-side aggregation keeps trend and distribution computation out of the dashboard.',
+          security: [{ MonitorQueryToken: [] }],
+          parameters: [
+            {
+              name: 'from',
+              in: 'query',
+              required: true,
+              schema: { type: 'string', format: 'date' },
+            },
+            { name: 'to', in: 'query', required: true, schema: { type: 'string', format: 'date' } },
+            {
+              name: 'source',
+              in: 'query',
+              required: false,
+              schema: { type: 'string', enum: ['frontend', 'backend'] },
+            },
+            {
+              name: 'app',
+              in: 'query',
+              required: false,
+              schema: { type: 'string', minLength: 1, maxLength: 128 },
+            },
+            {
+              name: 'bucket',
+              in: 'query',
+              required: false,
+              schema: { type: 'string', enum: ['hour', 'day'], default: 'day' },
+            },
+          ],
+          responses: {
+            '200': response('Aggregated totals, trend, and dimension distributions', {
+              $ref: '#/components/schemas/MonitorAggregateResult',
             }),
             '400': response('Invalid query or date range'),
             '401': response('Query bearer token required or invalid'),

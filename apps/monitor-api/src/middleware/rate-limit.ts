@@ -1,14 +1,15 @@
-import type { RequestHandler } from 'express'
+import type { Request, RequestHandler } from 'express'
 import { MAX_TRACKED_CLIENTS } from '@/constants'
 import type { RateLimitOptions, RateWindow } from '@/types/http'
-import { errorBody } from '@/utils/http'
+import { clientAddress, errorBody } from '@/utils/http'
 
-/** 固定窗口限流，按客户端地址计数并限制内存中的客户端数量。 */
+/** 固定窗口限流，按限流键计数并限制内存中的客户端数量。 */
 export function rateLimit(options: RateLimitOptions): RequestHandler {
   const windows = new Map<string, RateWindow>()
+  const resolveKey = options.keyOf ?? ((request: Request) => clientAddress(request))
   return (request, response, next) => {
     const now = Date.now()
-    const client = request.ip ?? request.socket.remoteAddress ?? 'unknown'
+    const client = resolveKey(request)
     const current = windows.get(client)
 
     if (!current || now - current.startedAt >= options.windowMs) {
