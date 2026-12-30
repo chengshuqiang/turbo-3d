@@ -23,6 +23,7 @@ export function createApp({
   projectAssetController,
   generationTaskController,
   sessionStore,
+  backendMonitor,
 }: AppDependencies): Express {
   const app = express()
   const allowedOrigins = new Set(config.corsOrigins)
@@ -50,6 +51,9 @@ export function createApp({
   )
   app.use(createRequestContext())
   app.use(createRequestLogger(logger))
+
+  // 监控中间件早于业务路由注册，才能拿到完整耗时与最终状态码
+  if (backendMonitor) app.use(backendMonitor.requestMiddleware())
 
   // 请求上下文必须在 body 解析之前，保证解析失败（400/413）也有 requestId 与访问日志
   app.use(express.json({ limit: config.requestBodyLimit }))
@@ -83,6 +87,8 @@ export function createApp({
     }),
   )
   app.use(createNotFoundHandler())
+  // 错误中间件先采集异常堆栈，再把错误交给原有错误处理链输出统一响应
+  if (backendMonitor) app.use(backendMonitor.errorMiddleware())
   app.use(createErrorHandler(logger))
 
   return app

@@ -1,0 +1,15 @@
+{
+  // 生产构建：复用类型检查配置，补充产物输出与 .ts 扩展名改写
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "noEmit": false,
+    // 类型检查配置里开了 allowImportingTsExtensions（仅限 noEmit），
+    // 构建时必须显式关掉，改由 rewriteRelativeImportExtensions 承担 .ts → .js 改写
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/**/*.ts"]
+}

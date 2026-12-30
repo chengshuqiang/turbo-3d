@@ -2,6 +2,7 @@ import type { LevelWithSilent } from 'pino'
 import type { Logger } from 'pino'
 import type { RequestHandler } from 'express'
 import type { ProjectListScope, ProjectSummary } from '@3d-studio/shared'
+import type { NodeMonitor } from '@3d-studio/monitor-node'
 import type { AuthController } from '@/modules/auth/controllers/auth-controller'
 import type { JsonSessionStore } from '@/modules/auth/repositories/json-session-store'
 import type { GenerationTaskController } from '@/modules/projects/controllers/generation-task-controller'
@@ -60,6 +61,8 @@ export interface AppDependencies {
   projectAssetController: ProjectAssetController
   generationTaskController: GenerationTaskController
   sessionStore: JsonSessionStore
+  /** 后端监控 SDK：未启用时为 undefined，业务链路按无监控运行。 */
+  backendMonitor?: NodeMonitor
 }
 
 /** `/api/v1` 路由汇总的装配依赖。 */

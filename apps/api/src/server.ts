@@ -23,6 +23,7 @@ import { JsonSessionStore } from '@/modules/auth/repositories/json-session-store
 import { AuthService } from '@/modules/auth/services/auth-service'
 import { createApp } from '@/app'
 import { createLogger } from '@/logger'
+import { createBackendMonitor, loadBackendMonitorConfig } from '@/monitor'
 
 loadEnvFiles()
 
@@ -58,6 +59,7 @@ const generationTaskController = new GenerationTaskController(
     new GenerationTaskRepository(config.assetsDir),
   ),
 )
+const backendMonitor = createBackendMonitor(loadBackendMonitorConfig(config.nodeEnv))
 const app = createApp({
   config,
   logger,
@@ -69,6 +71,7 @@ const app = createApp({
   projectAssetController,
   generationTaskController,
   sessionStore,
+  backendMonitor,
 })
 
 const server = app.listen(config.port, config.host, () => {
@@ -102,6 +105,8 @@ function shutdown(signal: NodeJS.Signals): void {
   }
   shuttingDown = true
   logger.info({ signal }, 'api.shutdown.started')
+  // 尽量把队列里的监控事件发完；失败不影响业务进程退出
+  void backendMonitor?.stop()
 
   const forceExitTimer = setTimeout(() => {
     logger.error({ signal }, 'api.shutdown.forced')

@@ -1,0 +1,33 @@
+{
+  "name": "@3d-studio/monitor-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "node -e \"console.log('@3d-studio/monitor-node: 由 apps/api 集成测试覆盖')\"",
+    "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
+  },
+  "dependencies": {
+    "@3d-studio/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "eslint": "^9.0.0",
+    "typescript": "5.9.3"
+  }
+}
