@@ -13,7 +13,7 @@ import {
   SCENE_SHARED_BADGE,
   VISIBILITY_LABELS,
   VISIBILITY_TAG_TYPES,
-} from '@/pages/home/constant'
+} from '@/constant'
 
 const props = defineProps<{
   project: ProjectSummary

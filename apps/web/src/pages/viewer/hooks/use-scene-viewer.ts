@@ -4,10 +4,8 @@ import { ElMessage } from 'element-plus'
 import type { Project, SceneGroup, SceneObject } from '@3d-studio/shared'
 import { fetchProject } from '@/api/project-api'
 import { describeError } from '@/api/errors'
-import { EXPORT_URL_REVOKE_DELAY_MS, EXPORT_SCENE_FILE_NAME, GLB_MIME_TYPE } from '@/constant'
 import { ROUTE_NAME_HOME } from '@/router/constant'
 import { normalizeSceneGroups } from '@/utils/group'
-import { MESSAGE_VIEWER_EXPORT_SUCCESS } from '@/pages/viewer/constant'
 import type { SceneViewerApi, SceneViewerOptions, ViewerOutlineRow } from '@/pages/viewer/types'
 import type { SceneSelection } from '@/types'
 
@@ -78,7 +76,6 @@ export function useSceneViewer(options: SceneViewerOptions): SceneViewerApi {
   const selected = ref<SceneSelection | null>(null)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
-  const isExporting = ref(false)
 
   const outline = computed(() => buildOutlineRows(groups.value, objects.value))
   const selection = computed<SceneSelection | null>(() => selected.value)
@@ -151,31 +148,6 @@ export function useSceneViewer(options: SceneViewerOptions): SceneViewerApi {
     ElMessage.error(message)
   }
 
-  async function exportGlb(): Promise<void> {
-    if (!project.value) {
-      return
-    }
-    isExporting.value = true
-    try {
-      const data = await options.viewportRef.value?.exportGlb()
-      if (!data) {
-        throw new Error('3D 视口尚未就绪')
-      }
-      const blob = new Blob([data], { type: GLB_MIME_TYPE })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = EXPORT_SCENE_FILE_NAME
-      anchor.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_REVOKE_DELAY_MS)
-      ElMessage.success(MESSAGE_VIEWER_EXPORT_SUCCESS)
-    } catch (exportError) {
-      ElMessage.error(describeError(exportError))
-    } finally {
-      isExporting.value = false
-    }
-  }
-
   function resetView(): void {
     options.viewportRef.value?.resetView()
   }
@@ -198,11 +170,9 @@ export function useSceneViewer(options: SceneViewerOptions): SceneViewerApi {
     selectedGroup,
     isLoading,
     error,
-    isExporting,
     selectRow,
     selectById,
     handleAssetError,
-    exportGlb,
     resetView,
     backToHome,
     reload,

@@ -4,6 +4,8 @@
  * 这里只放前端专属的展示与 3D 渲染参数。
  */
 
+import type { ProjectListScope, ProjectVisibility } from '@3d-studio/shared'
+
 /**
  * API 服务地址兜底值（**不含**版本前缀）。
  * 版本前缀统一由 @3d-studio/shared 的 `API_PREFIX` 拼接，避免出现双重前缀。
@@ -42,6 +44,54 @@ export const WEBGL_UNSUPPORTED_MESSAGE =
 export const WEBGL_CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   failIfMajorPerformanceCaveat: false,
 }
+
+/** 主题模式持久化键与暗色类名（Element Plus 的暗色变量挂在 html.dark 上）。 */
+export const THEME_STORAGE_KEY = '3d-studio:theme'
+export const THEME_DARK_CLASS = 'dark'
+export const THEME_LABEL_TO_DARK = '切换到深色模式'
+export const THEME_LABEL_TO_LIGHT = '切换到浅色模式'
+
+/** 场景列表分页起始页码。 */
+export const GALLERY_FIRST_PAGE = 1
+
+/** 首页「我的场景」只查自己的项目；资源库只查公开作品。 */
+export const SCENE_SCOPE_OWN: ProjectListScope = 'own'
+export const SCENE_SCOPE_PUBLIC: ProjectListScope = 'public'
+
+/** 可见性文案与标签样式：状态不能只用颜色表达，因此同时显示文字。 */
+export const VISIBILITY_LABELS: Readonly<Record<ProjectVisibility, string>> = {
+  private: '私有',
+  public: '公开',
+}
+
+export const VISIBILITY_TAG_TYPES: Readonly<Record<ProjectVisibility, 'info' | 'success'>> = {
+  private: 'info',
+  public: 'success',
+}
+
+/** 卡片操作与归属标签：自己的场景进入编辑，他人公开场景进入只读查看。 */
+export const SCENE_ACTION_EDIT = '编辑'
+export const SCENE_ACTION_VIEW = '只读查看'
+export const SCENE_ACTION_DELETE = '删除场景'
+export const SCENE_ACTION_MAKE_PUBLIC = '设为公开'
+export const SCENE_ACTION_MAKE_PRIVATE = '设为私有'
+export const SCENE_OWN_BADGE = '我的场景'
+export const SCENE_SHARED_BADGE = '他人分享'
+
+/** 空状态插图尺寸。 */
+export const SCENE_EMPTY_IMAGE_SIZE = 72
+
+/** 顶部导航文案。 */
+export const NAV_HOME_LABEL = '我的场景'
+export const NAV_LIBRARY_LABEL = '资源库'
+
+/** 路由切换 loading 的延迟显示时间：短于此时间的切换不显示骨架屏，避免闪烁。 */
+export const ROUTE_LOADING_DELAY_MS = 120
+/** 骨架屏最短显示时间：避免出现后立刻消失造成闪一下。 */
+export const ROUTE_LOADING_MIN_VISIBLE_MS = 420
+
+/** 页面骨架屏占位的卡片数量。 */
+export const PAGE_SKELETON_CARD_COUNT = 6
 
 /** 操作反馈文案。 */
 export const MESSAGE_SAVE_SUCCESS = '项目已保存到本地'

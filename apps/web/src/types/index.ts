@@ -1,9 +1,10 @@
-import type { Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import type {
   CameraState,
   Project,
   ProjectListScope,
   ProjectSummary,
+  ProjectTemplateId,
   SceneGroup,
   SceneObject,
   Transform,
@@ -199,4 +200,23 @@ export interface Quat {
   y: number
   z: number
   w: number
+}
+
+/** 界面主题模式。 */
+export type ThemeMode = 'light' | 'dark'
+
+/** 场景列表公共能力：分页、加载与打开场景，首页与资源库共用。 */
+export interface SceneGalleryApi {
+  projects: Ref<ProjectSummary[]>
+  total: Ref<number>
+  page: Ref<number>
+  pageSize: Ref<number>
+  isLoading: Ref<boolean>
+  error: Ref<string | null>
+  userEmail: ComputedRef<string>
+  refresh: () => Promise<void>
+  changePage: (nextPage: number, nextPageSize: number) => Promise<void>
+  openScene: (project: ProjectSummary) => Promise<void>
+  createScene: (templateId: ProjectTemplateId) => Promise<void>
+  logout: () => Promise<void>
 }

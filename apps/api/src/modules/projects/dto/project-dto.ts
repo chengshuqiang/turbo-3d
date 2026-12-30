@@ -283,7 +283,7 @@ export const listProjectsQuerySchema = z.strictObject({
     .optional(),
   scope: z
     .enum([...PROJECT_LIST_SCOPES] as [ProjectListScope, ...ProjectListScope[]], {
-      message: 'scope 只能是 own 或 visible',
+      message: 'scope 只能是 own、visible 或 public',
     })
     .optional(),
 })

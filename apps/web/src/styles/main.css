@@ -18,13 +18,16 @@
   --app-surface: var(--bg-color-container);
   --app-surface-hover: color-mix(in srgb, var(--bg-color-container) 80%, var(--border-color));
   --app-border: var(--border-color);
+  /* 骨架屏：容器用白底占满，占位内容用灰阶，保证两者对比清晰。 */
+  --app-skeleton-base: #e6e9ee;
+  --app-skeleton-highlight: #f5f7f9;
   --app-border-strong: color-mix(in srgb, var(--border-color) 70%, var(--text-color-secondary));
   --app-text-primary: var(--text-color);
   --app-text-secondary: var(--text-color-secondary);
   --app-viewport-bg: var(--bg-color);
   --app-primary-soft: color-mix(in srgb, var(--primary-color) 10%, var(--bg-color-container));
   --app-header-height: 56px;
-  --app-panel-radius: 12px;
+  --app-panel-radius: 5px;
   --app-control-radius: 8px;
   --app-control-radius-sm: 6px;
   --app-radius-xs: 4px;
@@ -88,6 +91,43 @@
   --el-bg-color: var(--bg-color-container);
   --el-bg-color-page: var(--bg-color);
   --el-border-radius-base: 8px;
+}
+
+/* 暗色主题：只覆盖基础色，--app-* 与其余 --el-* 由 color-mix 派生自动跟随。 */
+html.dark {
+  color-scheme: dark;
+
+  --text-color: rgba(255, 255, 255, 0.88);
+  --text-color-secondary: rgba(255, 255, 255, 0.65);
+  --bg-color: #14161a;
+  --bg-color-container: #1c1f24;
+  --border-color: #3d434d;
+
+  --app-panel-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+  --app-overlay-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+
+  /* 暗色下占位块需要比容器亮一档，否则与底色几乎重合。 */
+  --app-skeleton-base: #2f353d;
+  --app-skeleton-highlight: #3f4750;
+
+  /* 暗色下浅色阶改为向黑色混合，否则 hover/focus 背景会发白。 */
+  --el-color-primary-light-3: color-mix(in srgb, var(--primary-color) 70%, black);
+  --el-color-primary-light-5: color-mix(in srgb, var(--primary-color) 50%, black);
+  --el-color-primary-light-7: color-mix(in srgb, var(--primary-color) 30%, black);
+  --el-color-primary-light-8: color-mix(in srgb, var(--primary-color) 20%, black);
+  --el-color-primary-light-9: color-mix(in srgb, var(--primary-color) 10%, black);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--primary-color) 80%, white);
+
+  /* 让 Element Plus 组件背景与自定义面板共用同一套底色。 */
+  --el-bg-color: var(--bg-color-container);
+  --el-bg-color-page: var(--bg-color);
+  --el-bg-color-overlay: var(--bg-color-container);
+  --el-text-color-primary: var(--text-color);
+  --el-text-color-regular: var(--text-color-secondary);
+  --el-border-color: var(--border-color);
+  --el-border-color-light: var(--border-color);
+  --el-border-color-lighter: var(--border-color);
+  --el-fill-color-blank: var(--bg-color-container);
 }
 
 *,

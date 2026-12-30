@@ -212,7 +212,7 @@ export const API_OPENAPI_DOCUMENT = {
         operationId: 'listProjects',
         summary: '分页列出项目',
         description:
-          '`scope=own`（默认）只返回当前用户的项目；`scope=visible` 额外返回其他用户设为公开的项目，供只读查看。当用户没有任何项目时，服务端会幂等创建包含可编辑 3D 汽车部件的默认项目后再返回列表。',
+          '`scope=own`（默认）只返回当前用户的项目；`scope=visible` 额外返回其他用户设为公开的项目；`scope=public` 只返回所有用户的公开项目。当用户没有任何项目时，服务端会幂等创建包含可编辑 3D 汽车部件的默认项目后再返回列表。',
         security: sessionOnly,
         parameters: [
           {
@@ -224,7 +224,7 @@ export const API_OPENAPI_DOCUMENT = {
           {
             name: 'scope',
             in: 'query',
-            schema: { type: 'string', enum: ['own', 'visible'], default: 'own' },
+            schema: { type: 'string', enum: ['own', 'visible', 'public'], default: 'own' },
           },
         ],
         responses: {

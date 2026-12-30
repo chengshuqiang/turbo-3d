@@ -3,10 +3,13 @@ import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Loading } from '@element-plus/icons-vue'
 import AuthPage from '@/pages/auth/index.vue'
+import PageSkeleton from '@/components/PageSkeleton.vue'
+import { useRouteLoading } from '@/composables/use-route-loading'
 import { useAuthStore } from '@/stores/use-auth-store'
 
 const authStore = useAuthStore()
 const { status } = storeToRefs(authStore)
+const { isRouteLoading } = useRouteLoading()
 
 onMounted(() => {
   void authStore.restoreSession()
@@ -19,6 +22,7 @@ onMounted(() => {
     <p>正在恢复登录状态…</p>
   </main>
   <AuthPage v-else-if="status === 'anonymous' || status === 'error'" />
+  <PageSkeleton v-else-if="isRouteLoading" />
   <RouterView v-else />
 </template>
 

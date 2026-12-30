@@ -150,10 +150,11 @@ export type ProjectVisibility = 'private' | 'public'
 
 /**
  * 项目列表的查询范围：
- * - `own` 只返回当前用户创建的项目（工作区项目库）；
- * - `visible` 返回「公开的 + 自己的」项目（首页场景库）。
+ * - `own` 只返回当前用户创建的项目（首页「我的场景」）；
+ * - `visible` 返回「公开的 + 自己的」项目（工作区项目库）；
+ * - `public` 只返回公开项目，不区分归属（首页「资源库」）。
  */
-export type ProjectListScope = 'own' | 'visible'
+export type ProjectListScope = 'own' | 'visible' | 'public'
 
 /** 项目列表项（不含对象明细，避免列表接口传输大对象）。 */
 export interface ProjectSummary {

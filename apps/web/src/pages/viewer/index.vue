@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, Box, Download, Folder, Hide, Refresh } from '@element-plus/icons-vue'
+import { ArrowLeft, Box, Folder, Hide, Refresh } from '@element-plus/icons-vue'
 import SceneViewport from '@/components/SceneViewport.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useSceneViewer } from '@/pages/viewer/hooks/use-scene-viewer'
 import {
   VIEWER_BACK_LABEL,
   VIEWER_EMPTY_IMAGE_SIZE,
   VIEWER_ERROR_DESCRIPTION,
   VIEWER_ERROR_TITLE,
-  VIEWER_EXPORT_LABEL,
   VIEWER_HIDDEN_LABEL,
   VIEWER_HINT,
   VIEWER_LOADING_TEXT,
@@ -37,11 +37,9 @@ const {
   selectedGroup,
   isLoading,
   error,
-  isExporting,
   selectRow,
   selectById,
   handleAssetError,
-  exportGlb,
   resetView,
   backToHome,
   reload,
@@ -72,18 +70,9 @@ function rowPadding(row: ViewerOutlineRow): string {
       </div>
 
       <div class="viewer__actions">
+        <ThemeToggle />
         <el-button size="small" plain :icon="Refresh" :disabled="!project" @click="resetView">
           {{ VIEWER_RESET_VIEW_LABEL }}
-        </el-button>
-        <el-button
-          size="small"
-          type="primary"
-          :icon="Download"
-          :loading="isExporting"
-          :disabled="!project"
-          @click="exportGlb"
-        >
-          {{ VIEWER_EXPORT_LABEL }}
         </el-button>
       </div>
     </header>

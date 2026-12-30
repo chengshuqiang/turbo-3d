@@ -12,6 +12,7 @@ import { formatDateTime } from '@3d-studio/utils'
 import { PROJECT_TEMPLATES } from '@3d-studio/shared'
 import type { ProjectTemplateId } from '@3d-studio/shared'
 import { APP_TITLE } from '@/constant'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 
 defineProps<{
   projectName: string
@@ -51,20 +52,27 @@ function handleNewProjectCommand(command: string | number | object): void {
       <h1 class="app-header__title">{{ APP_TITLE }}</h1>
     </div>
 
-    <el-dropdown trigger="click" placement="bottom-end" @command="handleUserMenuCommand">
-      <button class="app-header__user-trigger" type="button" :aria-label="`用户菜单：${userEmail}`">
-        <span class="app-header__user-avatar" aria-hidden="true">
-          <el-icon><UserFilled /></el-icon>
-        </span>
-        <span class="app-header__user-email" :title="userEmail">{{ userEmail }}</span>
-        <el-icon class="app-header__user-chevron" aria-hidden="true"><ArrowDown /></el-icon>
-      </button>
-      <template #dropdown>
-        <el-dropdown-menu>
-          <el-dropdown-item command="logout" :icon="SwitchButton">退出登录</el-dropdown-item>
-        </el-dropdown-menu>
-      </template>
-    </el-dropdown>
+    <div class="app-header__actions">
+      <ThemeToggle />
+      <el-dropdown trigger="click" placement="bottom-end" @command="handleUserMenuCommand">
+        <button
+          class="app-header__user-trigger"
+          type="button"
+          :aria-label="`用户菜单：${userEmail}`"
+        >
+          <span class="app-header__user-avatar" aria-hidden="true">
+            <el-icon><UserFilled /></el-icon>
+          </span>
+          <span class="app-header__user-email" :title="userEmail">{{ userEmail }}</span>
+          <el-icon class="app-header__user-chevron" aria-hidden="true"><ArrowDown /></el-icon>
+        </button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item command="logout" :icon="SwitchButton">退出登录</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+    </div>
   </header>
 
   <section class="project-toolbar" aria-label="项目操作">
@@ -147,6 +155,12 @@ function handleNewProjectCommand(command: string | number | object): void {
   background: var(--app-surface);
   border-bottom: var(--app-hairline) solid var(--app-border);
   flex: 0 0 auto;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-xs);
 }
 
 .app-header__brand {

@@ -264,9 +264,15 @@ export class ProjectRepository {
     })
   }
 
-  /** 列表可见性：`own` 只列自己的，`visible` 额外列出他人的公开项目。 */
+  /** 列表可见性：`own` 只列自己的，`visible` 额外列出他人的公开项目，`public` 只列公开项目。 */
   private isListable(project: ProjectFile, userId: string, scope: ProjectListScope): boolean {
-    return scope === 'own' ? project.userId === userId : this.isViewable(project, userId)
+    if (scope === 'own') {
+      return project.userId === userId
+    }
+    if (scope === 'public') {
+      return project.visibility === 'public'
+    }
+    return this.isViewable(project, userId)
   }
 
   /** 所有者可查看自己的任何项目，其他用户只能查看公开项目。 */

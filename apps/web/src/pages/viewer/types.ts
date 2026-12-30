@@ -32,12 +32,10 @@ export interface SceneViewerApi {
   selectedGroup: ComputedRef<SceneGroup | null>
   isLoading: Ref<boolean>
   error: Ref<string | null>
-  isExporting: Ref<boolean>
   selectRow: (row: ViewerOutlineRow) => void
   /** 视口点击选中：按 ID 判断是对象还是组。 */
   selectById: (id: string | null) => void
   handleAssetError: (id: string, message: string) => void
-  exportGlb: () => Promise<void>
   resetView: () => void
   backToHome: () => Promise<void>
   reload: () => Promise<void>
