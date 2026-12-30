@@ -7,8 +7,10 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    // 相对导入统一书写 .ts 后缀，构建阶段再改写为 .js
-    "allowImportingTsExtensions": true,
+    // 相对导入统一书写 .ts 后缀，构建阶段由 rewriteRelativeImportExtensions 改写为 .js。
+    // allowImportingTsExtensions 只允许在 noEmit 下出现，这里必须关闭，否则会报 TS5096
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true,
     // node.ts 需要 Node 内置模块类型（fs / path / crypto）
     "types": ["node"]
   },
