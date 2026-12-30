@@ -1,371 +1,185 @@
-# 前端监控架构（Node.js 实现）
+# 监控系统架构与开发文档
 
-面向「通用前端监控」的完整架构说明：浏览器端 SDK 采集页面生命周期、刷新、报错与性能数据，
-Node.js（Express 5）服务端校验入库，React 大屏消费数据。
+> 范围：`packages/monitor-sdk`、`packages/monitor-node`、`apps/monitor-api`、`apps/monitor-dashboard`
+> 状态：M1–M4 已落地；source map 反解与阈值告警仍待后续里程碑
+> 规范基准：`.trae/rules`（code-placement + frontend-business-rules）
 
-- SDK：`packages/monitor-sdk`（`@3d-studio/monitor-sdk`）
-- 服务端：`apps/monitor-api`（`@3d-studio/monitor-api`）
-- 大屏：`apps/monitor-dashboard`（React 18 + Vite + Ant Design）
+## 1. 文档目的
 
-两个 TypeScript 包都按「类型 `src/types/` · 常量 `src/constants.ts` · 实现分层」组织，
-类型不进实现文件、常量不散落、异步流程不进组件。
+本文件给出监控子系统的目标架构与分阶段开发计划，作为后续编码前的评审基线。核心目标：
 
-## 1. 总体架构
+1. 明确三个项目各自的边界、职责与数据流。
+2. 参考业界前端监控方案，补齐当前能力的缺口，避免凭感觉堆功能。
+3. 给出可落地的接口契约、存储设计与演进里程碑。
 
-```mermaid
-flowchart LR
-  subgraph Browser["浏览器：业务页面"]
-    APP["业务应用<br/>Vue 3 / React 18"]
-    SDK["@3d-studio/monitor-sdk"]
-    APP --> SDK
-    SDK --> C1["页面会话采集<br/>page · route"]
-    SDK --> C2["错误采集<br/>js-error · resource-error"]
-    SDK --> C3["性能与接口采集<br/>performance · api"]
-    SDK --> C4["有界队列 + 批量上报<br/>sampleRate · batchSize · reportIntervalMs"]
-    SDK -.-> C5["采集器挂载 / 卸载<br/>stop() 完整还原"]
-  end
+## 2. 系统概览
 
-  C4 -->|"POST /api/v1/events<br/>无凭证 · keepalive · JSON"| API["monitor-api<br/>Express 5 + Node.js"]
+| 项目                | 技术栈                 | 定位                                                                 |
+| ------------------- | ---------------------- | -------------------------------------------------------------------- |
+| `monitor-sdk`       | TypeScript（浏览器）   | 嵌入业务前端的采集 SDK，负责采集、标准化、采样、去重、隐私脱敏与上报 |
+| `monitor-api`       | Express + TypeScript   | 遥测数据的唯一入口：接收上报、校验、按日落盘、提供只读查询           |
+| `monitor-dashboard` | React + antd + ECharts | 面向研发的监控大屏：配置查询、聚合派生、图表与表格展示               |
 
-  subgraph Server["Node.js 服务端"]
-    API --> S1["请求上下文 requestId<br/>helmet · CORS · 限流"]
-    S1 --> S2["zod 严格校验<br/>敏感字段拒绝"]
-    S2 --> S3["按 UTC 日期分片 JSONL<br/>data/YYYY-MM-DD/events.jsonl"]
-    S3 --> S4["结构化日志<br/>logs/access · logs/error"]
-    S3 --> S5["只读查询<br/>GET /api/v1/events（Bearer）"]
-  end
-
-  S5 --> DASH["监控大屏<br/>React 18 + Vite + Ant Design"]
-  S5 --> OAS["OpenAPI 3.0<br/>/openapi.json"]
-```
-
-关键约束：
-
-- 采集通道与查询通道分离：写事件不要求凭证，读事件必须携带独立 `MONITOR_QUERY_TOKEN`。
-- 服务端不保存请求体、Cookie、Authorization；SDK 也不读取这些内容。
-- 单日数据量与字段长度都有上限，超限直接拒绝，不做静默截断入库。
-
-## 2. SDK 模块分层：内核 + 插件
-
-```mermaid
-flowchart TB
-  subgraph Entry["实例层"]
-    IDX["index.ts<br/>initialize · start · stop · track · flush"]
-    BM["core/browser-monitor.ts<br/>Instance = 内核 + 默认插件"]
-  end
-
-  subgraph Kernel["内核 core/（公共基础逻辑）"]
-    RO["resolve-options.ts<br/>配置初始化 · 默认值 · 上限收敛"]
-    EF["event-factory.ts<br/>数据格式化与清洗"]
-    PS["page-session.ts<br/>PV 会话 · 刷新判定"]
-    EQ["event-queue.ts<br/>有界队列 · 批量 / 立即上报"]
-    TR["transport.ts<br/>sendBeacon → XMLHttpRequest → fetch"]
-    DD["dedupe.ts<br/>会话级错误去重"]
-    EID["utils/error-id.ts<br/>错误唯一 ID"]
-  end
-
-  subgraph Plugins["插件 plugins/:每个小功能独立挂载"]
-    PG["page.ts<br/>页面生命周期 · 路由"]
-    ER["errors.ts<br/>JS / Promise / Vue 错误"]
-    PF["performance.ts<br/>首屏性能"]
-    AP["api.ts<br/>fetch / XHR 数据"]
-  end
-
-  subgraph Collectors["采集器层（纯 DOM / API 插桩）"]
-    L["lifecycle.ts"]
-    V["visibility.ts"]
-    R["router.ts"]
-    E["errors.ts"]
-    P["performance.ts"]
-    N["network.ts"]
-  end
-
-  subgraph Foundation["基础层"]
-    T["types/<br/>event · options · plugin · session"]
-    K["constants.ts<br/>阈值 · 长度上限 · 脱敏正则"]
-    U["utils/<br/>privacy · time · route · dom · storage · hash · device"]
-  end
-
-  IDX --> BM
-  BM --> RO
-  BM --> PS
-  BM --> EF
-  BM --> EQ
-  BM --> DD
-  DD --> EID
-  EQ --> TR
-  BM --> PG
-  BM --> ER
-  BM --> PF
-  BM --> AP
-  PG --> L
-  PG --> R
-  ER --> E
-  PF --> P
-  AP --> N
-  V --> BM
-  BM --> T
-  U --> K
-```
-
-约定：
-
-- **内核**只放所有插件共用的公共逻辑：配置初始化、事件格式化、页面会话、队列与上报通道、
-  错误去重；不感知具体业务能力。
-- **插件**是一个个独立能力（页面、错误、性能、接口…），实现 `MonitorPlugin.install(kernel)`，
-  返回的函数在 `stop()` 时执行清理；插件只能通过 `KernelApi` 接触内核。
-- 采集器只依赖 `EventSink.track()` / `ErrorEventSink.reportError()`，不直接操作队列。
-- `types/` 只有类型声明（`import type`），没有任何运行时代码。
-- `constants.ts` 只有常量，阈值与长度上限禁止写成魔鬼数字。
-
-### 2.1 上报通道与时机
+三者构成一条单向数据链：**采集 → 上报 → 存储 → 查询 → 展示**。
 
 ```mermaid
 flowchart LR
-  A["事件"] --> B{"sendBeacon 可用<br/>且 ≤ 64 KB?"}
-  B -->|"是"| C["navigator.sendBeacon<br/>application/json Blob"]
-  B -->|"否 / 返回 false"| D["XMLHttpRequest POST"]
-  D -->|"失败 / 不可用"| E["fetch(keepalive)"]
+    SDK[monitor-sdk<br/>采集/采样/去重/上报] -->|POST /events| API[monitor-api<br/>校验/落盘/查询]
+    API -->|GET /events| DASH[monitor-dashboard<br/>聚合/可视化]
+    API --> STORE[(JSONL 按日存储)]
+    STORE --> API
 ```
 
-| 数据             | 上报时机                                                                         |
-| ---------------- | -------------------------------------------------------------------------------- |
-| PV、错误、自定义 | 触发后立即上报（`push(event, immediate)`）                                       |
-| 性能数据         | 等待页面 `load`、navigation timing 采集完成后上报                                |
-| API 请求数据     | 本地暂存，攒够 `apiBatchSize`（默认 10）条触发；可见性变化、页面关闭前统一 flush |
-| 点击等其他数据   | 与 API 数据相同：本地暂存 + 批量阈值 + 卸载前 flush                              |
+## 3. 现状架构（已实现）
 
-`reportIntervalMs` 仅作为兜底定时器，防止低频事件长期滞留；队列仍受 `batchSize` 与
-`maxQueueSize` 约束，失败时回填并丢弃最旧事件。
+### 3.1 monitor-sdk（采集层）
 
-## 3. 页面生命周期与刷新判定
+内核 `MonitorKernel` 作为编排中心，插件负责接入浏览器事件，采集器负责具体行为监听。
 
-### 3.1 时序
+| 模块                                             | 职责                                               |
+| ------------------------------------------------ | -------------------------------------------------- |
+| `BrowserMonitor`                                 | 对外入口，按配置挂载默认插件                       |
+| `MonitorKernel`                                  | 配置、页面会话、错误去重、事件队列、传输、设备画像 |
+| `plugins/`                                       | 页面、Vue 错误、浏览器错误、性能、API 采集         |
+| `collectors/`                                    | 错误、生命周期、网络、性能、路由、可见性           |
+| `event-factory`                                  | 业务入参 → 可上报 `MonitorEvent` 的清洗与格式化    |
+| `event-queue`                                    | 采样、批量、失败回填、丢弃最旧                     |
+| `transport`                                      | `sendBeacon` → `XMLHttpRequest` → `fetch` 三级降级 |
+| `page-session` / `dedupe` / `privacy` / `device` | 会话、错误去重、隐私脱敏、设备画像                 |
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant B as 浏览器
-  participant S as PageSession
-  participant Q as 事件队列
-  participant A as monitor-api
+### 3.2 monitor-api（服务层）
 
-  B->>S: start()：读取 sessionStorage 刷新标记
-  alt 标记存在 · 间隔 ≤ 15s · 页面名一致
-    S->>S: refreshAt = now，refreshCount + 1
-  else 首次进入
-    S->>S: enteredAt = now，refreshCount = 0
-  end
-  S->>Q: page 事件（name / enteredAt / refreshAt / refreshCount）
-  Q->>A: 立即 POST /api/v1/events
+| 模块            | 职责                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `app`           | 装配中间件、路由与全局错误处理                                                         |
+| `middleware/`   | request-context（requestId）、access-log、cors、rate-limit、bearer-auth、error-handler |
+| `routes/events` | `POST /events`（免凭证上报）、`GET /events`（Bearer 查询）                             |
+| `schemas/`      | zod 写入/查询校验                                                                      |
+| `storage`       | 按 UTC 日期写 `events.jsonl`，按日期范围 + category/app 过滤分页，过期清理             |
 
-  B->>S: 路由切换（router.afterEach）
-  S->>Q: 上一页 page 事件（leftAt + durationMs）
-  S->>Q: route 事件（path / routeName）
-  S->>S: 新页面 enteredAt = now
-  S->>Q: 新页面 page 事件
+### 3.3 monitor-dashboard（展示层）
 
-  B->>S: pagehide / beforeunload
-  S->>S: 写入刷新标记（leftAt / refreshCount / name）
-  S->>Q: page 事件（leftAt + durationMs）
-  Q->>A: 立即 flush（keepalive）
+| 模块                      | 职责                                                  |
+| ------------------------- | ----------------------------------------------------- |
+| `use-dashboard`           | 根状态：配置、日期范围、应用过滤、自动刷新            |
+| `use-monitor-data`        | 触发查询并聚合为 `snapshot`                           |
+| `monitor-client`          | `/api/v1/events` 客户端，Bearer 鉴权，按分类并行查询  |
+| `aggregate`               | `summarize` / `buildSnapshot`，派生趋势、分布、排行等 |
+| `use-chart-options`       | 生成各图表的 ECharts option                           |
+| `charts/` + 指标卡 + 表格 | 趋势、分类、错误类型、停留时长、会话表、错误表        |
+
+## 4. 业界参考架构
+
+| 方案          | 借鉴点                                                                     | 与本项目的对应                                             |
+| ------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Sentry        | 错误分组（fingerprint/`errorId`）、source map 反解、release 关联、事件采样 | `dedupe` 已做 `errorId`，缺 source map 反解与 release 关联 |
+| Datadog RUM   | 会话（session）、用户路径、会话重放、funnel                                | `page-session` 已做会话，缺用户路径与重放                  |
+| OpenTelemetry | Trace / Metric / Log 统一、W3C Trace Context、跨服务关联                   | 缺 traceId 关联与跨服务链路                                |
+| Web Vitals    | 标准性能指标 LCP / INP / CLS                                               | 性能插件已采集耗时，可对齐标准命名                         |
+
+核心结论：当前系统已经搭起了「采集 → 存储 → 查询 → 展示」的正确骨架，隐私边界（不强指纹、UA 脱敏）也符合最佳实践。后续演进应优先补齐**可观测性语义**（trace 关联、错误分组、source map、采样策略）和**查询聚合能力**，而不是增加零散事件类型。
+
+## 5. 目标架构设计
+
+保持现有三层不变，按「事件采集 + 遥测语义」两条主线增强：
+
+### 5.1 采集层增强（monitor-sdk）
+
+1. **页面上下文上报**：所有事件统一注入当前页 `title` 与完整 `url`（含 `?` 参数与 `#hash`，已知敏感值如 token/email/uuid 脱敏）；`path` 保持脱敏路径用于聚合分组。
+2. **链路上下文统一**：为每个事件注入 `traceId`（页面级）与 `sessionId`（会话级），支持跨事件、跨请求关联。
+3. **错误分组增强**：`errorId` 由「错误类型 + 消息 + 堆栈首帧」派生，替代当前单字段哈希，便于错误聚合。
+4. **采样策略**：支持全局采样率 + 错误类事件全量、性能类事件采样，减少噪声与存储。
+5. **Source Map 反解**：上报携带 `release` / `version`，服务端消费 source map 反解压缩堆栈（留待后端能力）。
+6. **React 框架支持**：新增 React 错误边界与 react-router 路由适配，注入式接入，SDK 保持零框架依赖（与现有 Vue 适配器一致）。
+
+### 5.2 服务层增强（monitor-api）
+
+1. **聚合查询接口**：新增按 category/errorType/time 分桶的聚合端点，把聚合计算下沉到服务端，降低大屏前端负载。
+2. **写入可靠性**：保持 JSONL 追加写入 + 按日分文件，补充按大小/日期的轮转与保留策略。
+3. **限流细化**：上报侧限流按「IP + app」维度，查询侧保持 Bearer 鉴权与速率限制。
+
+### 5.3 展示层增强（monitor-dashboard）
+
+1. **事件明细下钻**：从聚合指标下钻到错误堆栈、会话列表、API 慢请求排行。
+2. **多维分布**：浏览器、设备、页面、错误类型分布。
+3. **数据对比**：支持自定义两段时间对比（如环比）。
+4. **告警**：阈值告警与通知（后续里程碑）。
+5. **自监控**：大屏自身接入 monitor-sdk（React 版），上报自身页面/错误/性能，形成自监控闭环。
+6. **前后端错误分页**：头部菜单切换「前端错误 / 后端错误」两个页面，按事件 `source` 维度区分。
+7. **错误详情与高亮**：查看报错信息（message + stack），错误堆栈做语法高亮展示。
+
+### 5.4 后端监控 SDK（新增 `packages/monitor-node`）
+
+- **定位**：嵌入 `apps/api` 等业务后端，采集服务端问题，上报 `monitor-api`。
+- **采集项**：`uncaughtException`、`unhandledRejection`、Express 错误中间件（含 stack）、HTTP 请求耗时/状态码、慢请求、内存/CPU 指标；事件统一标记 `source: 'backend'`。
+- **形态**：独立包，复用 `monitor-api` 事件 schema 与 `packages/shared` 契约；与浏览器 SDK 采集器完全不同，不混入同一包。
+
+## 6. 接口契约
+
+### 6.1 事件模型（核心字段）
+
+```
+MonitorEvent {
+  id: string            // 事件唯一 ID
+  category: EventCategory  // page | error | api | performance | custom
+  source: 'frontend' | 'backend'  // 事件来源：前端浏览器 SDK / 后端 Node SDK
+  app: string           // 应用标识
+  environment: string   // 环境
+  timestamp: string     // ISO 时间
+  sessionId: string     // 会话（增强项）
+  traceId?: string      // 链路（增强项）
+  errorId?: string      // 错误分组
+  device?: Device       // 脱敏设备画像
+  page?: string         // 页面路径
+  durationMs?: number   // 耗时
+  statusCode?: number   // 状态码
+  metric?: Metric       // 性能指标
+  error?: ErrorInfo     // 错误信息（含 message 与 stack，供高亮展示）
+}
 ```
 
-### 3.2 状态机
+### 6.2 端点
 
-```mermaid
-stateDiagram-v2
-  state "进入页面" as Enter
-  state "活跃" as Active
-  state "已离开" as Left
-  state "刷新进入" as Reloaded
+| 方法 | 路径             | 鉴权         | 说明                                          |
+| ---- | ---------------- | ------------ | --------------------------------------------- |
+| POST | `/api/v1/events` | 无（仅限流） | 批量上报                                      |
+| GET  | `/api/v1/events` | Bearer token | 只读查询（from/to/category/source/app/limit） |
+| GET  | `/api/v1/health` | 无           | 健康检查                                      |
 
-  [*] --> Enter: start()
-  Enter --> Active: 记录 enteredAt / refreshCount
-  Active --> Active: 路由切换：旧页 leftAt，新页新 enteredAt
-  Active --> Left: pagehide · beforeunload · stop()
-  Left --> Active: pageshow（bfcache 恢复，撤销 leftAt）
-  Left --> Reloaded: 重新加载且命中刷新标记
-  Reloaded --> Active: refreshAt + refreshCount 上报后继续采集
-  Left --> [*]
-```
+查询参数遵循 `packages/shared` 的 `EventQuery` 契约，前端与后端共同引用。
 
-### 3.3 刷新如何判定
+## 7. 存储设计
 
-1. 页面卸载（`pagehide` / `beforeunload` / `stop()`）时，把 `{ leftAt, refreshCount, name }` 写入 `sessionStorage`。
-2. 下次 `start()` 读取该标记；满足以下全部条件才计为刷新：
-   - 标记存在；
-   - `now - leftAt ≤ 15s`（`REFRESH_DETECTION_WINDOW_MS`）；
-   - 页面名一致（标记未带名称时不做限制）。
-3. 命中后 `refreshAt = 加载时刻`、`refreshCount = 上次 + 1`，随首个 `page` 事件上报，随后清除标记。
-4. 路由切换只切分页面会话（`persist = false`），不写标记，避免把站内跳转误判成刷新。
+- 介质：`node:sqlite` 或按日 `events.jsonl`（当前实现），二者保留其一，统一在 `storage` 模块内封装，不向上层泄漏实现。
+- 分片：按「应用 + 日期」分文件/分表，支持按日过期清理。
+- 保留：默认保留 N 天（由 `config.ts` 环境变量控制）。
+- 索引：查询主路径为「时间范围 + category + app」，需在此三列上建立索引。
 
-## 4. 错误分类与上报
+## 8. 关键设计决策
 
-```mermaid
-flowchart TD
-  A["运行期异常"] --> B{"来源"}
-  B -->|"window.error 且存在 error / message"| C["js-error"]
-  B -->|"window.error 但无 error / message"| D["resource-error<br/>资源加载失败"]
-  B -->|"unhandledrejection"| E["js-error<br/>Promise 未处理"]
-  B -->|"Vue config.errorHandler"| F["js-error<br/>附带组件 info"]
-  C --> G["describeError + sanitizeText"]
-  D --> G
-  E --> G
-  F --> G
-  G --> H["error.name / error.message<br/>长度裁剪 · 敏感片段替换"]
-  H --> H2["errorId = hash(category · name · 归一化 message)"]
-  H2 --> H3{"本会话已上报过该 errorId？"}
-  H3 -->|"是"| H4["丢弃，不重复上报"]
-  H3 -->|"否"| I["入队并立即上报"]
-  I --> J{"monitor-api 校验"}
-  J -->|"通过"| K["写入 events.jsonl"]
-  J -->|"敏感字段 / 超限"| L["400 拒绝，不落盘"]
-```
+| 决策点        | 结论                                                                  | 依据                               |
+| ------------- | --------------------------------------------------------------------- | ---------------------------------- |
+| 隐私边界      | 不采集 Canvas/WebGL/字体/音频强指纹，UA 脱敏，视口不参与散列          | 隐私合规 + 避免指纹抖动            |
+| 会话模型      | 页面级 `sessionId`，跨页面会话用生命周期事件关联                      | Datadog RUM 会话实践               |
+| 错误去重      | `errorId` 按错误特征派生，去重后聚合                                  | Sentry fingerprint                 |
+| 传输          | `sendBeacon` 优先，`keepalive` 兜底，页面卸载立即 flush               | 保证关闭页面不丢事件               |
+| 隔离性        | 监控与业务完全隔离：独立存储、独立配置、独立日志目录                  | 项目硬约束                         |
+| 完整 URL 上报 | 上报完整 `url`（含 query/hash），但已知敏感值（token/email/uuid）脱敏 | 用户明确要求完整链接，兼顾隐私底线 |
 
-| 分类                     | 触发点                                                   | 必带字段                                        |
-| ------------------------ | -------------------------------------------------------- | ----------------------------------------------- |
-| `js-error`               | `window.error`、`unhandledrejection`、Vue `errorHandler` | `error.name`、`error.message`、`errorId`        |
-| `resource-error`         | `window.error` 捕获阶段且无错误对象                      | `error.name = ResourceError`、`errorId`         |
-| `api`（需 `captureApi`） | fetch / XHR 完成或失败                                   | `method`、`durationMs`、`statusCode`、`success` |
-| `performance`            | navigation timing                                        | `metric.name`、`metric.value`、`metric.unit`    |
-| `page` / `route`         | 生命周期与路由                                           | `page.name`、`page.enteredAt` 等                |
-| `custom`                 | 业务手动 `track()`                                       | `custom.name`、`custom.properties`              |
+## 9. 演进里程碑
 
-### 4.1 错误唯一 ID
+| 阶段 | 内容                                                                                                                  | 交付           | 状态                                |
+| ---- | --------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------- |
+| M1   | 页面上下文（title/完整 url）+ `traceId`/`sessionId` 注入 + 错误分组增强 + React 框架支持 + 采样豁免错误事件           | SDK 事件上下文 | 已完成                              |
+| M2   | 服务端聚合接口 + 存储按日轮转/保留策略 + 上报按 IP 限流                                                               | 聚合 API       | 已完成                              |
+| M3   | 前后端错误分页（头部菜单）、错误详情高亮、多维分布（浏览器/设备/页面/错误类型）、慢接口排行、环比对比、大屏自监控接入 | Dashboard 交互 | 已完成                              |
+| M4   | 后端 Node SDK（嵌入 apps/api）+ 慢请求与进程指标                                                                      | 生产化能力     | 已完成（source map 反解与告警待补） |
 
-`errorId = hashSignals(seed, category, error.name, normalize(message))`，输出 16 位十六进制：
+## 10. 工程规范
 
-- 归一化会抹掉 UUID、24 位以上长标识与 4 位以上数字，避免同一错误因参数不同被拆成多条；
-- 客户端用它做会话级去重，服务端用同一字段聚合相同错误（`events.jsonl` 中的 `errorId` 可直接分组）；
-- ID 不包含时间、页面路径与用户信息，因此同一错误跨页面仍会稳定复用。
-
-### 4.2 会话级去重
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant SDK
-  participant Store as sessionStorage<br/>monitor:error-seen
-  participant API as monitor-api
-
-  SDK->>Store: 读取本会话已上报的 errorId
-  SDK->>SDK: 计算 errorId
-  alt 已存在
-    SDK->>SDK: 丢弃（同一会话重复错误无意义）
-  else 不存在
-    SDK->>Store: 追加 errorId（上限 200 条）
-    SDK->>API: 立即上报（含 errorId）
-  end
-```
-
-- 会话以 `sessionStorage` 为界：同标签页会话内只报一次，关闭标签页后的新会话会重新上报；
-- 存储不可用（隐私模式）时退化为内存 Set，至少保证当前页面不重复；
-- 容量上限 200 条，超出后淘汰最早的 ID，避免存储无限增长。
-
-## 5. 数据模型
-
-`MonitorEvent`（SDK 与 API 结构一致，API 另有服务端补充字段 `receivedAt`，查询时不返回）：
-
-| 字段                                                   | 类型                         | 说明                                                                                |
-| ------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------- |
-| `id`                                                   | string                       | 事件 ID（UUID，降级为时间戳随机串）                                                 |
-| `category`                                             | enum                         | `page` / `route` / `performance` / `js-error` / `resource-error` / `api` / `custom` |
-| `app`                                                  | string                       | 应用名，来自 `appName`                                                              |
-| `appId`                                                | string?                      | 应用标识，来自 `appId`，用于多应用区分                                              |
-| `environment`                                          | string                       | 运行环境                                                                            |
-| `timestamp`                                            | ISO string                   | 事件时间                                                                            |
-| `errorId`                                              | string?                      | 错误唯一 ID（16 位十六进制）：客户端会话去重、服务端聚合相同错误                    |
-| `device.fingerprint`                                   | string                       | 浏览器指纹：16 位十六进制散列，由稳定信号单向派生，不含 IP/Cookie/账号              |
-| `device.userAgent` / `platform` / `language`           | string?                      | 设备画像文本字段，已裁剪长度并脱敏邮箱与长 ID                                       |
-| `device.timezone` / `screen` / `viewport`              | string?                      | 时区、屏幕分辨率（如 `1920x1080`）与视口尺寸（如 `1280x720`）                       |
-| `device.devicePixelRatio` / `colorDepth`               | number?                      | 像素比与色深，超出合法区间时不采集                                                  |
-| `device.hardwareConcurrency` / `touch`                 | number? / boolean            | 逻辑核心数与是否触屏                                                                |
-| `page.title` / `path` / `routeName` / `referrerOrigin` | string?                      | 页面信息，路径已脱敏                                                                |
-| `page.name`                                            | string?                      | 归一化页面名称：路由名 > 标题 > 路径                                                |
-| `page.enteredAt`                                       | ISO string?                  | 进入页面时间                                                                        |
-| `page.leftAt`                                          | ISO string?                  | 离开页面时间                                                                        |
-| `page.refreshAt`                                       | ISO string?                  | 刷新时间                                                                            |
-| `page.refreshCount`                                    | number?                      | 同一页面连续刷新次数                                                                |
-| `durationMs`                                           | number?                      | 页面停留时长 / 接口耗时                                                             |
-| `statusCode` / `success` / `method`                    | number? / boolean? / string? | 接口维度                                                                            |
-| `metric.name` / `value` / `unit`                       | string / number / string?    | 性能指标                                                                            |
-| `error.name` / `message`                               | string / string?             | 错误信息（已裁剪）                                                                  |
-| `custom.name` / `properties`                           | string / object?             | 自定义事件，仅基础类型                                                              |
-
-## 6. 可配置项
-
-`initialize()` 参数（`MonitorOptions`）：
-
-| 配置                 | 默认值           | 说明                                             |
-| -------------------- | ---------------- | ------------------------------------------------ |
-| `baseUrl`            | 必填             | 监控服务地址，SDK 请求 `<baseUrl>/api/v1/events` |
-| `appName`            | 必填             | 应用名，落到 `app` 字段                          |
-| `appId`              | 空               | 应用标识，落到 `appId` 字段                      |
-| `environment`        | 必填             | 运行环境                                         |
-| `enabled`            | `true`           | 关闭后不采集不上报                               |
-| `sampleRate`         | `1`              | 采样率 0~1                                       |
-| `reportIntervalMs`   | `10000`          | 批量上报间隔，上限 300000                        |
-| `batchSize`          | `20`             | 单批事件数，上限 500                             |
-| `maxQueueSize`       | `500`            | 本地队列上限，超限丢最旧                         |
-| `capturePerformance` | `true`           | 首屏性能采集                                     |
-| `captureErrors`      | `true`           | 浏览器错误采集                                   |
-| `captureDevice`      | `true`           | 浏览器指纹与设备画像采集                         |
-| `captureApi`         | `false`          | fetch / XHR 耗时采集                             |
-| `apiBatchSize`       | `10`             | API 数据本地暂存阈值，攒够即 flush               |
-| `sendBeacon`         | 浏览器实现       | 可注入自定义 sendBeacon，返回 false 时降级 XHR   |
-| `router` / `vueApp`  | 空               | 结构兼容的路由与 Vue 应用适配器                  |
-| `sessionStorage`     | `sessionStorage` | 刷新判定标记存储，可注入                         |
-
-服务端环境变量：`MONITOR_PORT`、`MONITOR_HOST`、`MONITOR_CORS_ORIGINS`、`MONITOR_DATA_DIR`、
-`MONITOR_LOG_DIR`、`MONITOR_DATA_RETENTION_DAYS`、`MONITOR_LOG_RETENTION_DAYS`、
-`MONITOR_LOG_LEVEL`、`MONITOR_LOG_MAX_FILE_BYTES`、`MONITOR_MAX_REQUEST_BYTES`、
-`MONITOR_MAX_DAILY_DATA_BYTES`、`MONITOR_RATE_WINDOW_MS`、`MONITOR_RATE_MAX_REQUESTS`、
-`MONITOR_QUERY_TOKEN`（≥32 字符，必填）。
-
-大屏环境变量：`VITE_MONITOR_API_BASE_URL`、`VITE_MONITOR_QUERY_TOKEN`、`VITE_MONITOR_APP`。
-
-## 7. 接入示例
-
-```ts
-import { initialize } from '@3d-studio/monitor-sdk'
-
-const monitor = initialize({
-  baseUrl: 'http://127.0.0.1:4010',
-  appName: 'studio-web',
-  appId: 'studio-web-prod',
-  environment: import.meta.env.MODE,
-  sampleRate: 1,
-  reportIntervalMs: 10_000,
-  batchSize: 20,
-  capturePerformance: true,
-  captureErrors: true,
-  captureApi: false,
-  router,
-  vueApp: app,
-})
-```
-
-## 8. 运行顺序
-
-```bash
-pnpm install
-pnpm --filter @3d-studio/monitor-api dev     # 采集服务：127.0.0.1:4010
-pnpm --filter @3d-studio/monitor-dashboard dev  # 大屏：127.0.0.1:5174
-```
-
-大屏必须先配置 `VITE_MONITOR_API_BASE_URL` 与 `VITE_MONITOR_QUERY_TOKEN`，
-否则只显示配置引导页，不渲染任何演示数据。
-
-## 9. 隐私与可靠性
-
-- 路径去掉查询串与 hash，用户 / 项目等资源 ID 统一替换为 `[id]`。
-- 错误信息、自定义属性中的 token、邮箱、长 ID、`Bearer` 凭证会被替换。
-- 浏览器指纹只由 UA、平台、语言、时区、屏幕、像素比、色深、核心数与触屏这几个**低敏感度稳定信号**做
-  FNV-1a 单向散列（16 位十六进制），不采集 Canvas / WebGL / 字体 / 音频等可跨站关联的强指纹，
-  也不包含 IP、Cookie、账号与请求内容；可通过 `captureDevice: false` 关闭。
-- 设备画像只在 SDK 初始化时采集一次，视口尺寸不参与散列，避免窗口变化导致指纹抖动。
-- 服务端再用 zod 严格模式 + 敏感键黑名单二次拦截，命中即 400，不落盘。
-- 队列有界，网络失败时回填队列；超出上限丢弃最旧事件并计数。
-- 所有采集器都包在 `safely()` 中，监控自身异常不会进入业务代码。
-- 日志只写方法、路由模板、状态码、耗时与设备指纹散列，不写查询串、请求体、Cookie 与令牌。
+- 类型就近：`interface`/`type` 放所属模块 `type.ts` / `types/`。
+- 常量就近：放所属模块 `constant.ts` / `constants.ts`，禁止散落魔法值。
+- 组件零业务逻辑：React 组件只保留 JSX 与编排，逻辑收敛到 `hooks/`。
+- API 契约唯一来源：`packages/shared`，前后端共同引用。
+- 后端分层：Routes / Controllers / Services / Repositories，Repositories 集中持久化。
+- 提交前通过 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`。
