@@ -63,6 +63,10 @@
   --app-space-34: 34px;
   /* 线宽、字距与焦点环。 */
   --app-hairline: 1px;
+  /* 滚动条：细条滑块，颜色由次要文字色派生，深浅主题自动跟随。 */
+  --app-scrollbar-size: 8px;
+  --app-scrollbar-thumb: color-mix(in srgb, var(--text-color-secondary) 40%, transparent);
+  --app-scrollbar-thumb-hover: color-mix(in srgb, var(--text-color-secondary) 72%, transparent);
   --app-letter-spacing-wide: 0.5px;
   --app-focus-ring-width: 2px;
   --app-focus-ring-offset: 2px;
@@ -110,6 +114,17 @@ html.dark {
   --app-skeleton-base: #2f353d;
   --app-skeleton-highlight: #3f4750;
 
+  /* Element Plus 的 dark/css-vars.css 在 html.dark 下把语义色重置为默认蓝，
+     特异性高于 :root，必须按同一层级补回品牌色，否则按钮与链接会退化成蓝色。 */
+  --el-color-primary: var(--primary-color);
+  --el-color-success: var(--success-color);
+  --el-color-warning: var(--warning-color);
+  --el-color-danger: var(--error-color);
+  --el-color-error: var(--error-color);
+
+  /* 输入框、下拉等填充面比卡片亮一档，避免与卡片底色糊成一片。 */
+  --el-fill-color-blank: #23272e;
+
   /* 暗色下浅色阶改为向黑色混合，否则 hover/focus 背景会发白。 */
   --el-color-primary-light-3: color-mix(in srgb, var(--primary-color) 70%, black);
   --el-color-primary-light-5: color-mix(in srgb, var(--primary-color) 50%, black);
@@ -127,7 +142,6 @@ html.dark {
   --el-border-color: var(--border-color);
   --el-border-color-light: var(--border-color);
   --el-border-color-lighter: var(--border-color);
-  --el-fill-color-blank: var(--bg-color-container);
 }
 
 *,
@@ -232,5 +246,37 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* 滚动条：统一细条 + 半透明滑块，轨道保持透明，悬停加深。
+   只改视觉，不改变滚动容器与行为；弹层内部滚动同样生效。 */
+::-webkit-scrollbar {
+  width: var(--app-scrollbar-size);
+  height: var(--app-scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--app-scrollbar-thumb);
+  border-radius: var(--app-control-radius);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox 不支持 webkit 伪元素，退回标准属性。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
   }
 }
