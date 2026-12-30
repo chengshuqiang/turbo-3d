@@ -69,6 +69,14 @@ export class BrowserMonitor {
     this.kernel.track(input)
   }
 
+  /**
+   * React 错误边界接入：由业务侧边界组件调用，SDK 不依赖 React 运行时。
+   * `componentStack` 并进 `error.stack`，大屏可按调用链定位渲染错误。
+   */
+  captureReactError(error: unknown, componentStack?: string): void {
+    this.kernel.captureReactError(error, componentStack)
+  }
+
   flush(): Promise<void> {
     return this.kernel.flush()
   }

@@ -7,10 +7,13 @@ export type {
   MonitorEvent,
   MonitorMetric,
   MonitorPage,
+  MonitorSource,
   TrackEvent,
 } from './event.ts'
 export type {
   MonitorOptions,
+  ReactRouterAdapter,
+  ReactRouterLocation,
   ResolvedMonitorOptions,
   RouterAdapter,
   RouterLocationLike,
@@ -23,6 +26,7 @@ export type {
   ErrorEventSink,
   EventFactoryContext,
   EventQueueOptions,
+  EventRuntimeContext,
   EventSink,
   EventTransport,
   NetworkCollectorOptions,

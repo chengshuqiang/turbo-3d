@@ -8,6 +8,7 @@ import type {
   PageSessionView,
 } from '../types/session.ts'
 import { resolvePageName } from '../utils/route.ts'
+import { createEventId } from '../utils/id.ts'
 import { nowMs, toIsoString } from '../utils/time.ts'
 
 /**
@@ -21,6 +22,7 @@ export class PageSession {
   private refreshCount = 0
   private page: MonitorPage = {}
   private pendingMarker: PageSessionMarker | undefined
+  private currentTraceId = ''
   private readonly now: () => number
   private readonly storage: StorageLike | undefined
 
@@ -38,12 +40,18 @@ export class PageSession {
     return this.refreshCount
   }
 
+  /** 当前页面的链路标识：每次进入页面重新生成，用于把同一页面的所有事件串起来。 */
+  get traceId(): string {
+    return this.currentTraceId
+  }
+
   enter(page: MonitorPage, options: PageSessionStartOptions = {}): void {
     this.page = page
     this.enteredAt = this.now()
     this.leftAt = undefined
     this.refreshAt = options.refreshAt
     this.refreshCount = options.refreshCount ?? 0
+    this.currentTraceId = createEventId()
   }
 
   /** 首次进入：命中上次卸载写入的标记时记录刷新时间并累加刷新次数。 */

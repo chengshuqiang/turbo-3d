@@ -11,7 +11,9 @@ import {
   MAX_PAGE_NAME_LENGTH,
   MAX_PATH_SEGMENT_LENGTH,
   MAX_ROUTE_NAME_LENGTH,
+  MAX_STACK_LENGTH,
   MAX_TEXT_LENGTH,
+  MAX_URL_LENGTH,
   QUERY_OR_HASH,
   SECRET_ASSIGNMENT,
   SECRET_KEY,
@@ -31,6 +33,37 @@ export function sanitizeText(value: unknown, maxLength = MAX_TEXT_LENGTH): strin
     .replace(UUID, '[redacted]')
     .replace(LONG_IDENTIFIER, '[redacted]')
     .slice(0, maxLength)
+}
+
+/**
+ * 完整 URL：保留查询串与 hash 便于定位问题，只把已知敏感值替换为 `[redacted]`。
+ * 与 `sanitizeText` 的差别是不砍掉 query / hash。
+ */
+export function sanitizeUrl(value: unknown, maxLength = MAX_URL_LENGTH): string | undefined {
+  if (typeof value !== 'string' || value.length === 0) return undefined
+  const sanitized = value
+    .replace(BEARER, '[redacted]')
+    .replace(SECRET_ASSIGNMENT, '$1=[redacted]')
+    .replace(EMAIL, '[redacted]')
+    .replace(UUID, '[redacted]')
+    .replace(LONG_IDENTIFIER, '[redacted]')
+    .slice(0, maxLength)
+  return sanitized || undefined
+}
+
+/**
+ * 错误堆栈：保留结构与位置信息供大屏高亮，只替换凭证、邮箱与 UUID。
+ * 不抹除长标识符，避免把文件名与函数名一起改掉。
+ */
+export function sanitizeStack(value: unknown, maxLength = MAX_STACK_LENGTH): string | undefined {
+  if (typeof value !== 'string' || value.length === 0) return undefined
+  const sanitized = value
+    .replace(BEARER, '[redacted]')
+    .replace(SECRET_ASSIGNMENT, '$1=[redacted]')
+    .replace(EMAIL, '[redacted]')
+    .replace(UUID, '[redacted]')
+    .slice(0, maxLength)
+  return sanitized || undefined
 }
 
 export function sanitizePath(value: unknown): string | undefined {
@@ -77,10 +110,12 @@ export function sanitizePage(
   const page: MonitorPage = {}
   if (input) {
     const title = sanitizeText(input.title)
+    const url = sanitizeUrl(input.url)
     const path = sanitizePath(input.path)
     const routeName = sanitizeText(input.routeName, MAX_ROUTE_NAME_LENGTH)
     const name = sanitizeText(input.name, MAX_PAGE_NAME_LENGTH)
     if (title) page.title = title
+    if (url) page.url = url
     if (path) page.path = path
     if (routeName) page.routeName = routeName
     if (name) page.name = name

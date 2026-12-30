@@ -6,10 +6,11 @@ import type {
   RouterLocationLike,
 } from '../types/options.ts'
 import type { KernelApi, MonitorPlugin, PluginCleanup, ReportMode } from '../types/plugin.ts'
-import type { Cleanup, EventFactoryContext } from '../types/runtime.ts'
+import type { Cleanup, EventFactoryContext, EventRuntimeContext } from '../types/runtime.ts'
 import { resolveDeviceProfile } from '../utils/device.ts'
 import { noop } from '../utils/dom.ts'
 import { createErrorId } from '../utils/error-id.ts'
+import { describeReactError } from '../utils/error.ts'
 import { routeName, routePath } from '../utils/route.ts'
 import { resolveSessionStorage } from '../utils/storage.ts'
 import { SessionErrorDeduplicator } from './dedupe.ts'
@@ -17,6 +18,7 @@ import { EventQueue } from './event-queue.ts'
 import { createEvent } from './event-factory.ts'
 import { PageSession } from './page-session.ts'
 import { resolveMonitorOptions } from './resolve-options.ts'
+import { resolveSessionId } from './session-id.ts'
 import { MonitorTransport } from './transport.ts'
 
 /**
@@ -26,6 +28,7 @@ import { MonitorTransport } from './transport.ts'
 export class MonitorKernel implements KernelApi {
   readonly options: ResolvedMonitorOptions
   private readonly session: PageSession
+  private readonly sessionId: string
   private readonly queue: EventQueue
   private readonly dedupe: SessionErrorDeduplicator
   private readonly plugins: MonitorPlugin[] = []
@@ -39,6 +42,7 @@ export class MonitorKernel implements KernelApi {
     this.options = resolveMonitorOptions(options)
     const storage = resolveSessionStorage(options.sessionStorage)
     this.session = new PageSession({ storage })
+    this.sessionId = resolveSessionId(storage)
     this.dedupe = new SessionErrorDeduplicator({ storage })
     this.queue = new EventQueue({
       baseUrl: this.options.baseUrl,
@@ -57,6 +61,8 @@ export class MonitorKernel implements KernelApi {
       appName: this.options.appName,
       appId: this.options.appId,
       environment: this.options.environment,
+      source: 'frontend',
+      release: this.options.release,
       ...(device ? { device } : {}),
     }
   }
@@ -119,23 +125,36 @@ export class MonitorKernel implements KernelApi {
 
   report(input: TrackEvent, mode: ReportMode): void {
     this.safely(() => {
+      const runtime = this.runtimeContext()
       if (input.category === 'page') {
         const view = this.session.view()
-        const event = createEvent(input, this.eventContext, view)
+        const event = createEvent(input, this.eventContext, view, runtime)
         if (view.leftAt) event.durationMs = view.durationMs
         this.queue.push(event, mode === 'immediate')
         return
       }
-      this.queue.push(createEvent(input, this.eventContext), mode === 'immediate')
+      // 非页面类事件也注入当前页 title / 完整 url，便于定位错误与慢请求来源。
+      const page = { ...this.currentPage(), ...input.page }
+      this.queue.push(
+        createEvent({ ...input, page }, this.eventContext, undefined, runtime),
+        mode === 'immediate',
+      )
     })
   }
 
   /** 错误上报：生成唯一 ID，同一会话内相同错误只上报一次。 */
   reportError(input: TrackEvent): void {
     this.safely(() => {
+      const page = { ...this.currentPage(), ...input.page }
       const event = createEvent(
-        { ...input, error: input.error ?? { name: 'Error', message: 'Unknown error' } },
+        {
+          ...input,
+          page,
+          error: input.error ?? { name: 'Error', message: 'Unknown error' },
+        },
         this.eventContext,
+        undefined,
+        this.runtimeContext(),
       )
       const error = event.error ?? { name: 'Error', message: 'Unknown error' }
       const errorId = createErrorId(event.category, error)
@@ -147,6 +166,11 @@ export class MonitorKernel implements KernelApi {
     })
   }
 
+  /** React 错误边界接入：上报渲染错误，组件栈并入 error.stack。 */
+  captureReactError(error: unknown, componentStack?: string): void {
+    this.reportError({ category: 'js-error', error: describeReactError(error, componentStack) })
+  }
+
   flush(): Promise<void> {
     return this.queue.flush()
   }
@@ -155,7 +179,10 @@ export class MonitorKernel implements KernelApi {
     const page: MonitorPage = {}
     try {
       if (typeof document !== 'undefined' && document.title) page.title = document.title
-      if (typeof location !== 'undefined') page.path = location.pathname
+      if (typeof location !== 'undefined') {
+        page.url = location.href
+        page.path = location.pathname
+      }
       if (typeof document !== 'undefined' && document.referrer) {
         page.referrerOrigin = document.referrer
       }
@@ -208,6 +235,11 @@ export class MonitorKernel implements KernelApi {
     } catch {
       // 监控自身的异常不能逃逸到业务代码。
     }
+  }
+
+  /** 链路上下文：会话级 ID 恒定，页面级 traceId 随路由切换更新。 */
+  private runtimeContext(): EventRuntimeContext {
+    return { sessionId: this.sessionId, traceId: this.session.traceId }
   }
 
   private installPlugins(): void {

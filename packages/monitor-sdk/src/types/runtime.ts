@@ -1,7 +1,7 @@
 /** SDK 内部运行时契约：采集器、队列与会话之间的类型。 */
 
 import type { MonitorDevice } from './device.ts'
-import type { TrackEvent } from './event.ts'
+import type { MonitorSource, TrackEvent } from './event.ts'
 import type { StorageLike, RouterLocationLike } from './options.ts'
 
 /** 采集器返回的卸载函数。 */
@@ -51,7 +51,17 @@ export interface EventFactoryContext {
   appName: string
   appId: string
   environment: string
+  /** 事件来源，浏览器 SDK 固定为 frontend。 */
+  source: MonitorSource
+  /** 发布版本号，供后续 source map 反解。 */
+  release?: string | undefined
   device?: MonitorDevice | undefined
+}
+
+/** 每条事件的链路上下文：会话级与页面级标识，由内核在创建事件时注入。 */
+export interface EventRuntimeContext {
+  sessionId?: string | undefined
+  traceId?: string | undefined
 }
 
 /** 页面会话依赖：存储与时钟可注入，便于测试刷新判定。 */

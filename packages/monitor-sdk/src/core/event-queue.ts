@@ -1,4 +1,4 @@
-import { EVENTS_API_PATH } from '../constants.ts'
+import { EVENTS_API_PATH, SAMPLE_EXEMPT_CATEGORIES } from '../constants.ts'
 import type { MonitorEvent } from '../types/event.ts'
 import type { EventQueueOptions } from '../types/runtime.ts'
 
@@ -27,13 +27,20 @@ export class EventQueue {
   }
 
   push(event: MonitorEvent, immediate = false): void {
-    if (this.options.sampleRate < 1 && Math.random() >= this.options.sampleRate) return
+    if (!this.shouldSample(event)) return
     if (this.events.length >= this.options.maxQueueSize) {
       this.events.shift()
       this.dropped += 1
     }
     this.events.push(event)
     if (immediate || this.events.length >= this.options.batchSize) void this.flush()
+  }
+
+  /** 采样：错误类事件全量保留，其余按采样率随机丢弃。 */
+  private shouldSample(event: MonitorEvent): boolean {
+    if (this.options.sampleRate >= 1) return true
+    if (SAMPLE_EXEMPT_CATEGORIES.includes(event.category)) return true
+    return Math.random() < this.options.sampleRate
   }
 
   flush(): Promise<void> {

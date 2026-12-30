@@ -1,3 +1,5 @@
+import type { MonitorCategory } from './types/event.ts'
+
 /** 批量上报间隔默认值与上限（毫秒）。 */
 export const DEFAULT_REPORT_INTERVAL_MS = 10_000
 export const MAX_REPORT_INTERVAL_MS = 300_000
@@ -29,6 +31,13 @@ export const EVENTS_API_PATH = '/api/v1/events'
 export const PAGE_SESSION_STORAGE_KEY = 'monitor:page-session'
 export const REFRESH_DETECTION_WINDOW_MS = 15_000
 
+/** 会话标识：同一标签页会话内稳定，关闭标签页后重置。 */
+export const SESSION_ID_STORAGE_KEY = 'monitor:session-id'
+export const SESSION_ID_LENGTH = 36
+
+/** 采样豁免分类：错误类事件全量保留，避免采样丢掉关键问题。 */
+export const SAMPLE_EXEMPT_CATEGORIES: readonly MonitorCategory[] = ['js-error', 'resource-error']
+
 /** 字段长度上限。 */
 export const MAX_TEXT_LENGTH = 256
 export const MAX_APP_NAME_LENGTH = 100
@@ -41,6 +50,13 @@ export const MAX_ERROR_NAME_LENGTH = 80
 export const MAX_METHOD_LENGTH = 12
 export const MAX_METRIC_NAME_LENGTH = 80
 export const MAX_METRIC_UNIT_LENGTH = 20
+export const MAX_URL_LENGTH = 2048
+export const MAX_STACK_LENGTH = 4096
+export const MAX_RELEASE_LENGTH = 64
+export const MAX_SESSION_ID_LENGTH = 64
+export const MAX_TRACE_ID_LENGTH = 64
+/** 错误分组只取堆栈首帧，超长部分直接截断。 */
+export const MAX_STACK_FRAME_LENGTH = 200
 
 /** 自定义属性条数与键长度上限。 */
 export const MAX_CUSTOM_PROPERTIES = 20

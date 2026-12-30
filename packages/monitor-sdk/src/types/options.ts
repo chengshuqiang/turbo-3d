@@ -21,6 +21,22 @@ export interface VueAppAdapter {
   }
 }
 
+/** React Router 的 location 形状，仅取定位所需字段。 */
+export interface ReactRouterLocation {
+  pathname: string
+  search?: string
+  hash?: string
+  key?: string
+}
+
+/**
+ * React Router 适配器：业务侧注入订阅函数即可接入，SDK 不依赖 react-router。
+ * `subscribe` 返回取消订阅函数，通常在 `useLocation()` 的 effect 中实现。
+ */
+export interface ReactRouterAdapter {
+  subscribe(listener: (location: ReactRouterLocation) => void): () => void
+}
+
 /** 刷新判定标记使用的最小存储接口，默认取浏览器 sessionStorage。 */
 export interface StorageLike {
   getItem(key: string): string | null
@@ -55,7 +71,11 @@ export interface MonitorOptions {
   captureApi?: boolean
   /** API 数据本地暂存条数：攒够后触发一次上报，默认 10。 */
   apiBatchSize?: number
+  /** 发布版本号，随事件上报，供 source map 反解与版本对比使用。 */
+  release?: string
   router?: RouterAdapter
+  /** React Router 适配器（React 应用使用），与 `router` 二选一。 */
+  reactRouter?: ReactRouterAdapter
   vueApp?: VueAppAdapter
   fetch?: typeof fetch
   XMLHttpRequest?: typeof XMLHttpRequest
