@@ -7,8 +7,9 @@
     // 真正的产物后缀由 rewriteRelativeImportExtensions + tsc-alias 负责
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    // 源码相对导入写 .ts，构建产物改写成 .js 扩展名
-    "allowImportingTsExtensions": true,
+    // 源码相对导入写 .ts，构建产物改写成 .js 扩展名。
+    // allowImportingTsExtensions 只允许在 noEmit 下出现，构建时关掉，改写交给 rewrite
+    "allowImportingTsExtensions": false,
     "rewriteRelativeImportExtensions": true,
     "rootDir": "src",
     "outDir": "dist",

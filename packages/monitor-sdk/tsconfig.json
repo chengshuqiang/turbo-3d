@@ -10,8 +10,10 @@
     "outDir": "dist",
     "declaration": true,
     "strict": true,
-    // 相对导入统一书写 .ts 后缀；构建时由编译器改写为 .js
-    "allowImportingTsExtensions": true,
+    // 相对导入统一书写 .ts 后缀；构建时由编译器改写为 .js。
+    // 不使用 allowImportingTsExtensions（它只允许在 noEmit 下出现），
+    // .ts 导入的合法性完全由 rewriteRelativeImportExtensions 承担
+    "allowImportingTsExtensions": false,
     "rewriteRelativeImportExtensions": true,
     // 采集字段大量来自运行时对象，索引访问必须显式判空
     "noUncheckedIndexedAccess": true,

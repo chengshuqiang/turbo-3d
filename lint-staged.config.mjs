@@ -21,7 +21,7 @@ function filterTargets(files) {
 }
 
 export default {
-  '*.{ts,vue}': (files) => {
+  '*.{ts,tsx,vue}': (files) => {
     const targets = filterTargets(files)
     if (targets.length === 0) {
       return []

@@ -1,6 +1,11 @@
 // apps/monitor-api 的独立 ESLint 配置。
 // 该服务不经过根配置，因此这里重复声明最小规则集，保证独立构建时也能校验。
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import tseslint from 'typescript-eslint'
+
+/** 本服务目录：显式固定 tsconfig 根，避免从仓库根批量 lint 时出现候选歧义。 */
+const TSCONFIG_ROOT_DIR = dirname(fileURLToPath(import.meta.url))
 
 export default tseslint.config(
   // 基础规则：TypeScript 推荐规则。
@@ -11,7 +16,7 @@ export default tseslint.config(
     languageOptions: {
       // 从仓库根批量 lint（lint-staged）时固定本服务目录，避免 tsconfig 候选歧义。
       parserOptions: {
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: TSCONFIG_ROOT_DIR,
       },
     },
     rules: {

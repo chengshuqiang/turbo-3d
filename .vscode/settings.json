@@ -1,0 +1,6 @@
+{
+  // 统一使用工作区的 TypeScript：编辑器内置版本通常较旧，
+  // 不认识 rewriteRelativeImportExtensions，会把 .ts 扩展名导入误报为 TS5096。
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

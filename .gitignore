@@ -42,6 +42,8 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+# 固定使用工作区 TypeScript，避免编辑器内置旧版本误报 tsconfig
+!.vscode/settings.json
 
 # misc
 *.log

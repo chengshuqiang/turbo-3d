@@ -5,6 +5,15 @@ import prettier from 'eslint-config-prettier'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * lint-staged 会从仓库根批量检查跨包文件，解析器默认按文件目录推断 tsconfig 根目录，
+ * monorepo 下会出现多个候选（仓库根 + 各 app）导致解析失败。
+ * 这里显式固定仓库根，并复用到所有会经过 TS 解析器的文件类型。
+ */
+const TS_CONFIG_ROOT_DIR = dirname(fileURLToPath(import.meta.url))
 
 export default tseslint.config(
   // ---------- 忽略目录 ----------
@@ -37,6 +46,7 @@ export default tseslint.config(
         parser: tseslint.parser,
         ecmaVersion: 2023,
         sourceType: 'module',
+        tsconfigRootDir: TS_CONFIG_ROOT_DIR,
       },
     },
   },
@@ -48,6 +58,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         ecmaFeatures: { jsx: true },
+        tsconfigRootDir: TS_CONFIG_ROOT_DIR,
       },
     },
   },
@@ -67,14 +78,14 @@ export default tseslint.config(
 
   // ---------- 项目统一规则 ----------
   {
-    files: ['**/*.{ts,vue}'],
+    files: ['**/*.{ts,tsx,vue}'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',
       // lint-staged 会从仓库根批量检查跨包文件；显式固定根目录，
       // 避免 parser 在多个 tsconfig 候选目录之间出现歧义。
       parserOptions: {
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: TS_CONFIG_ROOT_DIR,
       },
       // 同时允许浏览器与 Node 全局变量：monorepo 内前后端同仓库。
       globals: {
