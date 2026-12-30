@@ -92,6 +92,11 @@
   background-clip: content-box;
 }
 
+/* Windows 下标准滚动条会在两端画上下箭头，胶囊样式不需要，直接隐藏。 */
+::-webkit-scrollbar-button {
+  display: none;
+}
+
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
@@ -337,14 +342,13 @@ body {
 }
 
 /* 表格内部滚动条：antd 在 .ant-table 上写死了 scrollbar-color（黑灰两色），
-   浏览器据此走标准滚动条渲染，::-webkit-scrollbar 的细胶囊样式因此失效，
-   实际显示成 15px 的默认粗条。antd 未提供公开的滚动条 token，
-   这里只在面板作用域内换成站点滚动条配色，并收窄为 thin。 */
+   浏览器据此切到标准滚动条渲染，::-webkit-scrollbar 的细胶囊与去箭头都会失效。
+   antd 未提供公开的滚动条 token，这里在面板作用域内把它还原为 auto，
+   让全局胶囊样式重新接管，避免出现默认粗条与上下箭头。 */
 .panel-body .ant-table-wrapper .ant-table,
 .panel-body .ant-table-body,
 .panel-body .ant-table-content {
-  scrollbar-width: thin;
-  scrollbar-color: var(--monitor-scrollbar-thumb) transparent;
+  scrollbar-color: auto;
 }
 
 .chart-canvas {
