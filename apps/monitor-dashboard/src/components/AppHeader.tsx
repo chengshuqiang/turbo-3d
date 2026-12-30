@@ -64,45 +64,50 @@ export function AppHeader({
         onClick={({ key }) => onViewChange(key as DashboardView)}
       />
 
-      <div className="topbar-right">
-        <RangePicker
-          className="topbar-control--range"
-          value={dateRange}
-          onChange={handleRangeChange}
-          presets={presets}
-          allowClear={false}
-          format="YYYY-MM-DD"
-        />
-        <Input
-          className="topbar-control--app"
-          value={draftApp}
-          onChange={(event) => setDraftApp(event.target.value)}
-          onPressEnter={commitApp}
-          onBlur={commitApp}
-          placeholder="按应用名过滤，回车生效"
-          allowClear
-        />
-        <Button onClick={onRefresh} loading={loading} type="primary">
-          刷新
-        </Button>
-        <div className="refresh-group">
-          <span>自动刷新</span>
-          <Select
-            className="topbar-control--refresh"
-            value={autoRefreshInterval}
-            onChange={onAutoRefreshIntervalChange}
-            options={REFRESH_INTERVAL_PRESETS.map((item) => ({
-              label: item.label,
-              value: item.value,
-            }))}
+      {/* 查询条件行：表单靠左，操作按钮靠右，两端对齐。 */}
+      <div className="topbar-filters">
+        <div className="topbar-filters__form">
+          <RangePicker
+            className="topbar-control--range"
+            value={dateRange}
+            onChange={handleRangeChange}
+            presets={presets}
+            allowClear={false}
+            format="YYYY-MM-DD"
           />
+          <Input
+            className="topbar-control--app"
+            value={draftApp}
+            onChange={(event) => setDraftApp(event.target.value)}
+            onPressEnter={commitApp}
+            onBlur={commitApp}
+            placeholder="按应用名过滤，回车生效"
+            allowClear
+          />
+          <div className="refresh-group">
+            <span>自动刷新</span>
+            <Select
+              className="topbar-control--refresh"
+              value={autoRefreshInterval}
+              onChange={onAutoRefreshIntervalChange}
+              options={REFRESH_INTERVAL_PRESETS.map((item) => ({
+                label: item.label,
+                value: item.value,
+              }))}
+            />
+          </div>
+          <div className="refresh-group">
+            <span>对比上期</span>
+            <Switch size="small" checked={compareEnabled} onChange={onCompareEnabledChange} />
+          </div>
         </div>
-        <div className="refresh-group">
-          <span>对比上期</span>
-          <Switch size="small" checked={compareEnabled} onChange={onCompareEnabledChange} />
+        <div className="topbar-actions">
+          <Button onClick={onRefresh} loading={loading} type="primary">
+            刷新
+          </Button>
+          <Button onClick={onOpenSettings}>配置</Button>
+          <ThemeToggle />
         </div>
-        <Button onClick={onOpenSettings}>配置</Button>
-        <ThemeToggle />
       </div>
     </header>
   )

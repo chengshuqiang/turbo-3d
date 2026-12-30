@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 import { formatDuration } from '@3d-studio/utils'
-import { CHART_COLORS, CHART_PALETTES } from '@/constants'
+import { CHART_PALETTES } from '@/constants'
 import { useThemeMode } from '@/hooks/use-theme-mode'
 import type { CategoryCount, NameCount, PageSessionRow, TrendPoint } from '@/types'
 
@@ -40,8 +40,8 @@ export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {
           smooth: true,
           showSymbol: false,
           data: points.map((point) => point.events),
-          itemStyle: { color: CHART_COLORS[0] },
-          areaStyle: { opacity: 0.16, color: CHART_COLORS[0] },
+          itemStyle: { color: palette.series[0] },
+          areaStyle: { opacity: 0.16, color: palette.series[0] },
         },
         {
           name: '错误量',
@@ -49,7 +49,7 @@ export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {
           smooth: true,
           showSymbol: false,
           data: points.map((point) => point.errors),
-          itemStyle: { color: CHART_COLORS[4] },
+          itemStyle: { color: palette.danger },
         },
       ],
     }),
@@ -87,7 +87,7 @@ export function useCategoryChartOption(counts: CategoryCount[]): EChartsCoreOpti
           type: 'bar',
           barMaxWidth: 36,
           data: counts.map((item) => item.count),
-          itemStyle: { color: CHART_COLORS[1], borderRadius: [6, 6, 0, 0] },
+          itemStyle: { color: palette.series[0], borderRadius: [6, 6, 0, 0] },
         },
       ],
     }),
@@ -122,7 +122,7 @@ export function useErrorTypeChartOption(counts: NameCount[]): EChartsCoreOption 
             name: item.name,
             value: item.count,
             itemStyle: {
-              color: CHART_COLORS[index % CHART_COLORS.length] ?? CHART_COLORS[6],
+              color: palette.series[index % palette.series.length] ?? palette.series[0],
             },
           })),
         },
@@ -159,7 +159,7 @@ export function useDistributionChartOption(counts: NameCount[]): EChartsCoreOpti
           type: 'bar',
           barMaxWidth: 16,
           data: ordered.map((item) => item.count),
-          itemStyle: { color: CHART_COLORS[3], borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: palette.series[0], borderRadius: [0, 6, 6, 0] },
         },
       ],
     }),
@@ -198,7 +198,7 @@ export function useDistributionChartOption(counts: NameCount[]): EChartsCoreOpti
           type: 'bar',
           barMaxWidth: 18,
           data: ordered.map((row) => row.avgDurationMs),
-          itemStyle: { color: CHART_COLORS[2], borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: palette.series[0], borderRadius: [0, 6, 6, 0] },
         },
       ],
     }),

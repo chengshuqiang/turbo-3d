@@ -348,4 +348,8 @@ export interface ChartPalette {
   pieBorder: string
   pieLabel: string
   pieLabelLine: string
+  /** 主题色阶：图表统一从这里取色，顺序为品牌主色 → 深 → 浅 → 中性。 */
+  series: readonly string[]
+  /** 告警语义色：仅用于错误量这类本身就表示状态的数据。 */
+  danger: string
 }

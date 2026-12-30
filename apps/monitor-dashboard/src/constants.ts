@@ -89,15 +89,12 @@ export const MAX_DISTRIBUTION_ROWS = 10
 export const STACK_PREVIEW_HEIGHT = 320
 
 /** 图表主色板：深浅两种主题共用。 */
-export const CHART_COLORS = [
-  '#12b981',
-  '#38bdf8',
-  '#a78bfa',
-  '#f59e0b',
-  '#f97316',
-  '#f43f5e',
-  '#64748b',
-] as const
+/**
+ * 图表主色阶：围绕品牌绿做明度分层，同源数据不再使用彩虹色。
+ * 深色主题下整体提亮一档，保证在 #262a31 面板上的对比度。
+ */
+export const CHART_SERIES_LIGHT = ['#12b981', '#0e9f6e', '#4ecfa4', '#8adcc0', '#94a3b8'] as const
+export const CHART_SERIES_DARK = ['#2fd8a4', '#12b981', '#6fe3bd', '#a2ecd5', '#94a3b8'] as const
 
 export const CHART_HEIGHT = 280
 
@@ -110,6 +107,8 @@ export const CHART_PALETTES: Record<ThemeMode, ChartPalette> = {
     pieBorder: '#ffffff',
     pieLabel: '#334155',
     pieLabelLine: 'rgba(100, 116, 139, 0.4)',
+    series: CHART_SERIES_LIGHT,
+    danger: '#f43f5e',
   },
   dark: {
     axisText: '#a8b0ba',
@@ -118,6 +117,8 @@ export const CHART_PALETTES: Record<ThemeMode, ChartPalette> = {
     pieBorder: '#262a31',
     pieLabel: '#d8dde3',
     pieLabelLine: 'rgba(255, 255, 255, 0.3)',
+    series: CHART_SERIES_DARK,
+    danger: '#fb7185',
   },
 }
 
@@ -130,15 +131,72 @@ export const QUERY_TOKEN_MIN_LENGTH = 32
 /** 主题模式持久化键。 */
 export const MONITOR_THEME_STORAGE_KEY = 'monitor-dashboard:theme'
 
+/** 明暗切换按钮文案：与 web 端保持一致，按钮只显示图标，文案走 aria-label / title。 */
+export const THEME_LABEL_TO_DARK = '切换到深色模式'
+export const THEME_LABEL_TO_LIGHT = '切换到浅色模式'
+
 /** 大屏字体栈，深浅主题共用。 */
 const DASHBOARD_FONT_FAMILY =
   "'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif"
 
-/** 表格融入面板背景：用 antd theme token 定制，不覆盖组件库内部类名。 */
-const DASHBOARD_TABLE_THEME: ThemeConfig['components'] = {
+/**
+ * 表格与菜单的组件级 token。
+ *
+ * 关键点：antd 会以 Table 的 colorBgContainer 为基准派生行 hover 色，
+ * 这里显式给出底色、headerBg、rowHoverBg 与 borderColor，
+ * 全部走组件 token 定制，不覆盖 `.ant-*` 内部类名。
+ * 色值需与 styles/global.css 的同名语义 token 保持一致。
+ */
+const TABLE_THEME_LIGHT: ThemeConfig['components'] = {
   Table: {
-    colorBgContainer: 'transparent',
-    headerBg: 'transparent',
+    // 用与面板一致的具体底色，不用 transparent：
+    // transparent 会让 sticky 列背景透出下层内容，行 hover 也缺少稳定的底色基准
+    colorBgContainer: '#ffffff',
+    headerBg: '#f8fafc',
+    headerColor: '#64748b',
+    headerSplitColor: 'transparent',
+    headerBorderRadius: 5,
+    borderColor: '#e2e8f0',
+    rowHoverBg: '#f1f5f9',
+    rowSelectedBg: '#e9f8f2',
+    rowSelectedHoverBg: '#dff4ec',
+    cellPaddingBlockSM: 8,
+  },
+  Menu: {
+    itemBg: 'transparent',
+    itemHoverBg: '#f1f5f9',
+    itemSelectedBg: 'transparent',
+    itemHoverColor: '#12b981',
+    itemSelectedColor: '#12b981',
+    horizontalItemSelectedColor: '#12b981',
+    activeBarBorderWidth: 0,
+    itemBorderRadius: 5,
+  },
+}
+
+const TABLE_THEME_DARK: ThemeConfig['components'] = {
+  Table: {
+    // 与暗色面板同色，保证 sticky 列、空态与行 hover 都有确定的底色基准
+    colorBgContainer: '#262a31',
+    headerBg: '#2c313a',
+    headerColor: '#a8b0ba',
+    headerSplitColor: 'transparent',
+    headerBorderRadius: 5,
+    borderColor: '#3a4049',
+    rowHoverBg: '#323842',
+    rowSelectedBg: '#2f4a41',
+    rowSelectedHoverBg: '#365449',
+    cellPaddingBlockSM: 8,
+  },
+  Menu: {
+    itemBg: 'transparent',
+    itemHoverBg: '#323842',
+    itemSelectedBg: 'transparent',
+    itemHoverColor: '#12b981',
+    itemSelectedColor: '#12b981',
+    horizontalItemSelectedColor: '#12b981',
+    activeBarBorderWidth: 0,
+    itemBorderRadius: 5,
   },
 }
 
@@ -148,10 +206,10 @@ export const DASHBOARD_THEMES: Record<ThemeMode, ThemeConfig> = {
     algorithm: theme.defaultAlgorithm,
     token: {
       colorPrimary: '#12b981',
-      borderRadius: 10,
+      borderRadius: 5,
       fontFamily: DASHBOARD_FONT_FAMILY,
     },
-    components: DASHBOARD_TABLE_THEME,
+    components: TABLE_THEME_LIGHT,
   },
   dark: {
     algorithm: theme.darkAlgorithm,
@@ -159,10 +217,10 @@ export const DASHBOARD_THEMES: Record<ThemeMode, ThemeConfig> = {
       colorPrimary: '#12b981',
       colorBgBase: '#1c1f24',
       colorTextBase: '#e6e8eb',
-      borderRadius: 10,
+      borderRadius: 5,
       fontFamily: DASHBOARD_FONT_FAMILY,
     },
-    components: DASHBOARD_TABLE_THEME,
+    components: TABLE_THEME_DARK,
   },
 }
 
