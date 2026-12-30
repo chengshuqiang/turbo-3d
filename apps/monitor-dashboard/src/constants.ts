@@ -1,6 +1,12 @@
 import { theme } from 'antd'
 import type { ThemeConfig } from 'antd'
-import type { ChartPalette, MonitorCategory, ThemeMode } from '@/types'
+import type {
+  ChartPalette,
+  DashboardView,
+  MonitorCategory,
+  MonitorSource,
+  ThemeMode,
+} from '@/types'
 
 /** 查询覆盖的事件分类，与大屏聚合口径一致。 */
 export const EVENT_CATEGORIES = [
@@ -21,6 +27,34 @@ export const CATEGORY_LABELS: Record<MonitorCategory, string> = {
   'resource-error': '资源异常',
   api: '接口请求',
   custom: '自定义事件',
+}
+
+/** 头部菜单：概览与前后端错误分页。 */
+export const DASHBOARD_VIEW_ITEMS: readonly { key: DashboardView; label: string }[] = [
+  { key: 'overview', label: '概览' },
+  { key: 'frontend-errors', label: '前端错误' },
+  { key: 'backend-errors', label: '后端错误' },
+]
+
+/** 错误分页标题与说明。 */
+export const ERROR_PAGE_META: Record<
+  'frontend-errors' | 'backend-errors',
+  { title: string; subtitle: string }
+> = {
+  'frontend-errors': {
+    title: '前端错误',
+    subtitle: '浏览器 SDK 上报的 JS 异常与资源异常，点击行查看堆栈详情',
+  },
+  'backend-errors': {
+    title: '后端错误',
+    subtitle: 'Node SDK 上报的服务端异常，点击行查看堆栈详情',
+  },
+}
+
+/** 事件来源中文名。 */
+export const SOURCE_LABELS: Record<MonitorSource, string> = {
+  frontend: '前端',
+  backend: '后端',
 }
 
 /** 日期范围快捷选项：标签 + 向前天数（含今天）；上限 30 天，与 monitor-api 的 31 天窗口一致。 */
@@ -49,6 +83,10 @@ export const MAX_PAGE_ROWS = 12
 export const MAX_ERROR_ROWS = 20
 export const MAX_RANKING_ROWS = 10
 export const MAX_ERROR_TYPES = 8
+/** 多维分布图展示的分组数量。 */
+export const MAX_DISTRIBUTION_ROWS = 10
+/** 详情抽屉里堆栈的展示高度（px）。 */
+export const STACK_PREVIEW_HEIGHT = 320
 
 /** 图表主色板：深浅两种主题共用。 */
 export const CHART_COLORS = [
@@ -130,6 +168,12 @@ export const DASHBOARD_THEMES: Record<ThemeMode, ThemeConfig> = {
 
 export const DASHBOARD_TITLE = '前端监控大屏'
 export const DASHBOARD_SUBTITLE = '页面生命周期 · 刷新 · 错误分类 · 接口质量'
+
+/** 大屏自监控：与大屏查询的应用区分开，便于在事件列表里单独筛选。 */
+export const MONITOR_APP_NAME = '3d-studio-monitor-dashboard'
+export const MONITOR_APP_ID = '3d-studio-monitor-dashboard'
+export const MONITOR_REPORT_INTERVAL_MS = 10_000
+export const MONITOR_REPORT_BATCH_SIZE = 20
 
 export const DEFAULT_BASE_URL =
   import.meta.env.VITE_MONITOR_API_BASE_URL?.trim() || 'http://127.0.0.1:4010'

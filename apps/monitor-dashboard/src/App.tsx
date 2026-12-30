@@ -1,11 +1,15 @@
 import { Alert, Button, ConfigProvider, Modal } from 'antd'
 import { AppHeader } from '@/components/AppHeader'
 import { ChartPanel } from '@/components/ChartPanel'
+import { ComparePanel } from '@/components/ComparePanel'
 import { ConfigGate } from '@/components/ConfigGate'
+import { ErrorDetailDrawer } from '@/components/ErrorDetailDrawer'
 import { ErrorEventTable } from '@/components/ErrorEventTable'
+import { ErrorPage } from '@/components/ErrorPage'
 import { MetricOverview } from '@/components/MetricOverview'
 import { PageSessionTable } from '@/components/PageSessionTable'
 import { CategoryChart } from '@/components/charts/CategoryChart'
+import { DistributionChart } from '@/components/charts/DistributionChart'
 import { DurationChart } from '@/components/charts/DurationChart'
 import { ErrorTypeChart } from '@/components/charts/ErrorTypeChart'
 import { TrendChart } from '@/components/charts/TrendChart'
@@ -18,6 +22,8 @@ export function App() {
   const {
     baseConfig,
     config,
+    view,
+    setView,
     dateRange,
     setDateRange,
     appFilter,
@@ -31,21 +37,35 @@ export function App() {
     status,
     error,
     snapshot,
+    aggregateStatus,
+    aggregate,
+    compareEnabled,
+    setCompareEnabled,
+    previousRange,
+    comparison,
+    selectedError,
+    selectError,
+    closeError,
     range,
     reload,
   } = useDashboard()
 
   const panelsLoading = status === 'loading'
+  const aggregateLoading = aggregateStatus === 'loading'
 
   const content = config ? (
     <div className="dashboard">
       <AppHeader
+        view={view}
+        onViewChange={setView}
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
         app={appFilter}
         onAppChange={setAppFilter}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={setAutoRefreshInterval}
+        compareEnabled={compareEnabled}
+        onCompareEnabledChange={setCompareEnabled}
         onRefresh={reload}
         onOpenSettings={openSettings}
         loading={status === 'loading'}
@@ -68,46 +88,102 @@ export function App() {
       ) : null}
 
       <main className="dashboard-body">
-        {snapshot ? <MetricOverview summary={snapshot.summary} /> : null}
-        <div className="panel-grid">
-          <ChartPanel
-            title="事件趋势"
-            subtitle={`${range.from} ~ ${range.to}`}
+        {view === 'overview' ? (
+          <>
+            {snapshot ? <MetricOverview summary={snapshot.summary} /> : null}
+            <div className="panel-grid">
+              <ChartPanel
+                title="事件趋势"
+                subtitle={`${range.from} ~ ${range.to}`}
+                loading={panelsLoading}
+              >
+                <TrendChart points={snapshot?.trend ?? []} />
+              </ChartPanel>
+              <ChartPanel
+                title="事件分类分布"
+                subtitle={`共 ${snapshot?.totalEvents ?? 0} 条事件`}
+                loading={panelsLoading}
+              >
+                <CategoryChart counts={snapshot?.categoryCounts ?? []} />
+              </ChartPanel>
+            </div>
+            <div className="panel-grid">
+              <ChartPanel
+                title="错误类型分布"
+                subtitle="js-error / resource-error"
+                loading={panelsLoading}
+              >
+                <ErrorTypeChart counts={snapshot?.errorTypeCounts ?? []} />
+              </ChartPanel>
+              <ChartPanel
+                title="页面平均停留时长"
+                subtitle="基于页面离开事件"
+                loading={panelsLoading}
+              >
+                <DurationChart rows={snapshot?.durationRanking ?? []} />
+              </ChartPanel>
+            </div>
+            <div className="panel-grid">
+              <ChartPanel title="浏览器分布" subtitle="服务端聚合" loading={aggregateLoading}>
+                <DistributionChart counts={aggregate?.byBrowser ?? []} />
+              </ChartPanel>
+              <ChartPanel title="页面事件分布" subtitle="服务端聚合" loading={aggregateLoading}>
+                <DistributionChart counts={aggregate?.byPage ?? []} />
+              </ChartPanel>
+            </div>
+            <div className="panel-grid">
+              <ChartPanel title="设备分布" subtitle="按设备平台聚合" loading={aggregateLoading}>
+                <DistributionChart counts={aggregate?.byDevice ?? []} />
+              </ChartPanel>
+              <ChartPanel
+                title="慢接口排行"
+                subtitle="耗时超过阈值的接口调用次数"
+                loading={aggregateLoading}
+              >
+                <DistributionChart counts={aggregate?.bySlowApi ?? []} />
+              </ChartPanel>
+            </div>
+            {compareEnabled ? (
+              <ChartPanel
+                title="环比对比"
+                subtitle={`本期 ${range.from} ~ ${range.to}，上期 ${previousRange.from} ~ ${previousRange.to}`}
+                loading={aggregateLoading}
+              >
+                <ComparePanel
+                  rows={comparison}
+                  loading={aggregateLoading}
+                  previousRange={previousRange}
+                />
+              </ChartPanel>
+            ) : null}
+            <ChartPanel
+              title="页面会话生命周期"
+              subtitle="页面名称、进入 / 离开 / 刷新时间与刷新次数"
+              loading={panelsLoading}
+            >
+              <PageSessionTable rows={snapshot?.pageSessions ?? []} />
+            </ChartPanel>
+            <ChartPanel
+              title="错误明细"
+              subtitle="按事件时间倒序，点击行查看堆栈"
+              loading={panelsLoading}
+            >
+              <ErrorEventTable rows={snapshot?.errorRows ?? []} onSelect={selectError} />
+            </ChartPanel>
+          </>
+        ) : (
+          <ErrorPage
+            source={view === 'backend-errors' ? 'backend' : 'frontend'}
+            rows={
+              snapshot?.errorRowsBySource[view === 'backend-errors' ? 'backend' : 'frontend'] ?? []
+            }
             loading={panelsLoading}
-          >
-            <TrendChart points={snapshot?.trend ?? []} />
-          </ChartPanel>
-          <ChartPanel
-            title="事件分类分布"
-            subtitle={`共 ${snapshot?.totalEvents ?? 0} 条事件`}
-            loading={panelsLoading}
-          >
-            <CategoryChart counts={snapshot?.categoryCounts ?? []} />
-          </ChartPanel>
-        </div>
-        <div className="panel-grid">
-          <ChartPanel
-            title="错误类型分布"
-            subtitle="js-error / resource-error"
-            loading={panelsLoading}
-          >
-            <ErrorTypeChart counts={snapshot?.errorTypeCounts ?? []} />
-          </ChartPanel>
-          <ChartPanel title="页面平均停留时长" subtitle="基于页面离开事件" loading={panelsLoading}>
-            <DurationChart rows={snapshot?.durationRanking ?? []} />
-          </ChartPanel>
-        </div>
-        <ChartPanel
-          title="页面会话生命周期"
-          subtitle="页面名称、进入 / 离开 / 刷新时间与刷新次数"
-          loading={panelsLoading}
-        >
-          <PageSessionTable rows={snapshot?.pageSessions ?? []} />
-        </ChartPanel>
-        <ChartPanel title="错误明细" subtitle="按事件时间倒序" loading={panelsLoading}>
-          <ErrorEventTable rows={snapshot?.errorRows ?? []} />
-        </ChartPanel>
+            onSelect={selectError}
+          />
+        )}
       </main>
+
+      <ErrorDetailDrawer row={selectedError} open={Boolean(selectedError)} onClose={closeError} />
     </div>
   ) : (
     <div className="gate">

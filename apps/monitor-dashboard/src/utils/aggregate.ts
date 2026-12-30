@@ -12,6 +12,7 @@ import type {
   ErrorRow,
   MonitorEvent,
   MonitorSnapshot,
+  MonitorSource,
   MonitorSummary,
   NameCount,
   PageSessionRow,
@@ -178,17 +179,29 @@ export function buildErrorTypeCounts(events: MonitorEvent[]): NameCount[] {
     .slice(0, MAX_ERROR_TYPES)
 }
 
-export function buildErrorRows(events: MonitorEvent[], limit = MAX_ERROR_ROWS): ErrorRow[] {
+export function buildErrorRows(
+  events: MonitorEvent[],
+  source?: MonitorSource,
+  limit = MAX_ERROR_ROWS,
+): ErrorRow[] {
   return events
-    .filter((event) => event.category === 'js-error' || event.category === 'resource-error')
+    .filter(
+      (event) =>
+        (event.category === 'js-error' || event.category === 'resource-error') &&
+        (!source || event.source === source),
+    )
     .sort((left, right) => right.timestamp.localeCompare(left.timestamp))
     .slice(0, limit)
     .map((event) => ({
       key: event.id,
       category: event.category === 'resource-error' ? '资源异常' : 'JS 异常',
+      source: event.source,
       name: event.error?.name ?? 'Error',
       message: event.error?.message ?? '',
+      stack: event.error?.stack,
       page: event.page?.name ?? event.page?.path ?? '-',
+      url: event.page?.url,
+      traceId: event.traceId,
       app: event.app,
       appId: event.appId ?? '-',
       timestamp: event.timestamp,
@@ -209,5 +222,9 @@ export function buildSnapshot(events: MonitorEvent[], days: number): MonitorSnap
       .sort((left, right) => right.avgDurationMs - left.avgDurationMs)
       .slice(0, MAX_RANKING_ROWS),
     errorRows: buildErrorRows(events),
+    errorRowsBySource: {
+      frontend: buildErrorRows(events, 'frontend'),
+      backend: buildErrorRows(events, 'backend'),
+    },
   }
 }

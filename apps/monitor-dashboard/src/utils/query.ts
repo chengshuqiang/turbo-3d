@@ -18,3 +18,10 @@ export function countRangeDays(range: MonitorQueryRange): number {
   const to = dayjs(range.to)
   return Math.max(1, to.diff(from, 'day') + 1)
 }
+
+/** 环比上期：与当前区间等长、紧邻其前的区间。 */
+export function resolvePreviousRange([start, end]: DateRange): DateRange {
+  const span = Math.max(1, end.diff(start, 'day') + 1)
+  const previousEnd = start.subtract(1, 'day')
+  return [previousEnd.subtract(span - 1, 'day'), previousEnd]
+}

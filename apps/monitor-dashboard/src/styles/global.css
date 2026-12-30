@@ -264,6 +264,57 @@ body {
   color: var(--monitor-text);
 }
 
+/* 头部菜单：概览 / 前端错误 / 后端错误，跟随标题区纵向居中。 */
+.topbar-menu {
+  flex: 1 1 auto;
+  min-width: 240px;
+  border-bottom: none;
+  background: transparent;
+}
+
+/* 错误表行可点击进入详情。 */
+.row-clickable {
+  cursor: pointer;
+}
+
+.panel-grid--single {
+  grid-template-columns: 1fr;
+}
+
+/* 堆栈高亮：等宽字体 + 分色 token，保证换行与原始堆栈一致。 */
+.stack-block {
+  margin-top: var(--monitor-space-16);
+  overflow: auto;
+  padding: var(--monitor-space-12);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-control);
+  background: var(--monitor-bg);
+}
+
+.stack-code {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--monitor-font-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--monitor-text);
+}
+
+.stack-token--keyword {
+  color: var(--monitor-text-muted);
+}
+
+.stack-token--location {
+  color: var(--monitor-brand);
+}
+
+.stack-empty {
+  margin: 0;
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-muted);
+}
+
 .cell-sub {
   font-size: var(--monitor-font-xs);
   color: var(--monitor-text-muted);

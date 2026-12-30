@@ -132,8 +132,44 @@ export function useErrorTypeChartOption(counts: NameCount[]): EChartsCoreOption 
   )
 }
 
-/** 停留时长排行 option：横向条形图，按平均停留时长倒序。 */
-export function useDurationChartOption(rows: PageSessionRow[]): EChartsCoreOption {
+/** 多维分布 option：横向条形图，数量多的排在上面。 */
+export function useDistributionChartOption(counts: NameCount[]): EChartsCoreOption {
+  const { mode } = useThemeMode()
+  const palette = CHART_PALETTES[mode]
+  const ordered = useMemo(() => [...counts].reverse(), [counts])
+  return useMemo(
+    () => ({
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 108, right: 32, top: 20, bottom: 28 },
+      xAxis: {
+        type: 'value',
+        minInterval: 1,
+        axisLabel: { color: palette.axisText },
+        splitLine: { lineStyle: { color: palette.splitLine } },
+      },
+      yAxis: {
+        type: 'category',
+        data: ordered.map((item) => item.name),
+        axisLine: { lineStyle: { color: palette.axisLine } },
+        axisLabel: { color: palette.axisText, width: 100, overflow: 'truncate' },
+      },
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 16,
+          data: ordered.map((item) => item.count),
+          itemStyle: { color: CHART_COLORS[3], borderRadius: [0, 6, 6, 0] },
+        },
+      ],
+    }),
+    [ordered, palette],
+  )
+}
+
+/** 停留时长排行 option：横向条形图，按平均停留时长倒序。 */ export function useDurationChartOption(
+  rows: PageSessionRow[],
+): EChartsCoreOption {
   const { mode } = useThemeMode()
   const palette = CHART_PALETTES[mode]
   const ordered = useMemo(() => [...rows].reverse(), [rows])

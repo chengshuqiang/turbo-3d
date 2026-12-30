@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { queryAllCategories } from '@/api/monitor-client'
 import type {
   DataStatus,
@@ -10,18 +10,15 @@ import type {
 import { buildSnapshot } from '@/utils/aggregate'
 import { countRangeDays } from '@/utils/query'
 
-/** 大屏数据流：按分类并发查询 → 聚合。仅使用真实 monitor-api。 */
+/** 原始事件数据流：按分类并发查询 → 聚合。仅使用真实 monitor-api。 */
 export function useMonitorData(
   config: MonitorClientConfig | null,
   range: MonitorQueryRange,
-  autoRefreshInterval: number,
+  reloadToken: number,
 ): MonitorDataResult {
   const [status, setStatus] = useState<DataStatus>('idle')
   const [error, setError] = useState<string>()
   const [snapshot, setSnapshot] = useState<MonitorSnapshot>()
-  const [reloadToken, setReloadToken] = useState(0)
-
-  const reload = useCallback(() => setReloadToken((token) => token + 1), [])
 
   useEffect(() => {
     if (!config) return
@@ -44,11 +41,5 @@ export function useMonitorData(
     }
   }, [config, range, reloadToken])
 
-  useEffect(() => {
-    if (!config || autoRefreshInterval <= 0) return
-    const timer = setInterval(reload, autoRefreshInterval)
-    return () => clearInterval(timer)
-  }, [config, autoRefreshInterval, reload])
-
-  return { status, error, snapshot, reload }
+  return { status, error, snapshot }
 }

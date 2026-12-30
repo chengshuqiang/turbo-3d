@@ -6,6 +6,7 @@ function createEvent(overrides: Partial<MonitorEvent> = {}): MonitorEvent {
   return {
     id: Math.random().toString(36).slice(2),
     category: 'page',
+    source: 'frontend',
     app: 'studio-web',
     appId: 'studio-web-01',
     environment: 'test',

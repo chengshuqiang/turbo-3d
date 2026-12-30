@@ -1,64 +1,43 @@
-/** 监控大屏使用的领域类型，字段与 monitor-sdk / monitor-api 契约保持一致。 */
+/**
+ * 监控大屏类型。
+ *
+ * 领域模型直接复用 `packages/shared` 的监控契约；本文件只保留大屏自身的视图模型。
+ */
 
 import type { ReactNode } from 'react'
 import type { Dayjs } from 'dayjs'
 import type { EChartsCoreOption } from 'echarts/core'
+import type {
+  MonitorAggregateResult,
+  MonitorCategory,
+  MonitorEventQueryResult,
+  MonitorSource,
+} from '@3d-studio/shared'
+
+export type {
+  MonitorAggregateBucket,
+  MonitorAggregateCount,
+  MonitorAggregatePoint,
+  MonitorAggregateQuery,
+  MonitorAggregateResult,
+  MonitorCategory,
+  MonitorCustom,
+  MonitorDevice,
+  MonitorError,
+  MonitorEvent,
+  MonitorMetric,
+  MonitorPage,
+  MonitorSource,
+} from '@3d-studio/shared'
+
+/** 事件查询响应：与 monitor-api 契约同名转出。 */
+export type EventQueryResult = MonitorEventQueryResult
 
 /** 日期范围选择器的值。 */
 export type DateRange = [Dayjs, Dayjs]
 
-export type MonitorCategory =
-  'page' | 'route' | 'performance' | 'js-error' | 'resource-error' | 'api' | 'custom'
-
-export interface MonitorPage {
-  title?: string
-  path?: string
-  routeName?: string
-  referrerOrigin?: string
-  name?: string
-  enteredAt?: string
-  leftAt?: string
-  refreshAt?: string
-  refreshCount?: number
-}
-
-export interface MonitorError {
-  name: string
-  message: string
-}
-
-export interface MonitorMetric {
-  name: string
-  value: number
-  unit: string
-}
-
-export interface MonitorCustom {
-  name: string
-  properties?: Record<string, string | number | boolean | null>
-}
-
-export interface MonitorEvent {
-  id: string
-  category: MonitorCategory
-  app: string
-  appId?: string
-  environment: string
-  timestamp: string
-  page?: MonitorPage
-  durationMs?: number
-  statusCode?: number
-  success?: boolean
-  method?: string
-  metric?: MonitorMetric
-  error?: MonitorError
-  custom?: MonitorCustom
-}
-
-export interface EventQueryResult {
-  events: MonitorEvent[]
-  hasMore: boolean
-}
+/** 大屏视图：概览与前后端错误分页。 */
+export type DashboardView = 'overview' | 'frontend-errors' | 'backend-errors'
 
 export interface MonitorClientConfig {
   baseUrl: string
@@ -115,12 +94,17 @@ export interface TrendPoint {
   errors: number
 }
 
+/** 错误明细行：包含堆栈，供详情抽屉高亮展示。 */
 export interface ErrorRow {
   key: string
   category: string
+  source: MonitorSource
   name: string
   message: string
+  stack?: string
   page: string
+  url?: string
+  traceId?: string
   app: string
   appId: string
   timestamp: string
@@ -135,6 +119,8 @@ export interface MonitorSnapshot {
   errorTypeCounts: NameCount[]
   durationRanking: PageSessionRow[]
   errorRows: ErrorRow[]
+  /** 按来源拆分的错误明细，供前后端错误分页使用。 */
+  errorRowsBySource: Record<MonitorSource, ErrorRow[]>
 }
 
 /** monitor-api 的错误响应体，仅取读取提示所需字段。 */
@@ -147,7 +133,13 @@ export interface MonitorDataResult {
   status: DataStatus
   error?: string
   snapshot?: MonitorSnapshot
-  reload: () => void
+}
+
+/** 聚合数据流钩子的返回值。 */
+export interface AggregateDataResult {
+  status: DataStatus
+  error?: string
+  aggregate?: MonitorAggregateResult
 }
 
 /** 大屏配置表单值（antd Form 字段）。 */
@@ -173,12 +165,16 @@ export interface ConfigGateApi {
 
 /** 顶部栏组件 props。 */
 export interface AppHeaderProps {
+  view: DashboardView
+  onViewChange: (view: DashboardView) => void
   dateRange: DateRange
   onDateRangeChange: (range: DateRange) => void
   app: string
   onAppChange: (app: string) => void
   autoRefreshInterval: number
   onAutoRefreshIntervalChange: (value: number) => void
+  compareEnabled: boolean
+  onCompareEnabledChange: (enabled: boolean) => void
   onRefresh: () => void
   onOpenSettings: () => void
   loading: boolean
@@ -235,6 +231,11 @@ export interface ErrorTypeChartProps {
   counts: NameCount[]
 }
 
+/** 多维分布图组件 props。 */
+export interface DistributionChartProps {
+  counts: NameCount[]
+}
+
 /** 停留时长排行图组件 props。 */
 export interface DurationChartProps {
   rows: PageSessionRow[]
@@ -243,6 +244,28 @@ export interface DurationChartProps {
 /** 错误明细表组件 props。 */
 export interface ErrorEventTableProps {
   rows: ErrorRow[]
+  onSelect: (row: ErrorRow) => void
+}
+
+/** 错误详情抽屉组件 props。 */
+export interface ErrorDetailDrawerProps {
+  row?: ErrorRow
+  open: boolean
+  onClose: () => void
+}
+
+/** 堆栈高亮片段。 */
+export interface HighlightToken {
+  text: string
+  tone: 'plain' | 'location' | 'keyword'
+}
+
+/** 错误分页组件 props。 */
+export interface ErrorPageProps {
+  source: MonitorSource
+  rows: ErrorRow[]
+  loading: boolean
+  onSelect: (row: ErrorRow) => void
 }
 
 /** 页面会话表组件 props。 */
@@ -254,6 +277,8 @@ export interface PageSessionTableProps {
 export interface DashboardApi {
   baseConfig: MonitorClientConfig | null
   config: MonitorClientConfig | null
+  view: DashboardView
+  setView: (view: DashboardView) => void
   dateRange: DateRange
   setDateRange: (range: DateRange) => void
   appFilter: string
@@ -267,8 +292,43 @@ export interface DashboardApi {
   status: DataStatus
   error?: string
   snapshot?: MonitorSnapshot
+  aggregateStatus: DataStatus
+  aggregate?: MonitorAggregateResult
+  compareEnabled: boolean
+  setCompareEnabled: (enabled: boolean) => void
+  previousRange: MonitorQueryRange
+  comparison: ComparisonRow[]
+  selectedError?: ErrorRow
+  selectError: (row: ErrorRow) => void
+  closeError: () => void
   range: MonitorQueryRange
   reload: () => void
+}
+
+/** 大屏自监控错误边界。 */
+export interface MonitorErrorBoundaryProps {
+  children: ReactNode
+}
+
+export interface MonitorErrorBoundaryState {
+  failed: boolean
+}
+
+/** 环比对比：本期、上期与变化幅度。 */
+export interface ComparisonRow {
+  key: string
+  label: string
+  current: number
+  previous: number
+  deltaText: string
+  trend: 'up' | 'down' | 'flat'
+}
+
+/** 对比面板组件 props。 */
+export interface ComparePanelProps {
+  rows: ComparisonRow[]
+  loading: boolean
+  previousRange?: MonitorQueryRange
 }
 
 /** 界面主题模式。 */

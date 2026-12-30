@@ -1,26 +1,31 @@
 import { useMemo } from 'react'
-import { Button, DatePicker, Input, Select } from 'antd'
+import { Button, DatePicker, Input, Menu, Select, Switch } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import {
   DASHBOARD_SUBTITLE,
   DASHBOARD_TITLE,
+  DASHBOARD_VIEW_ITEMS,
   DATE_RANGE_PRESETS,
   REFRESH_INTERVAL_PRESETS,
 } from '@/constants'
 import { useAppHeader } from '@/hooks/use-app-header'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import type { AppHeaderProps, DateRange } from '@/types'
+import type { AppHeaderProps, DashboardView, DateRange } from '@/types'
 
 const { RangePicker } = DatePicker
 
 export function AppHeader({
+  view,
+  onViewChange,
   dateRange,
   onDateRangeChange,
   app,
   onAppChange,
   autoRefreshInterval,
   onAutoRefreshIntervalChange,
+  compareEnabled,
+  onCompareEnabledChange,
   onRefresh,
   onOpenSettings,
   loading,
@@ -50,6 +55,14 @@ export function AppHeader({
         <h1>{DASHBOARD_TITLE}</h1>
         <p>{DASHBOARD_SUBTITLE}</p>
       </div>
+
+      <Menu
+        className="topbar-menu"
+        mode="horizontal"
+        selectedKeys={[view]}
+        items={DASHBOARD_VIEW_ITEMS.map((item) => ({ key: item.key, label: item.label }))}
+        onClick={({ key }) => onViewChange(key as DashboardView)}
+      />
 
       <div className="topbar-right">
         <RangePicker
@@ -83,6 +96,10 @@ export function AppHeader({
               value: item.value,
             }))}
           />
+        </div>
+        <div className="refresh-group">
+          <span>对比上期</span>
+          <Switch size="small" checked={compareEnabled} onChange={onCompareEnabledChange} />
         </div>
         <Button onClick={onOpenSettings}>配置</Button>
         <ThemeToggle />
