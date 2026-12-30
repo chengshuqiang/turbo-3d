@@ -1,19 +1,14 @@
 import { useMemo } from 'react'
 import type { EChartsCoreOption } from 'echarts/core'
 import { formatDuration } from '@3d-studio/utils'
-import {
-  CHART_AXIS_LINE_COLOR,
-  CHART_AXIS_TEXT_COLOR,
-  CHART_COLORS,
-  CHART_PIE_BORDER_COLOR,
-  CHART_PIE_LABEL_COLOR,
-  CHART_PIE_LABEL_LINE_COLOR,
-  CHART_SPLIT_LINE_COLOR,
-} from '@/constants'
+import { CHART_COLORS, CHART_PALETTES } from '@/constants'
+import { useThemeMode } from '@/hooks/use-theme-mode'
 import type { CategoryCount, NameCount, PageSessionRow, TrendPoint } from '@/types'
 
 /** 事件趋势图 option：事件量与错误量双折线。 */
 export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {
+  const { mode } = useThemeMode()
+  const palette = CHART_PALETTES[mode]
   return useMemo(
     () => ({
       backgroundColor: 'transparent',
@@ -22,21 +17,21 @@ export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {
         data: ['事件量', '错误量'],
         top: 0,
         right: 0,
-        textStyle: { color: CHART_AXIS_TEXT_COLOR },
+        textStyle: { color: palette.axisText },
       },
       grid: { left: 52, right: 16, top: 40, bottom: 28 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: points.map((point) => point.label),
-        axisLine: { lineStyle: { color: CHART_SPLIT_LINE_COLOR } },
-        axisLabel: { color: CHART_AXIS_TEXT_COLOR },
+        axisLine: { lineStyle: { color: palette.splitLine } },
+        axisLabel: { color: palette.axisText },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
-        axisLabel: { color: CHART_AXIS_TEXT_COLOR },
-        splitLine: { lineStyle: { color: CHART_SPLIT_LINE_COLOR } },
+        axisLabel: { color: palette.axisText },
+        splitLine: { lineStyle: { color: palette.splitLine } },
       },
       series: [
         {
@@ -58,12 +53,14 @@ export function useTrendChartOption(points: TrendPoint[]): EChartsCoreOption {
         },
       ],
     }),
-    [points],
+    [points, palette],
   )
 }
 
 /** 事件分类分布 option：单柱状图，分类较多时倾斜横轴文字。 */
 export function useCategoryChartOption(counts: CategoryCount[]): EChartsCoreOption {
+  const { mode } = useThemeMode()
+  const palette = CHART_PALETTES[mode]
   return useMemo(
     () => ({
       backgroundColor: 'transparent',
@@ -72,9 +69,9 @@ export function useCategoryChartOption(counts: CategoryCount[]): EChartsCoreOpti
       xAxis: {
         type: 'category',
         data: counts.map((item) => item.label),
-        axisLine: { lineStyle: { color: CHART_AXIS_LINE_COLOR } },
+        axisLine: { lineStyle: { color: palette.axisLine } },
         axisLabel: {
-          color: CHART_AXIS_TEXT_COLOR,
+          color: palette.axisText,
           interval: 0,
           rotate: counts.length > 5 ? 20 : 0,
         },
@@ -82,8 +79,8 @@ export function useCategoryChartOption(counts: CategoryCount[]): EChartsCoreOpti
       yAxis: {
         type: 'value',
         minInterval: 1,
-        axisLabel: { color: CHART_AXIS_TEXT_COLOR },
-        splitLine: { lineStyle: { color: CHART_SPLIT_LINE_COLOR } },
+        axisLabel: { color: palette.axisText },
+        splitLine: { lineStyle: { color: palette.splitLine } },
       },
       series: [
         {
@@ -94,19 +91,21 @@ export function useCategoryChartOption(counts: CategoryCount[]): EChartsCoreOpti
         },
       ],
     }),
-    [counts],
+    [counts, palette],
   )
 }
 
 /** 错误类型分布 option：环形饼图。 */
 export function useErrorTypeChartOption(counts: NameCount[]): EChartsCoreOption {
+  const { mode } = useThemeMode()
+  const palette = CHART_PALETTES[mode]
   return useMemo(
     () => ({
       backgroundColor: 'transparent',
       tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
       legend: {
         bottom: 0,
-        textStyle: { color: CHART_AXIS_TEXT_COLOR },
+        textStyle: { color: palette.axisText },
         itemWidth: 10,
         itemHeight: 10,
       },
@@ -116,9 +115,9 @@ export function useErrorTypeChartOption(counts: NameCount[]): EChartsCoreOption 
           radius: ['46%', '72%'],
           center: ['50%', '44%'],
           avoidLabelOverlap: true,
-          itemStyle: { borderColor: CHART_PIE_BORDER_COLOR, borderWidth: 2 },
-          label: { color: CHART_PIE_LABEL_COLOR, formatter: '{b}\n{c}' },
-          labelLine: { lineStyle: { color: CHART_PIE_LABEL_LINE_COLOR } },
+          itemStyle: { borderColor: palette.pieBorder, borderWidth: 2 },
+          label: { color: palette.pieLabel, formatter: '{b}\n{c}' },
+          labelLine: { lineStyle: { color: palette.pieLabelLine } },
           data: counts.map((item, index) => ({
             name: item.name,
             value: item.count,
@@ -129,12 +128,14 @@ export function useErrorTypeChartOption(counts: NameCount[]): EChartsCoreOption 
         },
       ],
     }),
-    [counts],
+    [counts, palette],
   )
 }
 
 /** 停留时长排行 option：横向条形图，按平均停留时长倒序。 */
 export function useDurationChartOption(rows: PageSessionRow[]): EChartsCoreOption {
+  const { mode } = useThemeMode()
+  const palette = CHART_PALETTES[mode]
   const ordered = useMemo(() => [...rows].reverse(), [rows])
   return useMemo(
     () => ({
@@ -147,14 +148,14 @@ export function useDurationChartOption(rows: PageSessionRow[]): EChartsCoreOptio
       grid: { left: 96, right: 32, top: 20, bottom: 28 },
       xAxis: {
         type: 'value',
-        axisLabel: { color: CHART_AXIS_TEXT_COLOR, formatter: '{value} ms' },
-        splitLine: { lineStyle: { color: CHART_SPLIT_LINE_COLOR } },
+        axisLabel: { color: palette.axisText, formatter: '{value} ms' },
+        splitLine: { lineStyle: { color: palette.splitLine } },
       },
       yAxis: {
         type: 'category',
         data: ordered.map((row) => row.name),
-        axisLine: { lineStyle: { color: CHART_AXIS_LINE_COLOR } },
-        axisLabel: { color: CHART_AXIS_TEXT_COLOR, width: 88, overflow: 'truncate' },
+        axisLine: { lineStyle: { color: palette.axisLine } },
+        axisLabel: { color: palette.axisText, width: 88, overflow: 'truncate' },
       },
       series: [
         {
@@ -165,6 +166,6 @@ export function useDurationChartOption(rows: PageSessionRow[]): EChartsCoreOptio
         },
       ],
     }),
-    [ordered],
+    [ordered, palette],
   )
 }

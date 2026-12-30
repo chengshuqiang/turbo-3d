@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { formatDateTime } from '@3d-studio/utils'
+import { useCallback, useEffect, useState } from 'react'
 import type { AppHeaderState } from '@/types'
 
-/** 顶部栏钩子：应用名草稿（回车/失焦生效）与渲染时的“更新于”时间。 */
+/** 顶部栏钩子：应用名草稿（回车/失焦生效）。 */
 export function useAppHeader(app: string, onAppChange: (app: string) => void): AppHeaderState {
   const [draftApp, setDraftApp] = useState(app)
 
@@ -14,7 +13,5 @@ export function useAppHeader(app: string, onAppChange: (app: string) => void): A
     onAppChange(draftApp.trim())
   }, [draftApp, onAppChange])
 
-  const updatedAtLabel = useMemo(() => formatDateTime(new Date().toISOString()), [])
-
-  return { draftApp, setDraftApp, commitApp, updatedAtLabel }
+  return { draftApp, setDraftApp, commitApp }
 }

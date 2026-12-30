@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { queryAllCategories } from '@/api/monitor-client'
-import { AUTO_REFRESH_MS } from '@/constants'
-import type { DataStatus, MonitorClientConfig, MonitorDataResult, MonitorSnapshot } from '@/types'
+import type {
+  DataStatus,
+  MonitorClientConfig,
+  MonitorDataResult,
+  MonitorQueryRange,
+  MonitorSnapshot,
+} from '@/types'
 import { buildSnapshot } from '@/utils/aggregate'
-import { resolveRange } from '@/utils/query'
+import { countRangeDays } from '@/utils/query'
 
 /** 大屏数据流：按分类并发查询 → 聚合。仅使用真实 monitor-api。 */
 export function useMonitorData(
   config: MonitorClientConfig | null,
-  days: number,
-  autoRefresh: boolean,
+  range: MonitorQueryRange,
+  autoRefreshInterval: number,
 ): MonitorDataResult {
   const [status, setStatus] = useState<DataStatus>('idle')
   const [error, setError] = useState<string>()
   const [snapshot, setSnapshot] = useState<MonitorSnapshot>()
   const [reloadToken, setReloadToken] = useState(0)
 
-  const range = useMemo(() => resolveRange(days), [days])
   const reload = useCallback(() => setReloadToken((token) => token + 1), [])
 
   useEffect(() => {
@@ -27,7 +31,7 @@ export function useMonitorData(
     void queryAllCategories(config, range)
       .then((events) => {
         if (!active) return
-        setSnapshot(buildSnapshot(events, days))
+        setSnapshot(buildSnapshot(events, countRangeDays(range)))
         setStatus('success')
       })
       .catch((cause: unknown) => {
@@ -38,13 +42,13 @@ export function useMonitorData(
     return () => {
       active = false
     }
-  }, [config, range, days, reloadToken])
+  }, [config, range, reloadToken])
 
   useEffect(() => {
-    if (!config || !autoRefresh) return
-    const timer = setInterval(reload, AUTO_REFRESH_MS)
+    if (!config || autoRefreshInterval <= 0) return
+    const timer = setInterval(reload, autoRefreshInterval)
     return () => clearInterval(timer)
-  }, [config, autoRefresh, reload])
+  }, [config, autoRefreshInterval, reload])
 
-  return { status, error, snapshot, range, reload }
+  return { status, error, snapshot, reload }
 }

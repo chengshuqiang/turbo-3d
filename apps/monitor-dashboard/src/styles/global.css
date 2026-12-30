@@ -1,31 +1,56 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* 大屏配色 token：与 src/constants.ts 的 DASHBOARD_THEME / CHART 色板保持同值，
-     ECharts 与 antd 无法读取 CSS 变量，改动其一时需同步另一处。 */
-  --monitor-bg: #070b16;
-  --monitor-surface: #0b1224;
-  --monitor-border: rgba(148, 163, 184, 0.18);
-  --monitor-text: #e2e8f0;
-  --monitor-text-secondary: #94a3b8;
-  --monitor-text-muted: #64748b;
-  --monitor-text-strong: #f8fafc;
+  /* 大屏配色 token：浅色为默认值，暗色在下方 [data-theme='dark'] 覆盖。
+     与 src/constants.ts 的 DASHBOARD_THEMES / CHART_PALETTES 保持同值。 */
+  --monitor-bg: #f5f7fa;
+  --monitor-surface: #ffffff;
+  --monitor-border: rgba(15, 23, 42, 0.12);
+  --monitor-text: #1e293b;
+  --monitor-text-secondary: #64748b;
+  --monitor-text-muted: #94a3b8;
+  --monitor-text-strong: #0f172a;
   --monitor-brand: #12b981;
   --monitor-warning: #f59e0b;
   --monitor-danger: #f43f5e;
 
-  --monitor-radius-panel: 14px;
+  --monitor-radius-panel: 5px;
   --monitor-radius-control: 10px;
   --monitor-font-xs: 12px;
   --monitor-font-sm: 13px;
   --monitor-font-lg: 16px;
   --monitor-font-title: 24px;
   --monitor-font-metric: 30px;
-  --monitor-space-xs: 8px;
-  --monitor-space-sm: 12px;
-  --monitor-space-md: 16px;
-  --monitor-space-lg: 20px;
-  --monitor-space-xl: 24px;
+  /* 间距刻度：2px 步进，组件样式统一引用，不再写裸 px。 */
+  --monitor-space-2: 2px;
+  --monitor-space-4: 4px;
+  --monitor-space-6: 6px;
+  --monitor-space-8: 8px;
+  --monitor-space-10: 10px;
+  --monitor-space-12: 12px;
+  --monitor-space-16: 16px;
+  --monitor-space-18: 18px;
+  --monitor-space-20: 20px;
+  --monitor-space-24: 24px;
+  --monitor-space-28: 28px;
+  --monitor-space-32: 32px;
+  --monitor-space-40: 40px;
+  /* 面板与卡片间距：大屏统一 10px。 */
+  --monitor-gap: var(--monitor-space-10);
+  /* 线宽。 */
+  --monitor-hairline: 1px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --monitor-bg: #1c1f24;
+  --monitor-surface: #262a31;
+  --monitor-border: rgba(255, 255, 255, 0.12);
+  --monitor-text: #e6e8eb;
+  --monitor-text-secondary: #a8b0ba;
+  --monitor-text-muted: #848c96;
+  --monitor-text-strong: #f8fafc;
 }
 
 * {
@@ -56,21 +81,35 @@ body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--monitor-space-md);
-  padding: 20px 24px 32px;
+  gap: var(--monitor-gap);
+  padding: var(--monitor-space-20) var(--monitor-space-24) var(--monitor-space-32);
   background: var(--monitor-bg);
 }
 
+/* 查询栏吸顶：滚动时固定在最上方，背景不透明以遮挡下方内容。 */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--monitor-space-md);
-  padding: 18px 20px;
-  border: 1px solid var(--monitor-border);
+  gap: var(--monitor-gap);
+  padding: var(--monitor-space-18) var(--monitor-space-20);
+  border: var(--monitor-hairline) solid var(--monitor-border);
   border-radius: var(--monitor-radius-panel);
   background: var(--monitor-surface);
+}
+
+/* 右侧区：查询条件整体靠右。 */
+.topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--monitor-space-8);
+  margin-left: auto;
 }
 
 .topbar-title h1 {
@@ -81,7 +120,7 @@ body {
 }
 
 .topbar-title p {
-  margin: 6px 0 0;
+  margin: var(--monitor-space-6) 0 0;
   font-size: var(--monitor-font-sm);
   color: var(--monitor-text-secondary);
 }
@@ -90,28 +129,28 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--monitor-space-sm);
+  gap: var(--monitor-space-12);
 }
 
-.switch-group {
+/* 查询控件固定宽度，避免在组件内写内联 style。 */
+.topbar-control--range {
+  width: 240px;
+}
+
+.topbar-control--app {
+  width: 220px;
+}
+
+.topbar-control--refresh {
+  width: 96px;
+}
+
+.refresh-group {
   display: flex;
   align-items: center;
-  gap: var(--monitor-space-xs);
+  gap: var(--monitor-space-8);
   font-size: var(--monitor-font-sm);
   color: var(--monitor-text-secondary);
-}
-
-.topbar-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  font-size: var(--monitor-font-xs);
-  color: var(--monitor-text-secondary);
-}
-
-.topbar-timestamp {
-  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-alert {
@@ -121,21 +160,21 @@ body {
 .dashboard-body {
   display: flex;
   flex-direction: column;
-  gap: var(--monitor-space-md);
+  gap: var(--monitor-gap);
 }
 
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+  gap: var(--monitor-gap);
 }
 
 .metric-card {
   display: flex;
   flex-direction: column;
-  gap: var(--monitor-space-xs);
-  padding: 18px;
-  border: 1px solid var(--monitor-border);
+  gap: var(--monitor-space-8);
+  padding: var(--monitor-space-18);
+  border: var(--monitor-hairline) solid var(--monitor-border);
   border-radius: var(--monitor-radius-panel);
   background: var(--monitor-surface);
 }
@@ -173,15 +212,15 @@ body {
 .panel-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-  gap: var(--monitor-space-md);
+  gap: var(--monitor-gap);
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--monitor-space-sm);
-  padding: 18px 20px 20px;
-  border: 1px solid var(--monitor-border);
+  gap: var(--monitor-space-12);
+  padding: var(--monitor-space-18) var(--monitor-space-20) var(--monitor-space-20);
+  border: var(--monitor-hairline) solid var(--monitor-border);
   border-radius: var(--monitor-radius-panel);
   background: var(--monitor-surface);
 }
@@ -190,7 +229,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--monitor-space-sm);
+  gap: var(--monitor-space-12);
 }
 
 .panel-title {
@@ -201,7 +240,7 @@ body {
 }
 
 .panel-subtitle {
-  margin: 4px 0 0;
+  margin: var(--monitor-space-4) 0 0;
   font-size: var(--monitor-font-xs);
   color: var(--monitor-text-muted);
 }
@@ -217,7 +256,7 @@ body {
 .cell-stack {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--monitor-space-2);
 }
 
 .cell-strong {
@@ -230,23 +269,12 @@ body {
   color: var(--monitor-text-muted);
 }
 
-.dashboard-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--monitor-space-sm);
-  min-height: 320px;
-  color: var(--monitor-text-secondary);
-  font-size: var(--monitor-font-sm);
-}
-
 .gate {
   min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: var(--monitor-space-40) var(--monitor-space-20);
   background: var(--monitor-bg);
 }
 
@@ -254,9 +282,9 @@ body {
   width: min(520px, 100%);
   display: flex;
   flex-direction: column;
-  gap: var(--monitor-space-md);
-  padding: 28px;
-  border: 1px solid var(--monitor-border);
+  gap: var(--monitor-space-16);
+  padding: var(--monitor-space-28);
+  border: var(--monitor-hairline) solid var(--monitor-border);
   border-radius: var(--monitor-radius-panel);
   background: var(--monitor-surface);
 }
@@ -273,28 +301,24 @@ body {
 }
 
 .config-form {
-  margin-top: 4px;
+  margin-top: var(--monitor-space-4);
 }
 
 .config-actions {
   display: flex;
-  gap: var(--monitor-space-sm);
-}
-
-.ant-table-wrapper .ant-table {
-  background: transparent;
+  gap: var(--monitor-space-12);
 }
 
 @media (max-width: 720px) {
   .dashboard {
-    padding: 12px 12px 24px;
+    padding: var(--monitor-space-12) var(--monitor-space-12) var(--monitor-space-24);
   }
 
   .panel-grid {
     grid-template-columns: 1fr;
   }
 
-  .topbar-meta {
-    align-items: flex-start;
+  .topbar-right {
+    justify-content: flex-start;
   }
 }

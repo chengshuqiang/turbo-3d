@@ -1,10 +1,20 @@
-import { DAY_MS, utcDate } from '@3d-studio/utils'
-import type { MonitorQueryRange } from '@/types'
+import dayjs from 'dayjs'
+import type { DateRange, MonitorQueryRange } from '@/types'
 
-/** 近 N 天（含今天）的 UTC 日期闭区间，满足 monitor-api 的 31 天上限。 */
-export function resolveRange(days: number): MonitorQueryRange {
-  const safeDays = Math.max(1, Math.floor(days))
-  const to = new Date()
-  const from = new Date(to.getTime() - (safeDays - 1) * DAY_MS)
-  return { from: utcDate(from), to: utcDate(to) }
+/** 日期范围选择器的值 → monitor-api 需要的 UTC 日期闭区间。 */
+export function toQueryRange([start, end]: DateRange): MonitorQueryRange {
+  return { from: start.format('YYYY-MM-DD'), to: end.format('YYYY-MM-DD') }
+}
+
+/** 默认区间：最近 N 天（含今天）。 */
+export function resolveDefaultRange(days: number): DateRange {
+  const today = dayjs()
+  return [today.subtract(days - 1, 'day'), today]
+}
+
+/** 区间跨度天数，用于趋势图按天分桶。 */
+export function countRangeDays(range: MonitorQueryRange): number {
+  const from = dayjs(range.from)
+  const to = dayjs(range.to)
+  return Math.max(1, to.diff(from, 'day') + 1)
 }

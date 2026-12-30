@@ -1,7 +1,11 @@
 /** 监控大屏使用的领域类型，字段与 monitor-sdk / monitor-api 契约保持一致。 */
 
 import type { ReactNode } from 'react'
+import type { Dayjs } from 'dayjs'
 import type { EChartsCoreOption } from 'echarts/core'
+
+/** 日期范围选择器的值。 */
+export type DateRange = [Dayjs, Dayjs]
 
 export type MonitorCategory =
   'page' | 'route' | 'performance' | 'js-error' | 'resource-error' | 'api' | 'custom'
@@ -143,7 +147,6 @@ export interface MonitorDataResult {
   status: DataStatus
   error?: string
   snapshot?: MonitorSnapshot
-  range: MonitorQueryRange
   reload: () => void
 }
 
@@ -170,24 +173,23 @@ export interface ConfigGateApi {
 
 /** 顶部栏组件 props。 */
 export interface AppHeaderProps {
-  days: number
-  onDaysChange: (days: number) => void
+  dateRange: DateRange
+  onDateRangeChange: (range: DateRange) => void
   app: string
   onAppChange: (app: string) => void
-  autoRefresh: boolean
-  onAutoRefreshChange: (value: boolean) => void
+  autoRefreshInterval: number
+  onAutoRefreshIntervalChange: (value: number) => void
   onRefresh: () => void
   onOpenSettings: () => void
   loading: boolean
   range: MonitorQueryRange
 }
 
-/** 顶部栏钩子的返回值：应用名草稿与“更新于”时间。 */
+/** 顶部栏钩子的返回值：应用名草稿。 */
 export interface AppHeaderState {
   draftApp: string
   setDraftApp: (value: string) => void
   commitApp: () => void
-  updatedAtLabel: string
 }
 
 /** 指标卡数据。 */
@@ -208,6 +210,7 @@ export interface ChartPanelProps {
   title: string
   subtitle?: string
   extra?: ReactNode
+  loading?: boolean
   children: ReactNode
 }
 
@@ -251,12 +254,12 @@ export interface PageSessionTableProps {
 export interface DashboardApi {
   baseConfig: MonitorClientConfig | null
   config: MonitorClientConfig | null
-  days: number
-  setDays: (days: number) => void
+  dateRange: DateRange
+  setDateRange: (range: DateRange) => void
   appFilter: string
   setAppFilter: (app: string) => void
-  autoRefresh: boolean
-  setAutoRefresh: (value: boolean) => void
+  autoRefreshInterval: number
+  setAutoRefreshInterval: (value: number) => void
   settingsOpen: boolean
   openSettings: () => void
   closeSettings: () => void
@@ -266,4 +269,23 @@ export interface DashboardApi {
   snapshot?: MonitorSnapshot
   range: MonitorQueryRange
   reload: () => void
+}
+
+/** 界面主题模式。 */
+export type ThemeMode = 'light' | 'dark'
+
+/** 明暗主题切换状态与动作。 */
+export interface ThemeModeApi {
+  mode: ThemeMode
+  toggleMode: () => void
+}
+
+/** 图表视觉 token：ECharts 读不到 CSS 变量，按主题各存一份。 */
+export interface ChartPalette {
+  axisText: string
+  axisLine: string
+  splitLine: string
+  pieBorder: string
+  pieLabel: string
+  pieLabelLine: string
 }

@@ -1,6 +1,6 @@
 import { theme } from 'antd'
 import type { ThemeConfig } from 'antd'
-import type { MonitorCategory } from '@/types'
+import type { ChartPalette, MonitorCategory, ThemeMode } from '@/types'
 
 /** 查询覆盖的事件分类，与大屏聚合口径一致。 */
 export const EVENT_CATEGORIES = [
@@ -23,22 +23,34 @@ export const CATEGORY_LABELS: Record<MonitorCategory, string> = {
   custom: '自定义事件',
 }
 
-export const RANGE_PRESETS = [
-  { label: '近 1 天', value: 1 },
-  { label: '近 7 天', value: 7 },
-  { label: '近 30 天', value: 30 },
+/** 日期范围快捷选项：标签 + 向前天数（含今天）；上限 30 天，与 monitor-api 的 31 天窗口一致。 */
+export const DATE_RANGE_PRESETS = [
+  { label: '今天', days: 1 },
+  { label: '近 7 天', days: 7 },
+  { label: '近 30 天', days: 30 },
 ] as const
 
-export const DEFAULT_RANGE_DAYS = 1
+/** 默认选中最近一个月。 */
+export const DEFAULT_DATE_RANGE_DAYS = 30
 export const QUERY_PAGE_LIMIT = 500
-export const AUTO_REFRESH_MS = 60_000
+
+/** 自动刷新间隔选项：0 表示关闭。 */
+export const REFRESH_INTERVAL_PRESETS = [
+  { label: '关闭', value: 0 },
+  { label: '10 秒', value: 10_000 },
+  { label: '20 秒', value: 20_000 },
+  { label: '30 秒', value: 30_000 },
+  { label: '60 秒', value: 60_000 },
+] as const
+
+export const DEFAULT_REFRESH_INTERVAL_MS = 60_000
 export const MAX_TREND_BUCKETS = 48
 export const MAX_PAGE_ROWS = 12
 export const MAX_ERROR_ROWS = 20
 export const MAX_RANKING_ROWS = 10
 export const MAX_ERROR_TYPES = 8
 
-/** 图表配色：ECharts 无法读取 CSS 变量，取值与 src/styles/global.css 的 --monitor-* 保持一致。 */
+/** 图表主色板：深浅两种主题共用。 */
 export const CHART_COLORS = [
   '#12b981',
   '#38bdf8',
@@ -49,14 +61,27 @@ export const CHART_COLORS = [
   '#64748b',
 ] as const
 
-/** 图表统一主题色：坐标轴文字、轴线、分割线与饼图描边。 */
 export const CHART_HEIGHT = 280
-export const CHART_AXIS_TEXT_COLOR = '#94a3b8'
-export const CHART_AXIS_LINE_COLOR = 'rgba(148, 163, 184, 0.3)'
-export const CHART_SPLIT_LINE_COLOR = 'rgba(148, 163, 184, 0.16)'
-export const CHART_PIE_BORDER_COLOR = '#0b1224'
-export const CHART_PIE_LABEL_COLOR = '#cbd5f5'
-export const CHART_PIE_LABEL_LINE_COLOR = 'rgba(148, 163, 184, 0.4)'
+
+/** 图表视觉 token：ECharts 读不到 CSS 变量，按主题各存一份。 */
+export const CHART_PALETTES: Record<ThemeMode, ChartPalette> = {
+  light: {
+    axisText: '#64748b',
+    axisLine: 'rgba(100, 116, 139, 0.35)',
+    splitLine: 'rgba(100, 116, 139, 0.14)',
+    pieBorder: '#ffffff',
+    pieLabel: '#334155',
+    pieLabelLine: 'rgba(100, 116, 139, 0.4)',
+  },
+  dark: {
+    axisText: '#a8b0ba',
+    axisLine: 'rgba(255, 255, 255, 0.22)',
+    splitLine: 'rgba(255, 255, 255, 0.1)',
+    pieBorder: '#262a31',
+    pieLabel: '#d8dde3',
+    pieLabelLine: 'rgba(255, 255, 255, 0.3)',
+  },
+}
 
 /** 接口失败率的告警阈值。 */
 export const API_FAILURE_RATE_WARNING = 0.05
@@ -64,16 +89,42 @@ export const API_FAILURE_RATE_WARNING = 0.05
 /** 查询令牌最小长度，与 monitor-api 的配置校验保持一致。 */
 export const QUERY_TOKEN_MIN_LENGTH = 32
 
-/** 大屏 antd 主题：暗色底 + 品牌绿。 */
-export const DASHBOARD_THEME: ThemeConfig = {
-  algorithm: theme.darkAlgorithm,
-  token: {
-    colorPrimary: '#12b981',
-    colorBgBase: '#070b16',
-    colorTextBase: '#e2e8f0',
-    borderRadius: 10,
-    fontFamily:
-      "'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif",
+/** 主题模式持久化键。 */
+export const MONITOR_THEME_STORAGE_KEY = 'monitor-dashboard:theme'
+
+/** 大屏字体栈，深浅主题共用。 */
+const DASHBOARD_FONT_FAMILY =
+  "'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif"
+
+/** 表格融入面板背景：用 antd theme token 定制，不覆盖组件库内部类名。 */
+const DASHBOARD_TABLE_THEME: ThemeConfig['components'] = {
+  Table: {
+    colorBgContainer: 'transparent',
+    headerBg: 'transparent',
+  },
+}
+
+/** 大屏 antd 主题：浅色为默认，深色沿用暗色底 + 品牌绿。 */
+export const DASHBOARD_THEMES: Record<ThemeMode, ThemeConfig> = {
+  light: {
+    algorithm: theme.defaultAlgorithm,
+    token: {
+      colorPrimary: '#12b981',
+      borderRadius: 10,
+      fontFamily: DASHBOARD_FONT_FAMILY,
+    },
+    components: DASHBOARD_TABLE_THEME,
+  },
+  dark: {
+    algorithm: theme.darkAlgorithm,
+    token: {
+      colorPrimary: '#12b981',
+      colorBgBase: '#1c1f24',
+      colorTextBase: '#e6e8eb',
+      borderRadius: 10,
+      fontFamily: DASHBOARD_FONT_FAMILY,
+    },
+    components: DASHBOARD_TABLE_THEME,
   },
 }
 

@@ -1,21 +1,48 @@
-import { Button, Input, Select, Switch, Tag } from 'antd'
-import { DASHBOARD_SUBTITLE, DASHBOARD_TITLE, RANGE_PRESETS } from '@/constants'
+import { useMemo } from 'react'
+import { Button, DatePicker, Input, Select } from 'antd'
+import dayjs from 'dayjs'
+import type { Dayjs } from 'dayjs'
+import {
+  DASHBOARD_SUBTITLE,
+  DASHBOARD_TITLE,
+  DATE_RANGE_PRESETS,
+  REFRESH_INTERVAL_PRESETS,
+} from '@/constants'
 import { useAppHeader } from '@/hooks/use-app-header'
-import type { AppHeaderProps } from '@/types'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import type { AppHeaderProps, DateRange } from '@/types'
+
+const { RangePicker } = DatePicker
 
 export function AppHeader({
-  days,
-  onDaysChange,
+  dateRange,
+  onDateRangeChange,
   app,
   onAppChange,
-  autoRefresh,
-  onAutoRefreshChange,
+  autoRefreshInterval,
+  onAutoRefreshIntervalChange,
   onRefresh,
   onOpenSettings,
   loading,
-  range,
 }: AppHeaderProps) {
-  const { draftApp, setDraftApp, commitApp, updatedAtLabel } = useAppHeader(app, onAppChange)
+  const { draftApp, setDraftApp, commitApp } = useAppHeader(app, onAppChange)
+
+  /** 快捷入口按点击时刻计算，避免页面长时间打开后区间过期。 */
+  const presets = useMemo(
+    () =>
+      DATE_RANGE_PRESETS.map((preset) => ({
+        label: preset.label,
+        value: [dayjs().subtract(preset.days - 1, 'day'), dayjs()] as DateRange,
+      })),
+    [],
+  )
+
+  function handleRangeChange(values: [Dayjs | null, Dayjs | null] | null): void {
+    if (!values?.[0] || !values[1]) {
+      return
+    }
+    onDateRangeChange([values[0], values[1]])
+  }
 
   return (
     <header className="topbar">
@@ -24,35 +51,41 @@ export function AppHeader({
         <p>{DASHBOARD_SUBTITLE}</p>
       </div>
 
-      <div className="topbar-controls">
-        <Select
-          value={days}
-          onChange={onDaysChange}
-          options={RANGE_PRESETS.map((preset) => ({ label: preset.label, value: preset.value }))}
-          style={{ width: 130 }}
+      <div className="topbar-right">
+        <RangePicker
+          className="topbar-control--range"
+          value={dateRange}
+          onChange={handleRangeChange}
+          presets={presets}
+          allowClear={false}
+          format="YYYY-MM-DD"
         />
         <Input
+          className="topbar-control--app"
           value={draftApp}
           onChange={(event) => setDraftApp(event.target.value)}
           onPressEnter={commitApp}
           onBlur={commitApp}
           placeholder="按应用名过滤，回车生效"
           allowClear
-          style={{ width: 220 }}
         />
         <Button onClick={onRefresh} loading={loading} type="primary">
           刷新
         </Button>
-        <div className="switch-group">
-          <Switch checked={autoRefresh} onChange={onAutoRefreshChange} size="small" />
+        <div className="refresh-group">
           <span>自动刷新</span>
+          <Select
+            className="topbar-control--refresh"
+            value={autoRefreshInterval}
+            onChange={onAutoRefreshIntervalChange}
+            options={REFRESH_INTERVAL_PRESETS.map((item) => ({
+              label: item.label,
+              value: item.value,
+            }))}
+          />
         </div>
         <Button onClick={onOpenSettings}>配置</Button>
-      </div>
-
-      <div className="topbar-meta">
-        <Tag color="green">{`${range.from} ~ ${range.to}`}</Tag>
-        <span className="topbar-timestamp">{`更新于 ${updatedAtLabel}`}</span>
+        <ThemeToggle />
       </div>
     </header>
   )
