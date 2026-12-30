@@ -13,6 +13,8 @@
     "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
   },
   "dependencies": {
+    "@3d-studio/monitor-sdk": "workspace:*",
+    "@3d-studio/shared": "workspace:*",
     "@3d-studio/utils": "workspace:*",
     "antd": "5.29.3",
     "dayjs": "1.11.13",

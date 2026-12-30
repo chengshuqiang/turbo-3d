@@ -16,6 +16,7 @@
     "clean": "node -e \"import('node:fs').then((fs) => fs.rmSync('dist', { recursive: true, force: true }))\""
   },
   "dependencies": {
+    "@3d-studio/monitor-node": "workspace:*",
     "@3d-studio/shared": "workspace:*",
     "@3d-studio/utils": "workspace:*",
     "bcryptjs": "3.0.3",

@@ -21,6 +21,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@3d-studio/shared": "workspace:*"
+  },
   "devDependencies": {
     "eslint": "^9.0.0",
     "typescript": "^5.0.0",

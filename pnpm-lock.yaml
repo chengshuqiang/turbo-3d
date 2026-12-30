@@ -44,6 +44,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@3d-studio/monitor-node':
+        specifier: workspace:*
+        version: link:../../packages/monitor-node
       '@3d-studio/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -111,6 +114,9 @@ importers:
 
   apps/monitor-api:
     dependencies:
+      '@3d-studio/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@3d-studio/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -157,6 +163,12 @@ importers:
 
   apps/monitor-dashboard:
     dependencies:
+      '@3d-studio/monitor-sdk':
+        specifier: workspace:*
+        version: link:../../packages/monitor-sdk
+      '@3d-studio/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@3d-studio/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -256,7 +268,27 @@ importers:
         specifier: 3.3.14
         version: 3.3.14(typescript@5.9.3)
 
+  packages/monitor-node:
+    dependencies:
+      '@3d-studio/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      eslint:
+        specifier: ^9.0.0
+        version: 9.39.5
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   packages/monitor-sdk:
+    dependencies:
+      '@3d-studio/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       eslint:
         specifier: ^9.0.0
