@@ -1,0 +1,154 @@
+{
+  "formatVersion": 1,
+  "id": "b166dfca-0694-45e0-82bb-2148b159dd6f",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "MH12_Mushroom_Cluster_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:32:44.476Z",
+  "updatedAt": "2026-12-18T08:32:48.320Z",
+  "objects": [
+    {
+      "id": "a9df5fcb-e3ea-4544-8465-8131cbf18466",
+      "name": "Curving_cream_stem001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "5aa95e40-01de-4f9c-a5bf-0a993f65d063",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "6864b630-580b-4a95-bb1a-0daf3bdf56df",
+      "name": "Curving_cream_stem001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "5aa95e40-01de-4f9c-a5bf-0a993f65d063",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "cd4acea8-bfb9-4b23-859e-b95322643dea",
+      "name": "Curving_cream_stem001_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "5aa95e40-01de-4f9c-a5bf-0a993f65d063",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "15e79637-935b-41b8-a16f-84cc58312e1a",
+      "name": "Curving_cream_stem001_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "5aa95e40-01de-4f9c-a5bf-0a993f65d063",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "e73747b6-570b-445a-9738-2a94a6c52d70",
+      "name": "Curving_cream_stem001_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "5aa95e40-01de-4f9c-a5bf-0a993f65d063",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": 1.242814606169515,
+      "y": 4.562181620076852,
+      "z": -11.924935737361507
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

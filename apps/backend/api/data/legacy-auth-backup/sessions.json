@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "sessions": [
+    {
+      "id": "Yg2GyH4k3FDhDpSoDy-NxlbG4TS1Z8p9",
+      "data": {
+        "cookie": {
+          "originalMaxAge": 28800000,
+          "expires": "2026-12-31T09:38:23.545Z",
+          "secure": false,
+          "httpOnly": true,
+          "path": "/",
+          "sameSite": "lax"
+        },
+        "userId": "1752e409-4a00-49df-aec0-0394bbc78b03",
+        "csrfToken": "p13Eetg6e6tj_jE9ZvPuwwZt3t4uRbQPUPKxjvPaa5I"
+      },
+      "expiresAt": 1798711568786
+    }
+  ]
+}

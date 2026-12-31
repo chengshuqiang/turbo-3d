@@ -1,0 +1,232 @@
+{
+  "formatVersion": 1,
+  "id": "5d65c43c-332d-46e5-8be5-06f5659a0228",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "ancient_east_watermill_workshop_game",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:30:59.349Z",
+  "updatedAt": "2026-12-18T08:31:03.341Z",
+  "objects": [
+    {
+      "id": "52ff8eb9-e70a-44cd-b7b6-1068bb59faf9",
+      "name": "Runtime_Earth_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "0",
+      "transform": {
+        "position": {
+          "x": 0.00004199999966658652,
+          "y": 0.10000000149011612,
+          "z": -0.000012000000424450263
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "e12e8010-f0a9-4f2c-a1aa-1c95b855a757",
+      "name": "Runtime_Stone_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "1",
+      "transform": {
+        "position": {
+          "x": 1.3500510454177856,
+          "y": 0.33000800013542175,
+          "z": -0.000012000000424450263
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "7b1eebbe-024d-4bbd-b7a0-3314933eaf41",
+      "name": "Runtime_Water_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "2",
+      "transform": {
+        "position": {
+          "x": -2.2499821186065674,
+          "y": 0.27399998903274536,
+          "z": 0.09998200088739395
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "713d9d7b-ee50-4e13-86ac-f479db23b401",
+      "name": "Runtime_Wood_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "3",
+      "transform": {
+        "position": {
+          "x": 1.3000389337539673,
+          "y": 0.6700080037117004,
+          "z": 1.9499790668487549
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f54ae4cb-f29b-4a71-972f-a55224d3c830",
+      "name": "Runtime_Plaster_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "4",
+      "transform": {
+        "position": {
+          "x": 0.3100239932537079,
+          "y": 1.9600120782852173,
+          "z": -1.9200239181518555
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "8a9aa4b5-ef66-433e-8634-2ae7dfaec263",
+      "name": "Runtime_Tile_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "5",
+      "transform": {
+        "position": {
+          "x": 0.000003000000106112566,
+          "y": 0.000015999999959603883,
+          "z": -0.00003899999865097925
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "248cfcb5-6b47-4e60-bb4f-4cb15660f096",
+      "name": "Runtime_Iron_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "6",
+      "transform": {
+        "position": {
+          "x": -2.599963903427124,
+          "y": 2.04000186920166,
+          "z": -0.28001201152801514
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "75458f1a-f337-4d7f-af70-f719c51c2442",
+      "name": "Runtime_Grain_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "7437907d-9a5f-40f4-804c-de6bf7ce3e5e",
+      "nodePath": "7",
+      "transform": {
+        "position": {
+          "x": 0.5100330114364624,
+          "y": 2.5500199794769287,
+          "z": 0.25993698835372925
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": -9.565868734088085,
+      "y": 3.7434563132939,
+      "z": -7.630474854552004
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

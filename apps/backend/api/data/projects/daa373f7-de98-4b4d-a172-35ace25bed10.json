@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "id": "daa373f7-de98-4b4d-a172-35ace25bed10",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "未命名场景",
+  "description": "",
+  "createdAt": "2026-12-16T07:19:28.631Z",
+  "updatedAt": "2026-12-16T07:19:28.631Z",
+  "objects": [
+    {
+      "id": "ee9c8ee8-7ebb-4d96-9f58-98b146d2adbf",
+      "name": "平面 1",
+      "type": "plane",
+      "visible": true,
+      "color": "#009b62",
+      "geometry": {
+        "width": 1,
+        "height": 1
+      },
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "51406d68-0b9c-48a1-b88f-15f208346c60",
+      "name": "球体 1",
+      "type": "sphere",
+      "visible": true,
+      "color": "#009b62",
+      "geometry": {
+        "radius": 0.5,
+        "widthSegments": 32,
+        "heightSegments": 24
+      },
+      "transform": {
+        "position": {
+          "x": 1.5,
+          "y": 0.5,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": {
+      "x": -11.797317033079402,
+      "y": 2.2190302836602545,
+      "z": 4.256553265832971
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

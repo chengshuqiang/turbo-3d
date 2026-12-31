@@ -1,0 +1,622 @@
+{
+  "formatVersion": 1,
+  "id": "74bcf8d7-5bb6-41ed-96b5-f1b3c9c39299",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "我的汽车",
+  "description": "默认 3D 汽车项目：车身、车顶、车窗、车轮、车灯和保险杠均可选中编辑。",
+  "visibility": "private",
+  "createdAt": "2026-12-31T03:33:52.278Z",
+  "updatedAt": "2026-12-31T03:33:52.278Z",
+  "objects": [
+    {
+      "id": "4204b61e-8ef3-410e-956c-46da61b76bda",
+      "name": "Car Body",
+      "type": "box",
+      "visible": true,
+      "color": "#c62828",
+      "geometry": {
+        "width": 2.4,
+        "height": 0.7,
+        "depth": 4.4
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.78,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "4af46284-b22f-41cc-a1a9-59b0d7ae8d3e",
+      "name": "Cabin",
+      "type": "box",
+      "visible": true,
+      "color": "#b71c1c",
+      "geometry": {
+        "width": 1.8,
+        "height": 0.82,
+        "depth": 2.15
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.47,
+          "z": -0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d4b734ca-7cb6-4548-b765-650f976c8eaf",
+      "name": "Roof",
+      "type": "box",
+      "visible": true,
+      "color": "#c62828",
+      "geometry": {
+        "width": 1.68,
+        "height": 0.12,
+        "depth": 1.55
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.94,
+          "z": -0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "e0e3e697-8015-44c9-ba8d-66f51bb747f5",
+      "name": "Front Windshield",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 1.56,
+        "height": 0.57,
+        "depth": 0.06
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.52,
+          "z": 0.86
+        },
+        "rotation": {
+          "x": 12,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "2d3c5289-1530-4da7-97cd-83946471d6cf",
+      "name": "Rear Windshield",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 1.56,
+        "height": 0.57,
+        "depth": 0.06
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.52,
+          "z": -1.22
+        },
+        "rotation": {
+          "x": -12,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "27cc7b62-fcb1-49cd-b8fc-acdd38af46a4",
+      "name": "Left Front Window",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 0.06,
+        "height": 0.55,
+        "depth": 0.72
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -0.91,
+          "y": 1.52,
+          "z": 0.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "2d5dbed8-315b-4859-9a21-66d85df1188d",
+      "name": "Right Front Window",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 0.06,
+        "height": 0.55,
+        "depth": 0.72
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0.91,
+          "y": 1.52,
+          "z": 0.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "97d0c906-1485-4862-8cf7-4ba3ad3c3dff",
+      "name": "Left Rear Window",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 0.06,
+        "height": 0.55,
+        "depth": 0.72
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -0.91,
+          "y": 1.52,
+          "z": -0.53
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "a8262ae1-3f35-4249-b41f-842af16c6ee0",
+      "name": "Right Rear Window",
+      "type": "box",
+      "visible": true,
+      "color": "#8fd3f4",
+      "geometry": {
+        "width": 0.06,
+        "height": 0.55,
+        "depth": 0.72
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0.91,
+          "y": 1.52,
+          "z": -0.53
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "b6da2515-fbdc-46a4-afa6-0183f1e48018",
+      "name": "Left Front Wheel",
+      "type": "cylinder",
+      "visible": true,
+      "color": "#242424",
+      "geometry": {
+        "height": 0.26,
+        "radiusTop": 0.43,
+        "radiusBottom": 0.43,
+        "radialSegments": 24
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -1.28,
+          "y": 0.45,
+          "z": 1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "a0cb68a9-e551-4521-8991-c86ee66938d2",
+      "name": "Right Front Wheel",
+      "type": "cylinder",
+      "visible": true,
+      "color": "#242424",
+      "geometry": {
+        "height": 0.26,
+        "radiusTop": 0.43,
+        "radiusBottom": 0.43,
+        "radialSegments": 24
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 1.28,
+          "y": 0.45,
+          "z": 1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "85fb5acd-da3f-4419-ad78-309a7e65a8b0",
+      "name": "Left Rear Wheel",
+      "type": "cylinder",
+      "visible": true,
+      "color": "#242424",
+      "geometry": {
+        "height": 0.26,
+        "radiusTop": 0.43,
+        "radiusBottom": 0.43,
+        "radialSegments": 24
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -1.28,
+          "y": 0.45,
+          "z": -1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "468b9a2a-81e9-4e03-a6d8-63ccc2f73b0e",
+      "name": "Right Rear Wheel",
+      "type": "cylinder",
+      "visible": true,
+      "color": "#242424",
+      "geometry": {
+        "height": 0.26,
+        "radiusTop": 0.43,
+        "radiusBottom": 0.43,
+        "radialSegments": 24
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 1.28,
+          "y": 0.45,
+          "z": -1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "47d40b10-1d6a-43b4-9ea1-66ea33746856",
+      "name": "Left Headlight",
+      "type": "box",
+      "visible": true,
+      "color": "#fff2a8",
+      "geometry": {
+        "width": 0.36,
+        "height": 0.18,
+        "depth": 0.08
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -0.78,
+          "y": 0.82,
+          "z": 2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "54267c26-496b-48f4-b0d2-4b80418472d2",
+      "name": "Right Headlight",
+      "type": "box",
+      "visible": true,
+      "color": "#fff2a8",
+      "geometry": {
+        "width": 0.36,
+        "height": 0.18,
+        "depth": 0.08
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0.78,
+          "y": 0.82,
+          "z": 2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "10547184-e9b3-4cfe-97d8-28d9e16167dd",
+      "name": "Left Taillight",
+      "type": "box",
+      "visible": true,
+      "color": "#f4511e",
+      "geometry": {
+        "width": 0.34,
+        "height": 0.2,
+        "depth": 0.08
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": -0.78,
+          "y": 0.82,
+          "z": -2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d3fa1d23-bb76-4060-85b7-d0688e8927f7",
+      "name": "Right Taillight",
+      "type": "box",
+      "visible": true,
+      "color": "#f4511e",
+      "geometry": {
+        "width": 0.34,
+        "height": 0.2,
+        "depth": 0.08
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0.78,
+          "y": 0.82,
+          "z": -2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "4559d884-b85a-4076-80b4-42f8e144b1e3",
+      "name": "Front Bumper",
+      "type": "box",
+      "visible": true,
+      "color": "#424242",
+      "geometry": {
+        "width": 2.55,
+        "height": 0.18,
+        "depth": 0.2
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.48,
+          "z": 2.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d4b1e357-669a-4f56-8edd-5e442cc4a1ce",
+      "name": "Rear Bumper",
+      "type": "box",
+      "visible": true,
+      "color": "#424242",
+      "geometry": {
+        "width": 2.55,
+        "height": 0.18,
+        "depth": 0.2
+      },
+      "groupId": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.48,
+          "z": -2.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "90c91ec0-d8f1-491f-8ca7-826e84b67fdf",
+      "name": "Car",
+      "visible": true,
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": {
+      "x": 8,
+      "y": 6,
+      "z": 10
+    },
+    "target": {
+      "x": 0,
+      "y": 1,
+      "z": 0
+    }
+  }
+}

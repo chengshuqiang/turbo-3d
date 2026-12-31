@@ -1,0 +1,273 @@
+{
+  "formatVersion": 1,
+  "id": "f3a3ec0d-fac0-4da8-866d-3dd99d176798",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "MH03_Sage_Canvas_Stall_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:33:21.420Z",
+  "updatedAt": "2026-12-18T08:33:21.491Z",
+  "objects": [
+    {
+      "id": "8bac184f-76bc-43fd-bda9-2a58b05d0677",
+      "name": "Stall_foot_post001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f8d0f628-7504-4efd-a71f-aba0f882e70d",
+      "name": "Stall_foot_post001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d608585c-3fc8-4b28-9a75-8062af50b899",
+      "name": "Stall_foot_post001_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "87942d0b-f647-4d89-aecf-fcacf941f134",
+      "name": "Stall_foot_post001_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d6add530-1fb1-4a4e-b66c-fdf12968aa3e",
+      "name": "Stall_foot_post001_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "53d9a936-e5a1-476d-ae9b-b009e0773508",
+      "name": "Stall_foot_post001_5",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/5",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "4faf9f22-33ff-4e76-aecb-e6b4bfe68dae",
+      "name": "Stall_foot_post001_6",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/6",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f219fc1d-f0f9-4565-9953-d519ec3d24f3",
+      "name": "Stall_foot_post001_7",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/7",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "c97014d5-7f09-4833-85b0-d59f3e19d95d",
+      "name": "Stall_foot_post001_8",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/8",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "ae79aa0c-1a3f-49b8-a9a5-d080dde13624",
+      "name": "Stall_foot_post001_9",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e0df8529-b80e-46aa-ad14-d99d480beb99",
+      "nodePath": "0/9",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": null
+}

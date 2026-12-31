@@ -1,0 +1,180 @@
+{
+  "formatVersion": 1,
+  "id": "c27c565d-1c72-4d03-8801-f7605c2bc9f8",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "B310_Assembly_Longhouse_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:33:12.908Z",
+  "updatedAt": "2026-12-18T08:33:16.186Z",
+  "objects": [
+    {
+      "id": "afc93639-e123-49bd-9bd5-f0ac157867d6",
+      "name": "Longhouse_thick_wall001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "e619f670-b60f-4cfb-bb60-be98e93b6de6",
+      "name": "Longhouse_thick_wall001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "deb64cdf-afec-49d3-9fcd-63ea5578d915",
+      "name": "Longhouse_thick_wall001_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "39d29521-9b02-405c-8371-8039efe6e240",
+      "name": "Longhouse_thick_wall001_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "b412fa3f-ad5c-4cf8-8d81-f1edfe6bc4c1",
+      "name": "Longhouse_thick_wall001_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "a2e53aaa-7fed-4152-b3cc-ffc4067ca78b",
+      "name": "Longhouse_thick_wall001_5",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "fe36e0a7-a91f-4313-a1b3-0ba1458726da",
+      "nodePath": "0/5",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": -1.504196732299505,
+      "y": 4.420561249629065,
+      "z": 11.942218875839052
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

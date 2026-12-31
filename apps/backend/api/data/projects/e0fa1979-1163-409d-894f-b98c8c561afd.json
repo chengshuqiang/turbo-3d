@@ -1,0 +1,284 @@
+{
+  "formatVersion": 1,
+  "id": "e0fa1979-1163-409d-894f-b98c8c561afd",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "B302_Switchback_Hill_Inn_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:33:05.575Z",
+  "updatedAt": "2026-12-18T08:33:08.416Z",
+  "objects": [
+    {
+      "id": "1101dd2b-6415-4add-946f-095ab5eb12d5",
+      "name": "Inn_ground_floor001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f9adcabc-49d6-4771-9d4d-25d387257794",
+      "name": "Inn_ground_floor001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "98d3fee6-d348-4e1a-895b-ea83baf8d1df",
+      "name": "Inn_ground_floor001_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "ac21578a-f1f1-4392-a9e9-1ffd0ca3ce8b",
+      "name": "Inn_ground_floor001_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "91450532-35eb-48aa-b8c1-10f4b16df6e0",
+      "name": "Inn_ground_floor001_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "154fd130-acb0-4189-a1a8-de2d0e5c0b7c",
+      "name": "Inn_ground_floor001_5",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/5",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "3d336f9e-956c-4d9f-8ee2-101539693711",
+      "name": "Inn_ground_floor001_6",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/6",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "20b6a08b-1b5e-48ac-a24f-2ba8102363bc",
+      "name": "Inn_ground_floor001_7",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/7",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "e57a2b32-5828-48c5-83a4-418a500750c0",
+      "name": "Inn_ground_floor001_8",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/8",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "1f70530f-de69-485d-b7c7-b161c8b0f4e6",
+      "name": "Inn_ground_floor001_9",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e25e3dac-200d-4ecf-b064-45966bfcca33",
+      "nodePath": "0/9",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": 2.9441826769448953,
+      "y": 6.553318327848707,
+      "z": 10.72096663489392
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

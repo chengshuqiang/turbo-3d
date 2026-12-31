@@ -1,0 +1,50 @@
+{
+  "formatVersion": 1,
+  "id": "79affebf-1717-4fc2-967f-e3f05c3d1319",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "anime_jrpg_crescent_polearm_GAME",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:32:01.392Z",
+  "updatedAt": "2026-12-18T08:32:13.252Z",
+  "objects": [
+    {
+      "id": "f539e9a2-0fda-473a-ba91-c6c722bd9dbd",
+      "name": "anime_jrpg_crescent_polearm_GAME",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "a16ba8d1-de77-4dde-b482-88b530c98b85",
+      "nodePath": "0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.0178192810383697,
+          "z": 0.39738550634117464
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": 10.039658923324819,
+      "y": 7.994032626836336,
+      "z": 1.8151373753017062
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

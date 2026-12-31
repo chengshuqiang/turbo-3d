@@ -1,0 +1,285 @@
+{
+  "formatVersion": 1,
+  "id": "0ba5d342-4780-44a2-897e-12c775526ddc",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "MH03_Sage_Canvas_Stall_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "visibility": "public",
+  "createdAt": "2026-12-18T08:32:53.642Z",
+  "updatedAt": "2026-12-24T08:56:03.614Z",
+  "objects": [
+    {
+      "id": "f1c48cf1-f8b2-41c1-9ea7-a1b90d136148",
+      "name": "Stall_foot_post001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "c17fcabf-2eb8-4a9d-b6d5-ca0d65d718b4",
+      "name": "Stall_foot_post001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "17c1887f-9163-423a-ac62-d52a19e02cc6",
+      "name": "Stall_foot_post001_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "a1c64069-e70e-49cb-befc-0e49719e185b",
+      "name": "Stall_foot_post001_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "39b3a6c5-57bc-43e9-abbd-d1bcb192450c",
+      "name": "Stall_foot_post001_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "660b8307-110b-4da6-b1ce-51188de77b8e",
+      "name": "Stall_foot_post001_5",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/5",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "83c62a24-e69a-43ea-be49-3a8044991fe1",
+      "name": "Stall_foot_post001_6",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/6",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "692d0165-66f3-4c2d-919a-99fec46bea27",
+      "name": "Stall_foot_post001_7",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/7",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "5dcca9ef-38d7-458c-b388-e8c7390c78b8",
+      "name": "Stall_foot_post001_8",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/8",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "408a987e-1a7c-4a3d-bffe-a3803555a603",
+      "name": "Stall_foot_post001_9",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "73bd003e-63fa-4f30-93cc-be93dcd06b7c",
+      "nodePath": "0/9",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": -0.5685787575082054,
+      "y": 2.0648440540046407,
+      "z": 12.549023120671826
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

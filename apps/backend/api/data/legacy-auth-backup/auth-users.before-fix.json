@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "users": [
+    {
+      "id": "3979cbe4-b921-479e-9725-123036c6db72",
+      "email": "aaa@qq.com",
+      "passwordHash": "$2b$12$UsmhXeRUh0JC.FGJImml6e1YHF4r1kce0pLWTEbz70lUQnjJB5mdC",
+      "createdAt": "2026-12-31T03:33:51.522Z"
+    }
+  ]
+}

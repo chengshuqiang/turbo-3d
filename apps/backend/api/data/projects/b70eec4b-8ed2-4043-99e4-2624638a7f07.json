@@ -1,0 +1,231 @@
+{
+  "formatVersion": 1,
+  "id": "b70eec4b-8ed2-4043-99e4-2624638a7f07",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "B301_Starwatch_Observatory_LOD0",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-16T09:37:30.610Z",
+  "updatedAt": "2026-12-16T09:37:38.132Z",
+  "objects": [
+    {
+      "id": "1aa7c3e3-6bd0-4df5-a36e-f95048404006",
+      "name": "Soft_polygon_footing014",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "1cb8aa20-b854-44ce-9cbd-f7dac8c4b43c",
+      "name": "Soft_polygon_footing014_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "03cbaa07-114f-4128-b6bb-8d63998f61bf",
+      "name": "Soft_polygon_footing014_2",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "15df2328-275e-45af-bcb2-9716c0e342fb",
+      "name": "Soft_polygon_footing014_3",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "6d6fbf5f-8f78-48f2-9f90-d3692684a46e",
+      "name": "Soft_polygon_footing014_4",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "643bd62e-9e56-45fb-8791-b0dd0a58e2bc",
+      "name": "Soft_polygon_footing014_5",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/5",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "5a07eed8-f2d8-4c77-ab3f-b04e78931354",
+      "name": "Soft_polygon_footing014_6",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/6",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "3167f403-76f8-4a9e-ac54-5e93e2d4120e",
+      "name": "Soft_polygon_footing014_7",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "efa4c9ff-09eb-4cfd-9c44-5d7f8e5b9e34",
+      "nodePath": "0/7",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": {
+      "x": 7.000000000000001,
+      "y": 6,
+      "z": 9
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

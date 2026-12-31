@@ -1,0 +1,50 @@
+{
+  "formatVersion": 1,
+  "id": "53b6401f-1506-48d6-a1fb-ecf09653e2df",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "ancient_east_openair_opera_stage_GAME",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:32:18.945Z",
+  "updatedAt": "2026-12-18T08:32:32.528Z",
+  "objects": [
+    {
+      "id": "9a21e6c4-6e99-4de5-82bc-be1b1c6e52c5",
+      "name": "ancient_east_openair_opera_stage_GAME",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "d7d4590a-6788-4735-97fb-c35c4b55962c",
+      "nodePath": "0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": -6.401750850171842,
+      "y": 5.361662138581886,
+      "z": 9.779152688377655
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

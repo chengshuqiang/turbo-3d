@@ -1,0 +1,39 @@
+{
+  "formatVersion": 1,
+  "id": "aaffe210-2473-46ae-b532-73eb5c659637",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "anime_jrpg_covered_stair_bridge_GAME",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:31:33.218Z",
+  "updatedAt": "2026-12-18T08:31:33.349Z",
+  "objects": [
+    {
+      "id": "b8246818-9353-46ff-a2e8-a9ad58207c2d",
+      "name": "anime_jrpg_covered_stair_bridge_GAME",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "925c1e73-eefa-4c5e-89d5-47b40f988a25",
+      "nodePath": "0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": null
+}

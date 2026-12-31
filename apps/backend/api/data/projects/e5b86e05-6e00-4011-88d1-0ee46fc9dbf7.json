@@ -1,0 +1,154 @@
+{
+  "formatVersion": 1,
+  "id": "e5b86e05-6e00-4011-88d1-0ee46fc9dbf7",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "ancient_east_silk_weaving_loom_game",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-18T08:33:31.705Z",
+  "updatedAt": "2026-12-18T08:33:36.969Z",
+  "objects": [
+    {
+      "id": "c1199dd3-3e9d-4b16-8731-82ddaa086c75",
+      "name": "Cube001",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ff0b0cd3-2bfc-4c99-92db-5f8acf6f21d0",
+      "nodePath": "0/0",
+      "transform": {
+        "position": {
+          "x": -0.7199790477752686,
+          "y": 0.06501200050115585,
+          "z": -0.00003899999865097925
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "42c19693-eeb0-43fc-b873-81070b97b98d",
+      "name": "Cube001_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ff0b0cd3-2bfc-4c99-92db-5f8acf6f21d0",
+      "nodePath": "0/1",
+      "transform": {
+        "position": {
+          "x": -0.7199790477752686,
+          "y": 0.06501200050115585,
+          "z": -0.00003899999865097925
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "ce636779-5344-4003-8bdb-c7c0d76b4176",
+      "name": "Runtime_Silk_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ff0b0cd3-2bfc-4c99-92db-5f8acf6f21d0",
+      "nodePath": "1",
+      "transform": {
+        "position": {
+          "x": 0.00002099999983329326,
+          "y": 1.200018048286438,
+          "z": -0.5700539946556091
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "ee7b1c78-1439-43dd-92c7-e9b6fa364ed8",
+      "name": "Runtime_Textile_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ff0b0cd3-2bfc-4c99-92db-5f8acf6f21d0",
+      "nodePath": "2",
+      "transform": {
+        "position": {
+          "x": 0.00003899999865097925,
+          "y": 0.9100080132484436,
+          "z": 0.5999550223350525
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "9c174753-4cf9-49ab-ac35-d8df403f535f",
+      "name": "Runtime_Iron_ImagePBR",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ff0b0cd3-2bfc-4c99-92db-5f8acf6f21d0",
+      "nodePath": "3",
+      "transform": {
+        "position": {
+          "x": 0.8650510311126709,
+          "y": 1.0775139331817627,
+          "z": 0.5049369931221008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "groups": [],
+  "camera": {
+    "position": {
+      "x": -5.544764648730089,
+      "y": 1.9876606877124727,
+      "z": 11.282395608576584
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

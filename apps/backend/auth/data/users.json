@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "users": [
+    {
+      "id": "3a396883-197e-4a10-82af-57879a8471e1",
+      "email": "aa@qq.com",
+      "passwordHash": "$2b$12$bqm/AwLQ8WYsRGjU0OiBsuyM5yErEZzHNPk2biGsdY3huTSS.uBsa",
+      "createdAt": "2026-12-07T05:15:03.202Z"
+    },
+    {
+      "id": "1a28dfc6-370c-485c-9e44-eaffd5bc8f28",
+      "email": "bb@qq.com",
+      "passwordHash": "$2b$12$O8nC3MYfmgRwnTAamwTN8OjtapdOBah5yYaKLlxYSY/jW25x26t0.",
+      "createdAt": "2026-12-07T05:15:48.535Z"
+    },
+    {
+      "id": "3d63aa01-0c53-4645-b311-101485a94ab8",
+      "email": "groupdemo1@example.test",
+      "passwordHash": "$2b$12$DCXN9fgjMpL.3R8IdpyVq.v.Vfn9Kj81GSCKFiUuLcn2UQRO6XBc6",
+      "createdAt": "2026-12-16T10:24:58.346Z"
+    },
+    {
+      "id": "77e53f16-e5ae-4736-af3a-95373b66584b",
+      "email": "testuser@3d.studio",
+      "passwordHash": "$2b$12$WXwFo144YZzj4OAyAP.MDOLPxnUHdT6/210UGlWI.udDUk2ynlNl.",
+      "createdAt": "2026-12-30T09:42:14.634Z"
+    },
+    {
+      "id": "3979cbe4-b921-479e-9725-123036c6db72",
+      "email": "aaa@qq.com",
+      "passwordHash": "$2b$12$UsmhXeRUh0JC.FGJImml6e1YHF4r1kce0pLWTEbz70lUQnjJB5mdC",
+      "createdAt": "2026-12-31T03:33:51.522Z"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "id": "3afab920-914d-43fb-b3b2-bdc0f2645033",
+  "userId": "3a396883-197e-4a10-82af-57879a8471e1",
+  "name": "未命名场景",
+  "description": "",
+  "createdAt": "2026-12-07T07:13:48.373Z",
+  "updatedAt": "2026-12-07T07:13:48.373Z",
+  "objects": [],
+  "camera": {
+    "position": {
+      "x": 7.000000000000001,
+      "y": 6,
+      "z": 9
+    },
+    "target": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "id": "5e053819-c5e9-4f67-bec3-e208115d2ac8",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "scene",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-16T07:34:05.584Z",
+  "updatedAt": "2026-12-16T07:34:05.645Z",
+  "objects": [
+    {
+      "id": "aa53e99a-c2ee-48fd-8978-0483eb8fe0fb",
+      "name": "scene",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "e8e0fcdf-866b-462e-bf2b-f736473a6f3a",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.5,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": null
+}

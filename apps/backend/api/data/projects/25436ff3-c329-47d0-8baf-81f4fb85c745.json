@@ -1,0 +1,506 @@
+{
+  "formatVersion": 1,
+  "id": "25436ff3-c329-47d0-8baf-81f4fb85c745",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "scene",
+  "description": "从 GLB 文件导入的模型项目。",
+  "createdAt": "2026-12-16T09:30:55.681Z",
+  "updatedAt": "2026-12-16T09:30:55.760Z",
+  "objects": [
+    {
+      "id": "d36d97a7-f145-4688-b7fd-e0dc2a1f068c",
+      "name": "Car_Body_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/0/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.78,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "10440ca2-467e-4c2d-b4bd-a0fc1dbc054e",
+      "name": "Cabin_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/1/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.47,
+          "z": -0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f6b11d76-6915-4423-8cc3-6192743fef56",
+      "name": "Roof_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/2/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.94,
+          "z": -0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "77270058-0897-4d95-9a84-3f8806413936",
+      "name": "Front_Windshield_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/3/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.52,
+          "z": 0.86
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "25ec7346-b05c-447d-88fb-c9ffd2c75731",
+      "name": "Rear_Windshield_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/4/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.52,
+          "z": -1.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "9ed41779-4c7c-4b2c-916b-f086b080def7",
+      "name": "Left_Front_Window_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/5/0",
+      "transform": {
+        "position": {
+          "x": -0.91,
+          "y": 1.52,
+          "z": 0.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "9a4fd61b-b7f4-463a-a54d-672342c9290c",
+      "name": "Right_Front_Window_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/6/0",
+      "transform": {
+        "position": {
+          "x": 0.91,
+          "y": 1.52,
+          "z": 0.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "2caa8fe1-05e8-4280-8f2c-dff5d81cc85e",
+      "name": "Left_Rear_Window_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/7/0",
+      "transform": {
+        "position": {
+          "x": -0.91,
+          "y": 1.52,
+          "z": -0.53
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "99137bc7-1de2-4584-ade5-cad34c12d474",
+      "name": "Right_Rear_Window_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/8/0",
+      "transform": {
+        "position": {
+          "x": 0.91,
+          "y": 1.52,
+          "z": -0.53
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "25dac431-e1a9-4e5c-9523-d1b5ae5b7ec4",
+      "name": "Left_Front_Wheel_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/9/0",
+      "transform": {
+        "position": {
+          "x": -1.28,
+          "y": 0.45,
+          "z": 1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "dc239bb8-f068-49b6-906b-a2ac0774dde8",
+      "name": "Right_Front_Wheel_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/10/0",
+      "transform": {
+        "position": {
+          "x": 1.28,
+          "y": 0.45,
+          "z": 1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "9567d52e-1628-4139-9c66-e617ec5fdb17",
+      "name": "Left_Rear_Wheel_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/11/0",
+      "transform": {
+        "position": {
+          "x": -1.28,
+          "y": 0.45,
+          "z": -1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "f7f00d31-3981-4db8-92a1-64e5d2c08426",
+      "name": "Right_Rear_Wheel_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/12/0",
+      "transform": {
+        "position": {
+          "x": 1.28,
+          "y": 0.45,
+          "z": -1.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "d9f5efdd-fe42-4e8c-8257-baf600a6260d",
+      "name": "Left_Headlight_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/13/0",
+      "transform": {
+        "position": {
+          "x": -0.78,
+          "y": 0.82,
+          "z": 2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "7934891b-e62d-477c-a412-28cdfb66b6a2",
+      "name": "Right_Headlight_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/14/0",
+      "transform": {
+        "position": {
+          "x": 0.78,
+          "y": 0.82,
+          "z": 2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "09012348-0689-43e3-a711-916ddbb80bc0",
+      "name": "Left_Taillight_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/15/0",
+      "transform": {
+        "position": {
+          "x": -0.78,
+          "y": 0.82,
+          "z": -2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "5525daff-5220-4c37-8839-edc2c7a10225",
+      "name": "Right_Taillight_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/16/0",
+      "transform": {
+        "position": {
+          "x": 0.78,
+          "y": 0.82,
+          "z": -2.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "9a1066b0-3f3b-4548-9046-477c425f73ab",
+      "name": "Front_Bumper_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/17/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.48,
+          "z": 2.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "6b5934cb-b74a-4ba5-bf0e-d65166a51225",
+      "name": "Rear_Bumper_1",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "ac17eb6b-cb01-4432-89ce-fe71696d3b66",
+      "nodePath": "0/18/0",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.48,
+          "z": -2.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": null
+}

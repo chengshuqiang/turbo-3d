@@ -1,0 +1,107 @@
+{
+  "formatVersion": 1,
+  "id": "c39f34ca-431e-495f-ba28-5682498d9e26",
+  "userId": "3a396883-197e-4a10-82af-57879a8471e1",
+  "isDefault": false,
+  "name": "csq-test",
+  "description": "",
+  "createdAt": "2026-12-07T05:58:21.364Z",
+  "updatedAt": "2026-12-07T07:17:09.832Z",
+  "objects": [
+    {
+      "id": "a1008cf3-701c-449a-b354-b93ec4c0d00d",
+      "name": "球体 1",
+      "type": "sphere",
+      "visible": true,
+      "color": "#009b62",
+      "geometry": {
+        "radius": 1,
+        "widthSegments": 32,
+        "heightSegments": 24
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.5
+        },
+        "rotation": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.5
+        },
+        "scale": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.5
+        }
+      }
+    },
+    {
+      "id": "a7743162-a1c7-4458-9d47-194379b79c0b",
+      "name": "球体 1 副本",
+      "type": "sphere",
+      "visible": true,
+      "color": "#009b62",
+      "geometry": {
+        "radius": 1,
+        "widthSegments": 32,
+        "heightSegments": 24
+      },
+      "transform": {
+        "position": {
+          "x": 1.4856781088554731,
+          "y": 0.4998043783804649,
+          "z": 0.47653613956098034
+        },
+        "rotation": {
+          "x": 172.77698370945285,
+          "y": 33.87908774589745,
+          "z": 6.222164660696489
+        },
+        "scale": {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.5
+        }
+      }
+    },
+    {
+      "id": "4ca6efdb-6878-4154-a33c-8059dc12d484",
+      "name": "scene",
+      "type": "importedMesh",
+      "visible": true,
+      "color": "#009b62",
+      "assetId": "74a34430-787f-4ac9-bcbc-e2c396ec2882",
+      "transform": {
+        "position": {
+          "x": 3.1550209869323504,
+          "y": 0,
+          "z": 1.7311292206801459
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": {
+      "x": 11.45805343609945,
+      "y": 13.727350537547231,
+      "z": 6.01640980901602
+    },
+    "target": {
+      "x": -1.6620616898522838,
+      "y": -1.9218623477510888,
+      "z": -2.8309948486639382
+    }
+  }
+}

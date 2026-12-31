@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "id": "7d85cafa-7e6a-4fa9-98a7-a23eb2585387",
+  "userId": "3979cbe4-b921-479e-9725-123036c6db72",
+  "name": "未命名场景12",
+  "description": "",
+  "createdAt": "2026-12-16T07:37:44.747Z",
+  "updatedAt": "2026-12-16T07:37:53.839Z",
+  "objects": [
+    {
+      "id": "7535d49d-eade-45f2-bd05-63fdf3f58b1f",
+      "name": "圆柱体 1",
+      "type": "cylinder",
+      "visible": true,
+      "color": "#009b62",
+      "geometry": {
+        "height": 1,
+        "radiusTop": 0.5,
+        "radiusBottom": 0.5,
+        "radialSegments": 32
+      },
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.5,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": {
+      "x": 8,
+      "y": 6.000000000000001,
+      "z": 10
+    },
+    "target": {
+      "x": 0,
+      "y": 1,
+      "z": 0
+    }
+  }
+}
