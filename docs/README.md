@@ -5,6 +5,7 @@ and 3D file behavior. The root [README](../README.md) remains the quick-start
 and product overview.
 
 - [Architecture and module boundaries](./architecture.md)
+- [开发网关（Node.js + Express）](./dev-gateway.md)
 - [SSO login and JWT dual-token authentication](./authentication.md)
 - [SSO and JWT design record](./sso-auth-design.md)
 - [Business and monitor API references](./api-docs.md)
