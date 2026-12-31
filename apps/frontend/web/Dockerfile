@@ -21,13 +21,9 @@ COPY packages/monitor-node/package.json packages/monitor-node/package.json
 RUN pnpm install --frozen-lockfile
 COPY . .
 
-ARG VITE_API_BASE_URL=http://localhost:4000
-ARG VITE_AUTH_BASE_URL=http://localhost:4020
 ARG VITE_MONITOR_ENABLED=false
 ARG VITE_MONITOR_API_BASE_URL=
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
-    VITE_AUTH_BASE_URL=${VITE_AUTH_BASE_URL} \
-    VITE_MONITOR_ENABLED=${VITE_MONITOR_ENABLED} \
+ENV VITE_MONITOR_ENABLED=${VITE_MONITOR_ENABLED} \
     VITE_MONITOR_API_BASE_URL=${VITE_MONITOR_API_BASE_URL}
 
 RUN pnpm --filter @3d-studio/shared build \

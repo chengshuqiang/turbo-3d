@@ -9,7 +9,6 @@ import type {
   AuthUser,
 } from '@3d-studio/shared'
 import { ApiRequestError } from '@/api/errors'
-import { normalizeBaseUrl } from '@/api/url'
 import {
   AUTH_LOGIN_PATH,
   AUTH_LOGOUT_PATH,
@@ -17,11 +16,13 @@ import {
   AUTH_REFRESH_PATH,
   AUTH_REGISTER_PATH,
 } from '@/api/constant'
-import { DEFAULT_AUTH_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constant'
+import { REQUEST_TIMEOUT_MS } from '@/constant'
 
-/** 认证服务客户端：只与认证服务通信，凭证只走 HttpOnly Refresh Cookie。 */
+/**
+ * 认证服务客户端：请求走同源相对路径（/api/v1/auth），凭证只走 HttpOnly Refresh Cookie。
+ * 转发规则见 vite 的 server.proxy 与生产反向代理配置。
+ */
 export const authClient: AxiosInstance = axios.create({
-  baseURL: normalizeBaseUrl(import.meta.env.VITE_AUTH_BASE_URL, DEFAULT_AUTH_BASE_URL),
   timeout: REQUEST_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',

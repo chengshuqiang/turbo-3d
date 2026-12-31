@@ -69,6 +69,17 @@ export default defineConfig({
     // 本地开发端口；被占用时自动顺延，方便同时启动其他 app。
     port: 5173,
     strictPort: false,
+    // 前端只使用相对路径（/api/v1/...）：由开发服务器按前缀转发到各后端，
+    // 业务代码不再拼接绝对地址，也不再依赖跨源白名单。
+    proxy: {
+      // 认证服务必须排在业务 API 之前，避免 /api/v1 规则把 /api/v1/auth 吞掉。
+      '/api/v1/auth': {
+        target: 'http://127.0.0.1:4020',
+      },
+      '/api/v1': {
+        target: 'http://127.0.0.1:4000',
+      },
+    },
   },
 
   preview: {

@@ -6,15 +6,6 @@
 
 import type { ProjectListScope, ProjectVisibility } from '@3d-studio/shared'
 
-/**
- * API 服务地址兜底值（**不含**版本前缀）。
- * 版本前缀统一由 @3d-studio/shared 的 `API_PREFIX` 拼接，避免出现双重前缀。
- */
-export const DEFAULT_API_BASE_URL = 'http://localhost:4000'
-
-/** 认证服务地址兜底值（独立部署，端口 4020）。 */
-export const DEFAULT_AUTH_BASE_URL = 'http://localhost:4020'
-
 /** 请求超时时间（毫秒）。 */
 export const REQUEST_TIMEOUT_MS = 15_000
 

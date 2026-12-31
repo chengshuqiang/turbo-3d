@@ -73,8 +73,12 @@ pnpm --filter @3d-studio/monitor-api start
 ```
 
 Serve `apps/frontend/web/dist` and `apps/frontend/monitor-dashboard/dist` as
-static files. Set `VITE_AUTH_BASE_URL`, `VITE_API_BASE_URL`,
-`VITE_MONITOR_API_BASE_URL`, and `VITE_MONITOR_ENABLED` at build time. In
+static files. The web app calls the backend through same-origin relative paths
+(`/api/v1/...`), so the reverse proxy must forward `/api/v1/auth/` to the auth
+service and `/api/v1/` to the business API (see `deploy/nginx.conf`); in
+development the same mapping lives in `vite.config.ts` under `server.proxy`.
+Set `VITE_AUTH_BASE_URL`, `VITE_MONITOR_API_BASE_URL`, and
+`VITE_MONITOR_ENABLED` at build time. In
 production the auth service requires HTTPS, `COOKIE_SECURE=true`, a
 `COOKIE_DOMAIN` shared by both frontends (same parent domain), and
 `TRUST_PROXY_HOPS` matching the trusted reverse proxy. Keep
@@ -105,12 +109,11 @@ Git tag, short commit SHA, and `latest` on the default branch.
 
 Configure these repository variables before publishing the web image:
 
-| Variable                    | Purpose                                                            |
-| --------------------------- | ------------------------------------------------------------------ |
-| `VITE_AUTH_BASE_URL`        | Public auth service origin, for example `https://auth.example.com` |
-| `VITE_API_BASE_URL`         | Public business API origin, for example `https://api.example.com`  |
-| `VITE_MONITOR_ENABLED`      | Set to `true` to enable browser monitoring                         |
-| `VITE_MONITOR_API_BASE_URL` | Public monitor API origin, required when enabled                   |
+| Variable                    | Purpose                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `VITE_AUTH_BASE_URL`        | Auth origin used by the monitor dashboard, for example `https://auth.example.com` |
+| `VITE_MONITOR_ENABLED`      | Set to `true` to enable browser monitoring                                        |
+| `VITE_MONITOR_API_BASE_URL` | Public monitor API origin, required when enabled                                  |
 
 Vite bakes these values into the static bundle at build time. The deployment
 example in `deploy/docker-compose.yml` pulls the images and persists auth, API,

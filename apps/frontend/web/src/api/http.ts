@@ -2,19 +2,20 @@ import axios from 'axios'
 import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { AUTH_ACCESS_TOKEN_HEADER_NAME } from '@3d-studio/shared'
 import type { ApiErrorBody, ApiResponse, AuthTokenResponse } from '@3d-studio/shared'
-import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constant'
+import { REQUEST_TIMEOUT_MS } from '@/constant'
 import { ApiRequestError } from '@/api/errors'
 import { requestRefresh } from '@/api/auth-api'
-import { normalizeBaseUrl } from '@/api/url'
 
 /** 重试标记：同一次请求只允许刷新并重放一次，避免死循环。 */
 interface RetryableConfig extends InternalAxiosRequestConfig {
   retried?: boolean
 }
 
-/** 统一 API 客户端：地址与超时集中配置，错误统一归一化。 */
+/**
+ * 统一 API 客户端：请求走同源相对路径，转发规则由 vite 的 server.proxy 与生产反向代理维护。
+ * 超时集中配置，错误统一归一化。
+ */
 export const httpClient: AxiosInstance = axios.create({
-  baseURL: normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL, DEFAULT_API_BASE_URL),
   timeout: REQUEST_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json' },
 })

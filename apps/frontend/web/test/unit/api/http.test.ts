@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
-import { API_PREFIX, AUTH_ACCESS_TOKEN_HEADER_NAME } from '@3d-studio/shared'
+import { AUTH_ACCESS_TOKEN_HEADER_NAME } from '@3d-studio/shared'
 import type { AuthTokenResponse } from '@3d-studio/shared'
 import {
   httpClient,
@@ -10,7 +10,6 @@ import {
   setSessionListener,
   setUnauthorizedListener,
 } from '@/api/http'
-import { normalizeBaseUrl } from '@/api/url'
 import { ApiRequestError } from '@/api/errors'
 import { requestRefresh } from '@/api/auth-api'
 
@@ -37,33 +36,6 @@ function unauthorizedError(config: InternalAxiosRequestConfig): AxiosError {
     statusText: 'Unauthorized',
   })
 }
-
-describe('normalizeBaseUrl', () => {
-  const fallback = 'http://localhost:4000'
-
-  it('保留不含前缀的服务地址', () => {
-    expect(normalizeBaseUrl('http://localhost:4000', fallback)).toBe(fallback)
-  })
-
-  it('去掉尾部斜杠', () => {
-    expect(normalizeBaseUrl('http://localhost:4000/', fallback)).toBe(fallback)
-  })
-
-  it('剥离重复的版本前缀，避免出现 /api/v1/api/v1', () => {
-    expect(normalizeBaseUrl(`${fallback}${API_PREFIX}`, fallback)).toBe(fallback)
-    expect(normalizeBaseUrl(`${fallback}${API_PREFIX}/`, fallback)).toBe(fallback)
-  })
-
-  it('缺省时回落到本地服务地址', () => {
-    expect(normalizeBaseUrl(undefined, fallback)).toBe(fallback)
-  })
-
-  it('认证服务地址同样剥离版本前缀', () => {
-    expect(normalizeBaseUrl('http://localhost:4020/api/v1', 'http://localhost:4020')).toBe(
-      'http://localhost:4020',
-    )
-  })
-})
 
 describe('authenticated HTTP client', () => {
   const originalAdapter = httpClient.defaults.adapter

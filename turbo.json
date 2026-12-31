@@ -4,7 +4,6 @@
   "concurrency": "20",
   "globalEnv": [
     "NODE_ENV",
-    "VITE_API_BASE_URL",
     "VITE_AUTH_BASE_URL",
     "VITE_MONITOR_ENABLED",
     "VITE_MONITOR_API_BASE_URL",
