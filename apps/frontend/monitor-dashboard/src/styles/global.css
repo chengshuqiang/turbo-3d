@@ -1,0 +1,529 @@
+:root {
+  color-scheme: light;
+
+  /* 大屏配色 token：浅色为默认值，暗色在下方 [data-theme='dark'] 覆盖。
+     与 src/constants.ts 的 DASHBOARD_THEMES / CHART_PALETTES 保持同值。 */
+  --monitor-bg: #f5f7fa;
+  --monitor-surface: #ffffff;
+  --monitor-border: rgba(15, 23, 42, 0.12);
+  --monitor-text: #1e293b;
+  --monitor-text-secondary: #64748b;
+  --monitor-text-muted: #94a3b8;
+  --monitor-text-strong: #0f172a;
+  --monitor-brand: #12b981;
+  --monitor-warning: #f59e0b;
+  --monitor-danger: #f43f5e;
+
+  --monitor-radius-panel: 5px;
+  --monitor-radius-control: 10px;
+  --monitor-font-xs: 12px;
+  --monitor-font-sm: 13px;
+  --monitor-font-lg: 16px;
+  --monitor-font-title: 24px;
+  --monitor-font-metric: 30px;
+  /* 间距刻度：2px 步进，组件样式统一引用，不再写裸 px。 */
+  --monitor-space-2: 2px;
+  --monitor-space-4: 4px;
+  --monitor-space-6: 6px;
+  --monitor-space-8: 8px;
+  --monitor-space-10: 10px;
+  --monitor-space-12: 12px;
+  --monitor-space-16: 16px;
+  --monitor-space-18: 18px;
+  --monitor-space-20: 20px;
+  --monitor-space-24: 24px;
+  --monitor-space-28: 28px;
+  --monitor-space-32: 32px;
+  --monitor-space-40: 40px;
+  /* 面板与卡片间距：大屏统一 10px。 */
+  --monitor-gap: var(--monitor-space-10);
+  /* 线宽。 */
+  --monitor-hairline: 1px;
+  /* 滚动条：滑块内缩后只有 4px 宽，轨道透明，悬停变粗加深，深浅主题自动跟随。 */
+  --monitor-scrollbar-size: 10px;
+  --monitor-scrollbar-inset: 3px;
+  --monitor-scrollbar-inset-hover: 2px;
+  --monitor-scrollbar-thumb: color-mix(in srgb, var(--monitor-text-muted) 45%, transparent);
+  --monitor-scrollbar-thumb-hover: color-mix(in srgb, var(--monitor-text-muted) 78%, transparent);
+  /* 层次阴影：只用于中性投影，不承担任何状态语义。 */
+  --monitor-shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --monitor-shadow-sticky: 0 6px 16px -10px rgba(15, 23, 42, 0.35);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --monitor-bg: #1c1f24;
+  --monitor-surface: #262a31;
+  --monitor-border: rgba(255, 255, 255, 0.12);
+  --monitor-text: #e6e8eb;
+  --monitor-text-secondary: #a8b0ba;
+  --monitor-text-muted: #848c96;
+  --monitor-text-strong: #f8fafc;
+  --monitor-shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --monitor-shadow-sticky: 0 8px 20px -12px rgba(0, 0, 0, 0.85);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 滚动条：滚动槽保留 10px 便于抓取，滑块用透明边框内缩成 4px 胶囊。
+   轨道透明、卡片底色直接透出，悬停时滑块变粗加深。 */
+::-webkit-scrollbar {
+  width: var(--monitor-scrollbar-size);
+  height: var(--monitor-scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: var(--monitor-scrollbar-inset) solid transparent;
+  border-radius: var(--monitor-radius-control);
+  background: var(--monitor-scrollbar-thumb);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: var(--monitor-scrollbar-inset-hover);
+  background: var(--monitor-scrollbar-thumb-hover);
+  background-clip: content-box;
+}
+
+/* Windows 下标准滚动条会在两端画上下箭头，胶囊样式不需要，直接隐藏。 */
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox 不支持 webkit 伪元素，退回标准属性。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--monitor-scrollbar-thumb) transparent;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--monitor-bg);
+  color: var(--monitor-text);
+  font-family:
+    'Inter',
+    'PingFang SC',
+    'Microsoft YaHei',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 整体固定为一屏高度：头部不动，只有 .dashboard-scroll 内部滚动。 */
+.dashboard {
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-gap);
+  padding: var(--monitor-space-20) var(--monitor-space-24) var(--monitor-space-24);
+  background: var(--monitor-bg);
+}
+
+/* 内容滚动区：滚动条只出现在这里，头部与查询条件始终可见。 */
+.dashboard-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-gap);
+}
+
+/* 头部导航：固定在滚动区之外，配合阴影与内容区分层。
+   第一行左侧标题、右侧菜单分居两端，第二行单独放查询条件。
+   菜单列固定占满剩余宽度，避免 antd 水平菜单悬停重测时把别处推走。 */
+.topbar {
+  position: relative;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'title menu'
+    'filters filters';
+  align-items: center;
+  column-gap: var(--monitor-gap);
+  row-gap: var(--monitor-space-12);
+  padding: var(--monitor-space-16) var(--monitor-space-20);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-panel);
+  background: var(--monitor-surface);
+  box-shadow: var(--monitor-shadow-sticky);
+}
+
+.topbar-title {
+  grid-area: title;
+}
+
+/* 查询条件独占第二行，整体靠右。 */
+/* 查询条件行：横跨两列，内部表单靠左、操作按钮靠右。 */
+.topbar-filters {
+  grid-area: filters;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--monitor-space-8);
+}
+
+.topbar-filters__form,
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--monitor-space-8);
+}
+
+/* 操作按钮组吸附到行尾，剩余空间全部由左侧表单与中间空隙承担。 */
+.topbar-actions {
+  margin-left: auto;
+}
+
+.topbar-title h1 {
+  margin: 0;
+  font-size: var(--monitor-font-title);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.topbar-title p {
+  margin: var(--monitor-space-6) 0 0;
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-secondary);
+}
+
+.topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--monitor-space-12);
+}
+
+/* 查询控件固定宽度，避免在组件内写内联 style。 */
+.topbar-control--range {
+  width: 240px;
+}
+
+.topbar-control--app {
+  width: 220px;
+}
+
+.topbar-control--refresh {
+  width: 96px;
+}
+
+.refresh-group {
+  display: flex;
+  align-items: center;
+  gap: var(--monitor-space-8);
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-secondary);
+}
+
+.dashboard-alert {
+  border-radius: var(--monitor-radius-control);
+}
+
+.dashboard-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-gap);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--monitor-gap);
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-space-8);
+  padding: var(--monitor-space-18);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-panel);
+  background: var(--monitor-surface);
+  box-shadow: var(--monitor-shadow-panel);
+}
+
+.metric-label {
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-secondary);
+}
+
+.metric-value {
+  font-size: var(--monitor-font-metric);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--monitor-text-strong);
+}
+
+.metric-hint {
+  font-size: var(--monitor-font-xs);
+  color: var(--monitor-text-muted);
+}
+
+.metric-card-brand .metric-value {
+  color: var(--monitor-brand);
+}
+
+.metric-card-warning .metric-value {
+  color: var(--monitor-warning);
+}
+
+.metric-card-danger .metric-value {
+  color: var(--monitor-danger);
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: var(--monitor-gap);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-space-12);
+  padding: var(--monitor-space-16) var(--monitor-space-18) var(--monitor-space-18);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-panel);
+  background: var(--monitor-surface);
+  box-shadow: var(--monitor-shadow-panel);
+}
+
+/* 标题区不带分隔线：标题靠左、说明贴右，两者底部对齐。 */
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--monitor-space-4) var(--monitor-space-12);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--monitor-font-lg);
+  font-weight: 600;
+  color: var(--monitor-text);
+}
+
+/* 说明文字贴右并底对齐；空间不足换行时仍保持右对齐。 */
+.panel-subtitle {
+  margin: 0 0 var(--monitor-space-2) auto;
+  font-size: var(--monitor-font-xs);
+  color: var(--monitor-text-muted);
+  text-align: right;
+}
+
+.panel-body {
+  min-width: 0;
+}
+
+/* 表格内部滚动条：antd 在 .ant-table 上写死了 scrollbar-color（黑灰两色），
+   浏览器据此切到标准滚动条渲染，::-webkit-scrollbar 的细胶囊与去箭头都会失效。
+   antd 未提供公开的滚动条 token，这里在面板作用域内把它还原为 auto，
+   让全局胶囊样式重新接管，避免出现默认粗条与上下箭头。 */
+.panel-body .ant-table-wrapper .ant-table,
+.panel-body .ant-table-body,
+.panel-body .ant-table-content {
+  scrollbar-color: auto;
+}
+
+.chart-canvas {
+  width: 100%;
+}
+
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-space-2);
+}
+
+.cell-strong {
+  font-weight: 600;
+  color: var(--monitor-text);
+}
+
+/* 明暗切换：与 web 端一致，只显示图标，默认次要色、悬停主文字色。 */
+.theme-toggle {
+  color: var(--monitor-text-secondary);
+}
+
+.theme-toggle:hover {
+  color: var(--monitor-text);
+}
+
+/* 头部菜单：占据第一行右侧，宽度由列宽决定而非菜单内容，悬停时不会改变外部布局。 */
+.topbar-menu {
+  grid-area: menu;
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-end;
+  border-bottom: none;
+  background: transparent;
+  font-size: var(--monitor-font-lg);
+}
+
+/* 错误表行可点击进入详情。 */
+.row-clickable {
+  cursor: pointer;
+}
+
+.panel-grid--single {
+  grid-template-columns: 1fr;
+}
+
+/* 堆栈高亮：等宽字体 + 分色 token，保证换行与原始堆栈一致。 */
+.stack-block {
+  margin-top: var(--monitor-space-16);
+  overflow: auto;
+  padding: var(--monitor-space-12);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-control);
+  background: var(--monitor-bg);
+}
+
+.stack-code {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--monitor-font-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--monitor-text);
+}
+
+.stack-token--keyword {
+  color: var(--monitor-text-muted);
+}
+
+.stack-token--location {
+  color: var(--monitor-brand);
+}
+
+/* 账号区：邮箱过长时省略，按钮与主题切换保持同一行。 */
+.topbar-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--monitor-space-8);
+  min-width: 0;
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-secondary);
+}
+
+.topbar-account__email {
+  overflow: hidden;
+  max-width: 200px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-empty {
+  margin: 0;
+  font-size: var(--monitor-font-sm);
+  color: var(--monitor-text-muted);
+}
+
+.cell-sub {
+  font-size: var(--monitor-font-xs);
+  color: var(--monitor-text-muted);
+}
+
+.gate {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--monitor-space-40) var(--monitor-space-20);
+  background: var(--monitor-bg);
+}
+
+.config-gate {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--monitor-space-16);
+  padding: var(--monitor-space-28);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-panel);
+  background: var(--monitor-surface);
+}
+
+.login-panel {
+  width: min(420px, 100%);
+}
+
+.config-gate-compact {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.config-desc {
+  color: var(--monitor-text-secondary);
+  margin-bottom: 0;
+}
+
+.config-form {
+  margin-top: var(--monitor-space-4);
+}
+
+.config-actions {
+  display: flex;
+  gap: var(--monitor-space-12);
+}
+
+@media (max-width: 720px) {
+  .dashboard {
+    padding: var(--monitor-space-12) var(--monitor-space-12) var(--monitor-space-24);
+  }
+
+  /* 窄屏下顶部栏退化为单列堆叠：标题、菜单、查询条件各占一整行。 */
+  .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'menu'
+      'filters';
+  }
+
+  .panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar-menu {
+    justify-content: flex-start;
+  }
+
+  /* 窄屏下查询条件与操作按钮都靠左堆叠。 */
+  .topbar-filters {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .topbar-actions {
+    margin-left: 0;
+  }
+}

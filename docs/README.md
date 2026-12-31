@@ -5,6 +5,8 @@ and 3D file behavior. The root [README](../README.md) remains the quick-start
 and product overview.
 
 - [Architecture and module boundaries](./architecture.md)
+- [SSO login and JWT dual-token authentication](./authentication.md)
+- [SSO and JWT design record](./sso-auth-design.md)
 - [Business and monitor API references](./api-docs.md)
 - [3D generation, import, and export](./3d-files.md)
 - [Monitoring architecture](./monitor-architecture.md)

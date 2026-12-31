@@ -14,10 +14,13 @@ dist-ssr/
 !.env.example
 
 # local runtime data (JSON accounts/sessions/projects, legacy SQLite backups & logs)
-apps/api/data/
-apps/api/logs/
-apps/monitor-api/data/
-apps/monitor-api/logs/
+apps/backend/api/data/
+apps/backend/api/logs/
+apps/backend/auth/data/
+apps/backend/auth/logs/
+apps/backend/auth/keys/
+apps/backend/monitor-api/data/
+apps/backend/monitor-api/logs/
 data/
 logs/
 *.sqlite

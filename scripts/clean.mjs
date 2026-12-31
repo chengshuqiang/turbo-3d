@@ -41,11 +41,12 @@ function listChildDirectories(parent) {
     .map((entry) => join(parent, entry.name))
 }
 
-/** 收集所有 workspace 目录：apps/* 与 packages/*，以及根目录。 */
+/** 收集所有 workspace 目录：apps/backend/*、apps/frontend/*、packages/*，以及根目录。 */
 function collectWorkspaceDirectories() {
+  const appGroups = listChildDirectories(join(REPO_ROOT, 'apps')).flatMap(listChildDirectories)
   return [
     REPO_ROOT,
-    ...listChildDirectories(join(REPO_ROOT, 'apps')),
+    ...appGroups,
     ...listChildDirectories(join(REPO_ROOT, 'packages')),
   ]
 }

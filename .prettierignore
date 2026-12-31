@@ -9,8 +9,12 @@ pnpm-lock.yaml
 **/.claude
 **/.codebuddy
 **/.trae
-apps/api/data
-apps/api/logs
+apps/backend/api/data
+apps/backend/api/logs
+apps/backend/auth/data
+apps/backend/auth/logs
+apps/backend/monitor-api/data
+apps/backend/monitor-api/logs
 data
 logs
 downloads

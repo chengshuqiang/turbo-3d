@@ -50,11 +50,13 @@ jobs:
       matrix:
         include:
           - name: api
-            dockerfile: apps/api/Dockerfile
+            dockerfile: apps/backend/api/Dockerfile
+          - name: auth
+            dockerfile: apps/backend/auth/Dockerfile
           - name: monitor-api
-            dockerfile: apps/monitor-api/Dockerfile
+            dockerfile: apps/backend/monitor-api/Dockerfile
           - name: web
-            dockerfile: apps/web/Dockerfile
+            dockerfile: apps/frontend/web/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
@@ -68,11 +70,16 @@ jobs:
         shell: bash
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_AUTH_BASE_URL: ${{ vars.VITE_AUTH_BASE_URL }}
           VITE_MONITOR_ENABLED: ${{ vars.VITE_MONITOR_ENABLED }}
           VITE_MONITOR_API_BASE_URL: ${{ vars.VITE_MONITOR_API_BASE_URL }}
         run: |
           if [ -z "$VITE_API_BASE_URL" ]; then
             echo "::error::Set the repository variable VITE_API_BASE_URL before publishing the web image."
+            exit 1
+          fi
+          if [ -z "$VITE_AUTH_BASE_URL" ]; then
+            echo "::error::Set the repository variable VITE_AUTH_BASE_URL before publishing the web image."
             exit 1
           fi
           if [ "$VITE_MONITOR_ENABLED" = "true" ] && [ -z "$VITE_MONITOR_API_BASE_URL" ]; then
@@ -111,6 +118,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL }}
+            VITE_AUTH_BASE_URL=${{ vars.VITE_AUTH_BASE_URL }}
             VITE_MONITOR_ENABLED=${{ vars.VITE_MONITOR_ENABLED }}
             VITE_MONITOR_API_BASE_URL=${{ vars.VITE_MONITOR_API_BASE_URL }}
           cache-from: type=gha,scope=${{ matrix.name }}

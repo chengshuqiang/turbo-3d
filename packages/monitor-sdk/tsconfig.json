@@ -1,5 +1,5 @@
 {
-  // 浏览器监控 SDK：独立编译为 ESM，供 apps/web 以 workspace 依赖引入
+  // 浏览器监控 SDK：独立编译为 ESM，供 apps/frontend/web 以 workspace 依赖引入
   "compilerOptions": {
     // 需要 DOM 类型（performance / navigator / localStorage 等）
     "target": "ES2022",

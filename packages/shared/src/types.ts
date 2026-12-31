@@ -1,11 +1,16 @@
 /**
  * 前后端共享的数据契约。
  *
- * 这里是 API 请求/响应类型的唯一来源：`apps/api` 用它做校验与序列化，
- * `apps/web` 用它标注 Axios 返回值和组件 props。任何一侧需要新增字段，
+ * 这里是 API 请求/响应类型的唯一来源：`apps/backend/*` 用它做校验与序列化，
+ * `apps/frontend/*` 用它标注请求返回值与组件 props。任何一侧需要新增字段，
  * 都必须先改本文件，避免两边各自维护互不一致的定义。
  */
 
+import type {
+  AUTH_BROADCAST_LOGIN,
+  AUTH_BROADCAST_LOGOUT,
+  AUTH_BROADCAST_SESSION,
+} from './constant.ts'
 import type { PresetModelId } from './preset-models.ts'
 
 /** 三维向量，单位由具体语义决定（长度单位/角度）。 */
@@ -267,13 +272,52 @@ export interface AuthCredentials {
   password: string
 }
 
-/** 已认证会话响应；CSRF token 仅由客户端保存在内存中。 */
-export interface AuthSessionResponse {
+/**
+ * 登录 / 注册 / 刷新成功的响应。
+ *
+ * `accessToken` 已包含 `Bearer ` 前缀，请求层直接作为 Authorization 头的值；
+ * `expiresIn` 为 Access Token 剩余有效秒数，供前端安排静默刷新。
+ */
+export interface AuthTokenResponse {
   user: AuthUser
-  csrfToken: string
+  accessToken: string
+  expiresIn: number
 }
 
-/** 创建匿名/登录前会话的响应。 */
-export interface CsrfTokenResponse {
-  csrfToken: string
+/**
+ * 多标签页登录态同步消息。
+ *
+ * `session` 只同步到期时间，供其它标签页重排刷新定时器，避免重复刷新；
+ * 令牌本身不跨标签页传输。
+ */
+export type AuthBroadcastMessage =
+  | { type: typeof AUTH_BROADCAST_LOGIN }
+  | { type: typeof AUTH_BROADCAST_LOGOUT }
+  | { type: typeof AUTH_BROADCAST_SESSION; expiresAt: number }
+
+/** Access JWT 载荷；Refresh Token 额外带 `fid`，只在认证服务内部使用。 */
+export interface AuthAccessTokenClaims {
+  iss: string
+  aud: string[]
+  sub: string
+  email: string
+  typ: 'access'
+  jti: string
+  iat: number
+  exp: number
+}
+
+/** JWKS 中的单个 RSA 公钥。 */
+export interface AuthJwk {
+  kty: 'RSA'
+  kid: string
+  use: 'sig'
+  alg: 'RS256'
+  n: string
+  e: string
+}
+
+/** 公钥集合响应，供 api 与 monitor-api 验签。 */
+export interface AuthJwksResponse {
+  keys: AuthJwk[]
 }

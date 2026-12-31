@@ -9,12 +9,13 @@
 
 ### 应用（apps）
 
-| 目录                     | 包名                           | 技术栈                          | 默认端口 | 定位                                    |
-| ------------------------ | ------------------------------ | ------------------------------- | -------- | --------------------------------------- |
-| `apps/web`               | `@3d-studio/web`               | Vue 3 + Element Plus + Three.js | 5173     | 3D 建模前端工作区                       |
-| `apps/api`               | `@3d-studio/api`               | Express 5 + TypeScript          | 4000     | 业务后端（认证、项目、资源）            |
-| `apps/monitor-dashboard` | `@3d-studio/monitor-dashboard` | React 18 + antd + ECharts       | 5174     | 监控大屏（只消费真实 monitor-api 数据） |
-| `apps/monitor-api`       | `@3d-studio/monitor-api`       | Express 5 + TypeScript          | 4010     | 独立遥测后端（上报、落盘、只读查询）    |
+| 目录                              | 包名                           | 技术栈                          | 默认端口 | 定位                                   |
+| --------------------------------- | ------------------------------ | ------------------------------- | -------- | -------------------------------------- |
+| `apps/frontend/web`               | `@3d-studio/web`               | Vue 3 + Element Plus + Three.js | 5173     | 3D 建模前端工作区                      |
+| `apps/frontend/monitor-dashboard` | `@3d-studio/monitor-dashboard` | React 18 + antd + ECharts       | 5174     | 监控大屏（消费真实 monitor-api 数据）  |
+| `apps/backend/auth`               | `@3d-studio/auth`              | Express 5 + TypeScript + jose   | 4020     | 独立认证服务（注册、登录、刷新、JWKS） |
+| `apps/backend/api`                | `@3d-studio/api`               | Express 5 + TypeScript          | 4000     | 业务后端（项目、资源，只做 JWT 验签）  |
+| `apps/backend/monitor-api`        | `@3d-studio/monitor-api`       | Express 5 + TypeScript          | 4010     | 独立遥测后端（上报、落盘、只读查询）   |
 
 ### 公共包（packages）
 
@@ -24,6 +25,7 @@
 | `packages/utils`        | `@3d-studio/utils`        | 跨应用通用工具：日期/时间格式化、Node 文件读写、通用常量 |
 | `packages/monitor-sdk`  | `@3d-studio/monitor-sdk`  | 浏览器遥测 SDK（零框架依赖，不读取业务会话）             |
 | `packages/monitor-node` | `@3d-studio/monitor-node` | 后端遥测 SDK，嵌入业务 Node 服务采集服务端异常与耗时     |
+| `packages/auth-jwt`     | `@3d-studio/auth-jwt`     | JWT 签发/验签与 JWKS 缓存（认证服务、API、监控共用）     |
 
 ## 环境要求
 
@@ -35,11 +37,11 @@
 
 ```bash
 pnpm install
-Copy-Item .env.example apps/api/.env
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+Copy-Item .env.example apps/backend/auth/.env
+Copy-Item .env.example apps/backend/api/.env
 ```
 
-把生成的随机值填入 `apps/api/.env` 的 `SESSION_SECRET`，然后启动全部服务：
+认证服务的 RSA 密钥在首次启动时自动生成到 `apps/backend/auth/keys/`（已加入 .gitignore），无需手工配置。随后启动全部服务：
 
 ```bash
 pnpm dev
@@ -50,7 +52,8 @@ pnpm dev
 ### 单独启动某个服务
 
 ```bash
-pnpm --filter @3d-studio/api dev               # 业务后端（Node watch + tsx）
+pnpm --filter @3d-studio/auth dev              # 认证服务（Node watch + tsx）
+pnpm --filter @3d-studio/api dev               # 业务后端
 pnpm --filter @3d-studio/web dev               # 3D 前端（vite）
 pnpm --filter @3d-studio/monitor-api dev       # 监控后端
 pnpm --filter @3d-studio/monitor-dashboard dev # 监控大屏（vite）
@@ -58,12 +61,13 @@ pnpm --filter @3d-studio/monitor-dashboard dev # 监控大屏（vite）
 
 ### 服务与端口
 
-| 服务     | 地址                  | 说明                                                  |
-| -------- | --------------------- | ----------------------------------------------------- |
-| 业务前端 | http://localhost:5173 | 3D 建模工作区                                         |
-| 业务后端 | http://localhost:4000 | 健康检查 `/health`，OpenAPI `/api/v1/openapi.json`    |
-| 监控大屏 | http://localhost:5174 | React 监控大屏（需先启动 monitor-api 并配置查询令牌） |
-| 监控后端 | http://127.0.0.1:4010 | OpenAPI `/openapi.json`，上报 `/api/v1/events`        |
+| 服务     | 地址                  | 说明                                                          |
+| -------- | --------------------- | ------------------------------------------------------------- |
+| 业务前端 | http://localhost:5173 | 3D 建模工作区                                                 |
+| 监控大屏 | http://localhost:5174 | React 监控大屏（登录状态与建模工作区共享）                    |
+| 认证服务 | http://localhost:4020 | 健康检查 `/health`，JWKS `/api/v1/auth/.well-known/jwks.json` |
+| 业务后端 | http://localhost:4000 | 健康检查 `/health`，OpenAPI `/api/v1/openapi.json`            |
+| 监控后端 | http://127.0.0.1:4010 | OpenAPI `/openapi.json`，上报 `/api/v1/events`                |
 
 ## 常用命令
 
@@ -83,12 +87,16 @@ pnpm --filter @3d-studio/monitor-dashboard dev # 监控大屏（vite）
 
 ```
 apps/
-  api/                 Express 业务 API（modules/auth 与 modules/projects 分层）
-  monitor-api/         独立遥测 API（独立配置、存储、日志与查询凭据）
-  web/                 Vue 3 建模工作区（pages / components / composables / stores / three / types / utils）
-  monitor-dashboard/   React 监控大屏（hooks 收敛逻辑，组件仅编排）
+  frontend/
+    web/               Vue 3 建模工作区（pages / components / composables / stores / three / types / utils）
+    monitor-dashboard/ React 监控大屏（hooks 收敛逻辑，组件仅编排）
+  backend/
+    auth/              独立认证服务（注册、登录、刷新、登出、JWKS）
+    api/               业务 API（modules/projects 分层，只做 JWT 验签）
+    monitor-api/       独立遥测 API（独立配置、存储、日志与查询凭据）
 packages/
   shared/              前后端共享 API 类型与边界常量（唯一契约来源）
+  auth-jwt/            JWT 签发/验签与 JWKS 缓存
   utils/               跨应用通用工具与常量（含 ./node 子入口）
   monitor-sdk/         独立浏览器遥测 SDK
 docs/                  架构、API、3D 文件、监控与运维文档
@@ -97,24 +105,29 @@ scripts/               clean 等仓库级脚本
 AGENTS.md              AI 编码助手统一入口，指向工程规范
 ```
 
-## 业务 API 概览
+## 认证与业务 API 概览
 
-基础路径 `/api/v1`。除健康检查和 CSRF 引导接口外，其他端点按下列会话约定调用：
+认证服务基础路径 `/api/v1/auth`，业务 API 基础路径 `/api/v1`。
 
-- 先请求 `GET /auth/csrf`；响应创建匿名服务端会话并返回 CSRF token。
-- 注册、登录、登出及项目写入请求必须在 `x-csrf-token` header 中提交当前 token。
-- 登录/注册响应及 `GET /auth/me` 返回新的 CSRF token；令牌仅保存在前端内存中。
-- 项目 API 需要登录，数据按会话用户 ID 限定；其他用户的项目统一表现为 404。
+- 认证服务签发 Access Token（JWT RS256，默认 30 分钟）与 HttpOnly Refresh Cookie（默认 7 天）。
+- 业务 API 与监控 API 从认证服务的 JWKS 拉取公钥验签，不再维护服务端会话。
+- 前端把 Access Token 放在 `Authorization` 头（值已含 `Bearer ` 前缀）调用业务接口，内存保存、不写 Web Storage。
+- 业务数据按 JWT 的 `sub` 隔离；其他用户的项目统一表现为 404。
 
-| 方法   | 路径                                | 说明                                                    |
+| 方法 | 路径（认证服务）                     | 说明                                     |
+| ---- | ------------------------------------ | ---------------------------------------- |
+| GET  | `/health`                            | 健康检查（含本地 JSON 存储可用性）       |
+| POST | `/api/v1/auth/register`              | 注册并建立会话（邮箱、至少 12 字符密码） |
+| POST | `/api/v1/auth/login`                 | 登录；失败不泄露账号是否存在             |
+| POST | `/api/v1/auth/refresh`               | 轮换 Refresh Token 并返回新 Access Token |
+| POST | `/api/v1/auth/logout`                | 撤销令牌族并清除 Cookie                  |
+| GET  | `/api/v1/auth/me`                    | 返回当前登录用户                         |
+| GET  | `/api/v1/auth/.well-known/jwks.json` | 公钥集，供业务/监控 API 验签             |
+
+| 方法   | 路径（业务 API）                    | 说明                                                    |
 | ------ | ----------------------------------- | ------------------------------------------------------- |
 | GET    | `/health`                           | 健康检查（含本地 JSON 存储可用性）                      |
 | GET    | `/openapi.json`                     | 当前业务 API 的 OpenAPI 文档                            |
-| GET    | `/auth/csrf`                        | 初始化匿名会话并获取 CSRF token                         |
-| POST   | `/auth/register`                    | 注册并创建登录会话（邮箱、至少 12 字符密码）            |
-| POST   | `/auth/login`                       | 登录；失败不泄露账号是否存在                            |
-| POST   | `/auth/logout`                      | 销毁服务端会话并清除 Cookie                             |
-| GET    | `/auth/me`                          | 恢复当前登录用户                                        |
 | GET    | `/projects?limit&offset`            | 登录后列出当前用户项目（支持 public 范围）              |
 | POST   | `/projects`                         | 登录后创建项目，返回 201                                |
 | GET    | `/projects/:id`                     | 读取当前用户的完整项目                                  |
@@ -143,15 +156,14 @@ AGENTS.md              AI 编码助手统一入口，指向工程规范
 监控子系统与业务系统完全隔离，需单独配置后启动。
 
 ```bash
-Copy-Item apps/monitor-api/.env.example apps/monitor-api/.env
-Copy-Item apps/monitor-dashboard/.env.example apps/monitor-dashboard/.env
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+Copy-Item apps/backend/monitor-api/.env.example apps/backend/monitor-api/.env
+Copy-Item apps/frontend/monitor-dashboard/.env.example apps/frontend/monitor-dashboard/.env
 ```
 
-把随机值填入 `apps/monitor-api/.env` 的 `MONITOR_QUERY_TOKEN`，并让 `apps/monitor-dashboard/.env` 的 `VITE_MONITOR_QUERY_TOKEN` 与之一致。
+monitor-api 默认从认证服务拉取公钥校验大屏的 Access Token；只有脚本 / CI 仍需要静态令牌时才填写 `MONITOR_QUERY_TOKEN`（至少 32 字符随机值）。
 
 - 浏览器 SDK 仅在 Web 环境显式设置 `VITE_MONITOR_ENABLED=true` 和 `VITE_MONITOR_API_BASE_URL` 时才启动，默认关闭；不读取业务会话，API 自动采集默认关闭。
-- 上报端点 `POST /api/v1/events` 免凭证（仅限流），查询端点 `GET /api/v1/events` 与聚合端点 `GET /api/v1/aggregate` 需 Bearer token（`MONITOR_QUERY_TOKEN`）。
+- 上报端点 `POST /api/v1/events` 免凭证（仅限流），查询端点 `GET /api/v1/events` 与聚合端点 `GET /api/v1/aggregate` 需要认证服务签发的 Access Token（或可选的静态令牌）。
 - 大屏头部菜单可切换「概览 / 前端错误 / 后端错误」，错误行点击后查看高亮堆栈；多维分布（浏览器/设备/页面/错误类型）、慢接口排行与环比对比均由服务端聚合接口计算。
 - 业务后端可嵌入 `@3d-studio/monitor-node` 采集服务端异常、慢请求与进程指标，事件标记 `source: 'backend'`。
 - 事件按 UTC 日期分片写入 `events.jsonl`，支持按日期范围 + category + source + app 过滤分页，并按保留天数过期清理。
@@ -159,13 +171,15 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 ## 数据与日志位置
 
-- 场景项目：`apps/api/data/projects/<项目 UUID>.json`，UTF-8 缩进 JSON，可直接查看与修改。
-- 模型与参考图片：`apps/api/data/assets/<项目 UUID>/<资源 UUID>.(glb|png|jpeg)`；删除项目会清理该项目资源及任务记录。
-- 用户资料：`apps/api/data/users.json`；密码只保存 bcrypt 哈希，不保存明文。
-- 服务端会话：`apps/api/data/sessions.json`；仅后端读取，不写入浏览器持久存储或日志。
-- 业务日志：`apps/api/logs/<type>/<type>-YYYY-MM-DD[.rotation].log`，按 UTC 日期分为 `app`、`access`、`error`、`security`。
-- 监控数据与日志：`apps/monitor-api/data/`、`apps/monitor-api/logs/`，与业务目录完全独立。
-- 这些数据和日志已被 `.gitignore` 忽略，**不会进入版本控制**；`users.json` 与 `sessions.json` 含敏感认证信息，勿分享或手动改写。
+- 场景项目：`apps/backend/api/data/projects/<项目 UUID>.json`，UTF-8 缩进 JSON，可直接查看与修改。
+- 模型与参考图片：`apps/backend/api/data/assets/<项目 UUID>/<资源 UUID>.(glb|png|jpeg)`；删除项目会清理该项目资源及任务记录。
+- 用户资料：`apps/backend/auth/data/users.json`；密码只保存 bcrypt 哈希，不保存明文。
+- 刷新会话：`apps/backend/auth/data/refresh-sessions.json`；只保存 jti 哈希与状态，不保存令牌原文。
+- JWT 密钥：`apps/backend/auth/keys/`，首次启动自动生成，权限 0600。
+- 旧数据迁移：把旧 `users.json` 复制到 `apps/backend/auth/data/` 后，执行 `pnpm --filter @3d-studio/api migrate:claim-projects apps/backend/auth/data/users.json`，把无主项目归属给最早注册的用户（幂等）。
+- 业务日志：`apps/backend/api/logs/<type>/<type>-YYYY-MM-DD[.rotation].log`，按 UTC 日期分为 `app`、`access`、`error`、`security`；认证服务日志同构，位于 `apps/backend/auth/logs/`。
+- 监控数据与日志：`apps/backend/monitor-api/data/`、`apps/backend/monitor-api/logs/`，与业务目录完全独立。
+- 这些数据和日志已被 `.gitignore` 忽略，**不会进入版本控制**；用户、会话与密钥文件含敏感信息，勿分享或手动改写。
 
 ## 工程规范与 Skill
 
@@ -192,8 +206,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 - 监控 API 查询窗口上限 31 天，超出范围返回错误。
 - 浏览器 SDK 默认关闭，需显式设置 `VITE_MONITOR_ENABLED=true` 才采集上报。
-- `monitor-dashboard` 必须配置 `VITE_MONITOR_API_BASE_URL` 与 `VITE_MONITOR_QUERY_TOKEN` 才能读到真实数据。
-- `packages/monitor-node` 已实现，但需在 `apps/api/.env` 设置 `MONITOR_NODE_ENABLED=true` 与 `MONITOR_API_BASE_URL` 才会启用；默认关闭。
+- `monitor-dashboard` 需要先登录（与建模工作区同一账号），再配置 `VITE_MONITOR_API_BASE_URL` 才能读到真实数据。
+- `packages/monitor-node` 已实现，但需在 `apps/backend/api/.env` 设置 `MONITOR_NODE_ENABLED=true` 与 `MONITOR_API_BASE_URL` 才会启用；默认关闭。
 - 监控大屏的 source map 反解与阈值告警尚未实现，见 [`docs/monitor-architecture.md`](./docs/monitor-architecture.md)。
 
 ## 技术决策说明
@@ -201,7 +215,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 1. **本地数据使用 JSON 文件**：项目、账户、会话分别存为 JSON；内置 `node:sqlite` 只在升级时读取旧数据库并归档，不用于运行时读写。
 2. **共享契约集中到 `packages/shared`**：避免前后端各自维护类型导致字段漂移；该包先构建再被消费（Turbo 的 `dependsOn: ["^build"]` 保证顺序）。
 3. **Element Plus 全量引入**：MVP 阶段优先稳定与可调试，暂不按需加载；构建产物偏大（gzip 约 500 kB），后续可改为按需引入。
-4. **本地身份认证**：bcrypt 哈希密码；HttpOnly/SameSite 会话 Cookie；写操作校验 CSRF token；登录/注册共享 IP 限流。
+4. **独立认证服务 + JWT 双 Token**：bcrypt 哈希密码；Access Token 30 分钟只存内存，Refresh Token 走 HttpOnly Cookie 并每次轮换；web 与大屏共享 Cookie 实现 SSO；刷新/登出用自定义头 + Origin 白名单防 CSRF。
 5. **日志双写**：`pino.multistream` 同时写终端与文件，`redact` 屏蔽 `authorization`/`cookie`，错误中间件只记摘要，不落请求体、密码、Cookie、令牌或会话 ID。
 6. **监控隔离**：监控与业务使用独立数据目录、日志目录、配置与查询凭据，不依赖业务数据库、会话或私有模块。
 
@@ -211,4 +225,4 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-后端用 supertest 覆盖认证/CSRF/限流/会话 Cookie、跨用户项目隔离、旧数据库迁移及项目 CRUD 和输入验证；前端覆盖认证状态、CSRF 请求头、场景 store、向量与变换工具和 Axios 错误归一化。
+后端用 supertest 覆盖认证服务的注册/登录/刷新轮换/重放撤销/CSRF 头、业务 API 的 Token 验签与跨用户项目隔离、监控 API 的 JWT 与静态令牌，以及项目 CRUD 和输入验证；前端覆盖认证状态机、单飞刷新与 401 重放、场景 store、向量与变换工具和 Axios 错误归一化。

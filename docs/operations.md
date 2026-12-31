@@ -6,43 +6,60 @@ Requires Node.js >= 22.12 and pnpm 10.x:
 
 ```powershell
 pnpm install
-Copy-Item .env.example apps/api/.env
+Copy-Item .env.example apps/backend/auth/.env
+Copy-Item .env.example apps/backend/api/.env
 pnpm dev
 ```
 
-Set a unique `SESSION_SECRET` in `apps/api/.env` before using authentication.
-For monitoring, copy `apps/monitor-api/.env.example` to
-`apps/monitor-api/.env`, set a unique `MONITOR_QUERY_TOKEN`, then run:
+The auth service generates its RSA key pair into `apps/backend/auth/keys` on
+first start, so no secret has to be provided manually.
+
+After migrating from the old single-service layout, run the one-off claim
+script so historical projects without an owner belong to the earliest user.
+It is idempotent and only reads the users file:
+
+````powershell
+pnpm --filter @3d-studio/api migrate:claim-projects apps/backend/auth/data/users.json
+``` Start order matters only
+for the first request: both the business API and the monitor API fetch the JWKS
+document from the auth service, therefore the auth service must be reachable
+before clients call protected endpoints.
+
+For monitoring, copy the monitor environments and run the independent service:
 
 ```powershell
+Copy-Item apps/backend/monitor-api/.env.example apps/backend/monitor-api/.env
+Copy-Item apps/frontend/monitor-dashboard/.env.example apps/frontend/monitor-dashboard/.env
 pnpm --filter @3d-studio/monitor-api dev
-```
+````
 
 Monitoring is opt-in. Set `VITE_MONITOR_ENABLED=true` and the monitor API base
-URL in `apps/web/.env` only when the independent monitor service is running.
+URL in `apps/frontend/web/.env` only when the independent monitor service is
+running. The dashboard signs in with the same account as the modeling
+workspace; no query token input is required.
 
 ## Log files
 
-Both services write UTC-dated structured logs to separate configured log
-directories. Business API files use
+The auth service, business API, and monitor API write UTC-dated structured logs
+to separate configured log directories. Auth and business API files use
 `LOG_DIR/<type>/<type>-YYYY-MM-DD[.rotation].log`, with `app`, `access`,
 `error`, and `security` categories. Defaults are 10 MiB per file and 30 days
-retention. Monitor API logs use
-`MONITOR_LOG_DIR/<type>/YYYY-MM-DD-NNN.jsonl`, with `app`, `access`,
-`ingestion`, and `error` categories. Defaults are 1 MiB per file, at most 32
-files per category, and 14 days retention.
+retention. Monitor API logs use `MONITOR_LOG_DIR/<type>/YYYY-MM-DD-NNN.jsonl`,
+with `app`, `access`, `ingestion`, and `error` categories. Defaults are 1 MiB
+per file, at most 32 files per category, and 14 days retention.
 
-Log and data directories are ignored by Git. Neither service should log
-passwords, cookies, session identifiers, tokens, API keys, request bodies, or
-file contents. Business logs include request IDs; monitoring access logs
-record route templates and request metadata without payloads or client IPs.
+Log and data directories are ignored by Git. No service may log passwords,
+cookies, refresh tokens, access tokens, authorization headers, request bodies,
+or file contents. `pino` redaction covers `authorization`, `cookie`, and
+`set-cookie`; access logs record route templates and request metadata only.
 
 ## API contract endpoints
 
+- Auth service: `GET /api/v1/auth/.well-known/jwks.json`, `GET /health`
 - Business API: `/api/v1/openapi.json`
 - Monitor API: `/openapi.json`
 
-Both are generated from service schemas. See [API documentation](./api-docs.md).
+All are generated from service schemas. See [API documentation](./api-docs.md).
 
 ## Deployment
 
@@ -50,32 +67,34 @@ Build all packages from the repository root, then run each service separately:
 
 ```powershell
 pnpm build
+pnpm --filter @3d-studio/auth start
 pnpm --filter @3d-studio/api start
 pnpm --filter @3d-studio/monitor-api start
 ```
 
-Serve `apps/web/dist` as static files from a web server or CDN. Set
-`VITE_API_BASE_URL` at build time to the public business API origin and set
-`VITE_MONITOR_ENABLED` / `VITE_MONITOR_API_BASE_URL` only when the monitor
-service is deployed. In production the business API requires a unique
-`SESSION_SECRET`, HTTPS, `NODE_ENV=production` for Secure cookies, and a
-`TRUST_PROXY_HOPS` value matching the trusted reverse proxy. Keep the
-`apps/api/data` and `apps/api/logs` directories on persistent storage and
-writable only by the service account.
+Serve `apps/frontend/web/dist` and `apps/frontend/monitor-dashboard/dist` as
+static files. Set `VITE_AUTH_BASE_URL`, `VITE_API_BASE_URL`,
+`VITE_MONITOR_API_BASE_URL`, and `VITE_MONITOR_ENABLED` at build time. In
+production the auth service requires HTTPS, `COOKIE_SECURE=true`, a
+`COOKIE_DOMAIN` shared by both frontends (same parent domain), and
+`TRUST_PROXY_HOPS` matching the trusted reverse proxy. Keep
+`apps/backend/auth/{data,keys,logs}` and `apps/backend/api/{data,logs}` on
+persistent storage writable only by the service account.
 
-Do not share the business data directory between multiple API processes. The
-monitor API is a separate deployment with its own `MONITOR_DATA_DIR` and
-`MONITOR_LOG_DIR`; it does not need access to business data. Expose its
-ingestion endpoint only where browsers can reach it, require a distinct
-`MONITOR_QUERY_TOKEN` for reads, and never place that token in frontend
-environment variables.
+Do not share data directories between multiple instances. Refresh sessions are
+stored as local JSON and assume a single auth instance. The monitor API is a
+separate deployment with its own `MONITOR_DATA_DIR` and `MONITOR_LOG_DIR`; it
+does not need access to business data. Its ingestion endpoint is intentionally
+public and bounded; reads require an Access Token, or the optional static
+`MONITOR_QUERY_TOKEN` that must never be shipped to browsers.
 
 ## GitHub Actions and container images
 
 `.github/workflows/ci-cd.yml` runs `lint`, `typecheck`, `test`, and `build` on
 every push to `main`, every pull request, and manual dispatch. After those
-checks pass it builds three images from the root build context:
+checks pass it builds four images from the root build context:
 
+- `ghcr.io/<owner>/<repo>-auth`
 - `ghcr.io/<owner>/<repo>-api`
 - `ghcr.io/<owner>/<repo>-monitor-api`
 - `ghcr.io/<owner>/<repo>-web`
@@ -86,36 +105,40 @@ Git tag, short commit SHA, and `latest` on the default branch.
 
 Configure these repository variables before publishing the web image:
 
-| Variable                    | Purpose                                                           |
-| --------------------------- | ----------------------------------------------------------------- |
-| `VITE_API_BASE_URL`         | Public business API origin, for example `https://api.example.com` |
-| `VITE_MONITOR_ENABLED`      | Set to `true` to enable browser monitoring                        |
-| `VITE_MONITOR_API_BASE_URL` | Public monitor API origin, required when enabled                  |
+| Variable                    | Purpose                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| `VITE_AUTH_BASE_URL`        | Public auth service origin, for example `https://auth.example.com` |
+| `VITE_API_BASE_URL`         | Public business API origin, for example `https://api.example.com`  |
+| `VITE_MONITOR_ENABLED`      | Set to `true` to enable browser monitoring                         |
+| `VITE_MONITOR_API_BASE_URL` | Public monitor API origin, required when enabled                   |
 
-Vite bakes these values into the static bundle at build time. Changing the
-public origins requires rebuilding and republishing the web image. The monitor
-`MONITOR_QUERY_TOKEN` is a runtime secret and must never be added to these
-variables.
-
-The deployment example in `deploy/docker-compose.yml` pulls the three images
-and persists API and monitor data/log volumes:
+Vite bakes these values into the static bundle at build time. The deployment
+example in `deploy/docker-compose.yml` pulls the images and persists auth, API,
+and monitor data/key/log volumes:
 
 ```powershell
 Copy-Item deploy/.env.example deploy/.env
-# Fill SESSION_SECRET and MONITOR_QUERY_TOKEN in deploy/.env
+# Set COOKIE_SECURE / WEB_ORIGIN / optional MONITOR_QUERY_TOKEN in deploy/.env
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d
 ```
 
-`SESSION_SECRET` and `MONITOR_QUERY_TOKEN` must be independent random values of
-at least 32 characters. GHCR packages are private by default: either make the
-packages public or run `docker login ghcr.io` on the deployment host with a
-token that has `read:packages`.
+GHCR packages are private by default: either make the packages public or run
+`docker login ghcr.io` on the deployment host with a token that has
+`read:packages`.
 
 ## Troubleshooting
 
-- **401 on project requests**: restore the session with `GET /auth/me`;
-  anonymous sessions cannot read projects.
-- **403 on writes**: fetch a fresh CSRF token and send it in `x-csrf-token`.
+- **401 on project requests**: the Access Token is missing, expired, or has the
+  wrong audience. The web client refreshes once automatically; if it still
+  fails, the refresh cookie is gone and the user must sign in again.
+- **403 on refresh/logout**: the request lacks the `x-3d-studio-client` header
+  or the Origin is not in `CORS_ORIGINS`.
+- **SSO not working across web and dashboard**: both origins must share the same
+  host (cookies ignore ports). Different hosts require a shared
+  `COOKIE_DOMAIN` and a same-site deployment.
+- **JWKS fetch failures**: the auth service must be reachable from the API and
+  monitor API at `JWT_JWKS_URL` / `MONITOR_JWT_JWKS_URL`; public keys are
+  cached for 10 minutes.
 - **GLB import rejected**: only self-contained glTF 2.0 binary files up to
   20 MiB are accepted; external textures and `.gltf`/`.obj`/`.stl` are not.
 - **Generation task is failed**: no real image-to-3D provider is configured;
@@ -138,15 +161,17 @@ pnpm format:check
 ```
 
 Focused package checks are available with `pnpm --filter <package> lint`,
-`typecheck`, `test`, and `build`. The root `test` command runs workspace
-Vitest packages; the monitor API uses Node's test runner through its package
-script.
+`typecheck`, `test`, and `build`. The root `test` command runs workspace Vitest
+packages; the monitor API uses Node's test runner through its package script.
 
 ## Known limitations
 
 - The three-view generation task is not connected to a real AI provider.
 - Only self-contained GLB import/export is supported.
-- Business data is local JSON storage, not a multi-instance shared database.
+- Business and refresh-session data use local JSON storage, not a shared
+  database; run a single instance per data directory.
+- Access Tokens last 30 minutes and Refresh Tokens 7 days; there is no
+  remember-me toggle or per-device session management UI.
 - The monitor API intentionally has a public, bounded ingestion endpoint;
-  protect its query token and expose it only behind appropriate network
-  controls in production.
+  protect the optional static query token and expose the service only behind
+  appropriate network controls in production.

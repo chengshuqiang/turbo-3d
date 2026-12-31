@@ -14,8 +14,43 @@ export const API_PREFIX = '/api/v1'
 /** 统一响应外壳的业务状态码与默认成功提示。 */
 export const API_SUCCESS_CODE = 200
 export const API_SUCCESS_MESSAGE = '操作成功'
-/** 会话接口与前端请求拦截器共用的 CSRF header 名称。 */
-export const AUTH_CSRF_HEADER_NAME = 'x-csrf-token'
+/**
+ * 认证契约常量：认证服务、业务 API、监控 API 与两个前端共用同一份定义，
+ * 避免任一侧手写签发者、受众或 Cookie 名称导致验签失败。
+ */
+/** Access Token 的传输头与值前缀；认证服务返回的 accessToken 已带 `Bearer ` 前缀。 */
+export const AUTH_ACCESS_TOKEN_HEADER_NAME = 'authorization'
+export const AUTH_ACCESS_TOKEN_PREFIX = 'Bearer '
+/** Refresh Token 只通过认证服务域下的 HttpOnly Cookie 传输。 */
+export const AUTH_REFRESH_COOKIE_NAME = '3d_studio_rt'
+export const AUTH_REFRESH_COOKIE_PATH = `${API_PREFIX}/auth`
+/** 刷新与登出接口要求携带的自定义请求头，配合 Origin 白名单抵御 CSRF。 */
+export const AUTH_CLIENT_HEADER_NAME = 'x-3d-studio-client'
+export const AUTH_CLIENT_HEADER_VALUE = '1'
+/** JWT 签发者、令牌类型与受众。 */
+export const AUTH_ISSUER = '3d-studio-auth'
+export const AUTH_TOKEN_TYPE_ACCESS = 'access'
+export const AUTH_TOKEN_TYPE_REFRESH = 'refresh'
+export const AUTH_AUDIENCE_API = '3d-studio-api'
+export const AUTH_AUDIENCE_MONITOR_API = '3d-studio-monitor-api'
+export const AUTH_AUDIENCES: readonly string[] = [AUTH_AUDIENCE_API, AUTH_AUDIENCE_MONITOR_API]
+/** 令牌有效期：Access 30 分钟，Refresh 7 天；刷新并发宽限 30 秒。 */
+export const AUTH_ACCESS_TOKEN_TTL_SECONDS = 1800
+export const AUTH_REFRESH_TOKEN_TTL_SECONDS = 604800
+export const AUTH_REFRESH_ROTATE_GRACE_SECONDS = 30
+export const AUTH_CLOCK_TOLERANCE_SECONDS = 30
+/** 邮箱与密码边界：前端表单校验、认证服务校验共用。 */
+export const AUTH_EMAIL_MAX_LENGTH = 254
+export const AUTH_PASSWORD_MIN_LENGTH = 12
+export const AUTH_PASSWORD_MAX_BYTES = 72
+/** 认证服务端点。 */
+export const AUTH_JWKS_PATH = `${API_PREFIX}/auth/.well-known/jwks.json`
+/** 多标签页登录态同步：web 与大屏共用一个 BroadcastChannel。 */
+export const AUTH_BROADCAST_CHANNEL = '3d-studio-auth'
+export const AUTH_BROADCAST_LOGIN = 'login'
+export const AUTH_BROADCAST_LOGOUT = 'logout'
+/** 会话到期时间同步：只传到期时间戳，不传输令牌本身。 */
+export const AUTH_BROADCAST_SESSION = 'session'
 
 /** 场景可见性枚举：校验、默认值与前端选项共用同一份来源。 */
 export const PROJECT_VISIBILITIES: readonly ProjectVisibility[] = ['private', 'public']

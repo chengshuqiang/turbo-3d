@@ -14,13 +14,13 @@ Apple Design Skill 是基于 Apple 公开 HIG 的项目内设计参考，不是 
 完整索引（读取顺序、全部 skill 清单、副本同步与新增登记规则）见
 [`skills/README.md`](./skills/README.md)。按本次改动所属项目加载：
 
-| 范围                                         | 必读                | 按需加载                                                                                   |
-| -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
-| 全仓任意改动                                 | `browser-3d-studio` | —                                                                                          |
-| 涉及 UI/UX                                   | 加 `apple-design`   | —                                                                                          |
-| `apps/web`                                   | 以上                | `element-plus-skills`（Element Plus 组件/主题/i18n）、`vueuse-functions`（`@vueuse/core`） |
-| `apps/monitor-dashboard`                     | 以上                | `ant-design-vue`（只对照 API；本项目是 React，禁止照搬 Vue 代码）                          |
-| `apps/api`、`apps/monitor-api`、`packages/*` | `browser-3d-studio` | —                                                                                          |
+| 范围                              | 必读                | 按需加载                                                                                   |
+| --------------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| 全仓任意改动                      | `browser-3d-studio` | —                                                                                          |
+| 涉及 UI/UX                        | 加 `apple-design`   | —                                                                                          |
+| `apps/frontend/web`               | 以上                | `element-plus-skills`（Element Plus 组件/主题/i18n）、`vueuse-functions`（`@vueuse/core`） |
+| `apps/frontend/monitor-dashboard` | 以上                | `ant-design-vue`（只对照 API；本项目是 React，禁止照搬 Vue 代码）                          |
+| `apps/backend/*`、`packages/*`    | `browser-3d-studio` | —                                                                                          |
 
 技术栈 skill 与其四份工具目录副本（`.agents`、`.claude`、`.codebuddy`、`.trae`）的维护要求以菜单为准。
 
@@ -35,11 +35,11 @@ Apple Design Skill 是基于 Apple 公开 HIG 的项目内设计参考，不是 
   请求、状态派生、事件编排等 TS 逻辑收敛到 `composables/`（Vue）或 `hooks/`（React）。
 - Monorepo：pnpm workspace + Turborepo；仅使用 `pnpm`，不要混用 npm/yarn。
 - API 契约唯一来源：`packages/shared`；前端与后端都从这里导入类型与边界常量。
-- 3D 只通过 `apps/web/src/three/*` 与 `use-scene-viewport` 访问；组件内不出现 `new THREE.*`。
+- 3D 只通过 `apps/frontend/web/src/three/*` 与 `use-scene-viewport` 访问；组件内不出现 `new THREE.*`。
 - 状态单向流动：`store → props → SceneManager`；3D 层上报对象选择与 Gizmo 拖动结束后的变换。
 - 持久化用 Node 内置 `node:sqlite`，禁止引入需本地编译的原生数据库驱动。
 - Express API 按 `modules/<module>` 分层；Routes/Controllers 不写 SQL，Services 不依赖 Express 请求对象，Repositories 集中持久化。
-- 认证使用 SQLite 服务端会话、HttpOnly Cookie、CSRF 校验和 bcrypt 密码哈希；禁止将认证信息写入 Web Storage 或日志，项目必须按用户 ID 隔离。
+- 认证统一走独立认证服务（`apps/backend/auth`）：Access JWT 只存前端内存，Refresh Token 仅走 HttpOnly Cookie，刷新/登出校验 Origin 与自定义请求头；密码用 bcrypt 哈希。禁止将认证信息写入 Web Storage 或日志，业务数据必须按 JWT `sub` 隔离。
 - 日志用 pino，禁止记录请求体、令牌与 Cookie。
 - 提交前必须通过 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`。
 - 修改完成后不要直接提交代码：禁止自动执行 `git commit`、`git push`，先汇报改动，交由人工确认后再提交。

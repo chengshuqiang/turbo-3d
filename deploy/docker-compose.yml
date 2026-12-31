@@ -1,22 +1,60 @@
 name: turbo-3d
 
 services:
+  auth:
+    image: ${IMAGE_PREFIX:-ghcr.io/chengshuqiang/turbo-3d}-auth:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '4020'
+      CORS_ORIGINS: ${WEB_ORIGIN:-http://localhost:8080}
+      DATA_DIR: /app/apps/backend/auth/data
+      LOG_DIR: /app/apps/backend/auth/logs
+      LOG_TO_FILE: 'true'
+      JWT_PRIVATE_KEY_PATH: /app/apps/backend/auth/keys/jwt-private.pem
+      JWT_PUBLIC_KEY_PATH: /app/apps/backend/auth/keys/jwt-public.pem
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+    volumes:
+      - auth-data:/app/apps/backend/auth/data
+      - auth-logs:/app/apps/backend/auth/logs
+      - auth-keys:/app/apps/backend/auth/keys
+    ports:
+      - '${AUTH_PORT:-4020}:4020'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4020/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   api:
     image: ${IMAGE_PREFIX:-ghcr.io/chengshuqiang/turbo-3d}-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: '4000'
       CORS_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
-      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in deploy/.env}
-      DATA_DIR: /app/apps/api/data
-      LOG_DIR: /app/apps/api/logs
+      DATA_DIR: /app/apps/backend/api/data
+      LOG_DIR: /app/apps/backend/api/logs
       LOG_TO_FILE: 'true'
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      # 只验签：公钥从认证服务的 JWKS 端点获取
+      JWT_JWKS_URL: http://auth:4020/api/v1/auth/.well-known/jwks.json
     volumes:
-      - api-data:/app/apps/api/data
-      - api-logs:/app/apps/api/logs
+      - api-data:/app/apps/backend/api/data
+      - api-logs:/app/apps/backend/api/logs
     ports:
       - '${API_PORT:-4000}:4000'
     healthcheck:
@@ -35,16 +73,21 @@ services:
   monitor-api:
     image: ${IMAGE_PREFIX:-ghcr.io/chengshuqiang/turbo-3d}-monitor-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
     environment:
       MONITOR_HOST: 0.0.0.0
       MONITOR_PORT: '4010'
       MONITOR_CORS_ORIGINS: ${WEB_ORIGIN:-http://localhost:8080}
-      MONITOR_QUERY_TOKEN: ${MONITOR_QUERY_TOKEN:?Set MONITOR_QUERY_TOKEN in deploy/.env}
-      MONITOR_DATA_DIR: /app/apps/monitor-api/data
-      MONITOR_LOG_DIR: /app/apps/monitor-api/logs
+      # 静态令牌可选：留空时只接受 JWT
+      MONITOR_QUERY_TOKEN: ${MONITOR_QUERY_TOKEN:-}
+      MONITOR_JWT_JWKS_URL: http://auth:4020/api/v1/auth/.well-known/jwks.json
+      MONITOR_DATA_DIR: /app/apps/backend/monitor-api/data
+      MONITOR_LOG_DIR: /app/apps/backend/monitor-api/logs
     volumes:
-      - monitor-data:/app/apps/monitor-api/data
-      - monitor-logs:/app/apps/monitor-api/logs
+      - monitor-data:/app/apps/backend/monitor-api/data
+      - monitor-logs:/app/apps/backend/monitor-api/logs
     ports:
       - '${MONITOR_PORT:-4010}:4010'
     healthcheck:
@@ -72,6 +115,9 @@ services:
       - '${WEB_PORT:-8080}:80'
 
 volumes:
+  auth-data:
+  auth-logs:
+  auth-keys:
   api-data:
   api-logs:
   monitor-data:

@@ -1,6 +1,6 @@
 # 监控系统架构与开发文档
 
-> 范围：`packages/monitor-sdk`、`packages/monitor-node`、`apps/monitor-api`、`apps/monitor-dashboard`
+> 范围：`packages/monitor-sdk`、`packages/monitor-node`、`apps/backend/monitor-api`、`apps/frontend/monitor-dashboard`
 > 状态：M1–M4 已落地；source map 反解与阈值告警仍待后续里程碑
 > 规范基准：`.trae/rules`（code-placement + frontend-business-rules）
 
@@ -110,7 +110,7 @@ flowchart LR
 
 ### 5.4 后端监控 SDK（新增 `packages/monitor-node`）
 
-- **定位**：嵌入 `apps/api` 等业务后端，采集服务端问题，上报 `monitor-api`。
+- **定位**：嵌入 `apps/backend/api`、`apps/backend/auth` 等业务后端，采集服务端问题，上报 `monitor-api`。
 - **采集项**：`uncaughtException`、`unhandledRejection`、Express 错误中间件（含 stack）、HTTP 请求耗时/状态码、慢请求、内存/CPU 指标；事件统一标记 `source: 'backend'`。
 - **形态**：独立包，复用 `monitor-api` 事件 schema 与 `packages/shared` 契约；与浏览器 SDK 采集器完全不同，不混入同一包。
 
@@ -173,7 +173,7 @@ MonitorEvent {
 | M1   | 页面上下文（title/完整 url）+ `traceId`/`sessionId` 注入 + 错误分组增强 + React 框架支持 + 采样豁免错误事件           | SDK 事件上下文 | 已完成                              |
 | M2   | 服务端聚合接口 + 存储按日轮转/保留策略 + 上报按 IP 限流                                                               | 聚合 API       | 已完成                              |
 | M3   | 前后端错误分页（头部菜单）、错误详情高亮、多维分布（浏览器/设备/页面/错误类型）、慢接口排行、环比对比、大屏自监控接入 | Dashboard 交互 | 已完成                              |
-| M4   | 后端 Node SDK（嵌入 apps/api）+ 慢请求与进程指标                                                                      | 生产化能力     | 已完成（source map 反解与告警待补） |
+| M4   | 后端 Node SDK（嵌入 apps/backend/api）+ 慢请求与进程指标                                                              | 生产化能力     | 已完成（source map 反解与告警待补） |
 
 ## 10. 工程规范
 

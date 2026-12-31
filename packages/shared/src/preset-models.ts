@@ -1,7 +1,7 @@
 /**
  * 内置预设模型清单。
  *
- * 预设模型是随前端静态发布的 GLB 文件（`apps/web/public/models/presets`），
+ * 预设模型是随前端静态发布的 GLB 文件（`apps/frontend/web/public/models/presets`），
  * 添加后生成 `presetMesh` 对象：与导入模型一样引用外部 GLB 资源，但不属于
  * 任何项目的上传资源，因此用 `presetId` 而不是 `assetId` 标识。
  *
