@@ -36,6 +36,16 @@ export function sanitizeText(value: unknown, maxLength = MAX_TEXT_LENGTH): strin
 }
 
 /**
+ * 链路标识（sessionId / traceId）：SDK 自己生成的随机关联 ID，
+ * 只做字符白名单与长度截断；不能走 `sanitizeText`，否则 UUID 会被当作敏感信息脱敏。
+ */
+export function sanitizeLinkId(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const cleaned = value.trim().replace(/[^A-Za-z0-9_-]/g, '')
+  return cleaned ? cleaned.slice(0, maxLength) : undefined
+}
+
+/**
  * 完整 URL：保留查询串与 hash 便于定位问题，只把已知敏感值替换为 `[redacted]`。
  * 与 `sanitizeText` 的差别是不砍掉 query / hash。
  */

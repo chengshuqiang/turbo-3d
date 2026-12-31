@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BrowserMonitor } from '../src/core/browser-monitor.ts'
+import { createEvent } from '../src/core/event-factory.ts'
 import { createDeviceProfile } from '../src/utils/device.ts'
 import type {
   MonitorEvent,
@@ -461,5 +462,37 @@ describe('device fingerprint', () => {
     expect(device.colorDepth).toBeUndefined()
     expect(device.hardwareConcurrency).toBeUndefined()
     expect(device.touch).toBe(true)
+  })
+})
+
+describe('createEvent link identifiers', () => {
+  const context = { source: 'frontend' as const, appName: 'studio-web', environment: 'test' }
+
+  it('keeps sessionId and traceId instead of redacting them as UUIDs', () => {
+    const event = createEvent(
+      { category: 'custom', custom: { name: 'click' } },
+      context,
+      undefined,
+      {
+        sessionId: '3f4d2c1a-9b8e-4d7c-8a1b-2c3d4e5f6a7b',
+        traceId: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      },
+    )
+
+    expect(event.sessionId).toBe('3f4d2c1a-9b8e-4d7c-8a1b-2c3d4e5f6a7b')
+    expect(event.traceId).toBe('a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d')
+    expect(event.sessionId).not.toBe('[redacted]')
+  })
+
+  it('strips unsafe characters from link identifiers', () => {
+    const event = createEvent(
+      { category: 'custom', custom: { name: 'click' } },
+      context,
+      undefined,
+      { sessionId: 'abc/<script>', traceId: '' },
+    )
+
+    expect(event.sessionId).toBe('abcscript')
+    expect(event.traceId).toBeUndefined()
   })
 })

@@ -11,7 +11,13 @@ import type { MonitorError, MonitorEvent, TrackEvent } from '../types/event.ts'
 import type { EventFactoryContext, EventRuntimeContext } from '../types/runtime.ts'
 import type { PageSessionView } from '../types/session.ts'
 import { createEventId } from '../utils/id.ts'
-import { sanitizeCustom, sanitizePage, sanitizeStack, sanitizeText } from '../utils/privacy.ts'
+import {
+  sanitizeCustom,
+  sanitizeLinkId,
+  sanitizePage,
+  sanitizeStack,
+  sanitizeText,
+} from '../utils/privacy.ts'
 import { clampDuration } from '../utils/time.ts'
 
 /** 把业务入参转换为可上报事件，所有可变文本在这里完成清洗。 */
@@ -33,9 +39,9 @@ export function createEvent(
   if (context.device) event.device = context.device
   const release = sanitizeText(context.release, MAX_RELEASE_LENGTH)
   if (release) event.release = release
-  const sessionId = sanitizeText(runtime.sessionId, MAX_SESSION_ID_LENGTH)
+  const sessionId = sanitizeLinkId(runtime.sessionId, MAX_SESSION_ID_LENGTH)
   if (sessionId) event.sessionId = sessionId
-  const traceId = sanitizeText(runtime.traceId, MAX_TRACE_ID_LENGTH)
+  const traceId = sanitizeLinkId(runtime.traceId, MAX_TRACE_ID_LENGTH)
   if (traceId) event.traceId = traceId
 
   const page = sanitizePage(input.page, session)
