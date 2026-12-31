@@ -18,7 +18,7 @@ dist-ssr/
 apps/backend/api/logs/
 # apps/backend/auth/data/
 apps/backend/auth/logs/
-# apps/backend/auth/keys/
+apps/backend/auth/keys/
 apps/backend/monitor-api/data/
 apps/backend/monitor-api/logs/
 data/
