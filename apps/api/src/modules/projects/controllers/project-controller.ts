@@ -1,9 +1,10 @@
 import type { Request, RequestHandler } from 'express'
 import type { Logger } from 'pino'
-import { DEFAULT_PAGE_SIZE, DEFAULT_PROJECT_LIST_SCOPE } from '@3d-studio/shared'
+import { DEFAULT_PAGE_SIZE, DEFAULT_PROJECT_LIST_SCOPE, toPageMeta } from '@3d-studio/shared'
 import type { ProjectListResponse } from '@3d-studio/shared'
 import { ApiError } from '@/common/api-error'
-import { HTTP_STATUS_CREATED, HTTP_STATUS_NO_CONTENT } from '@/common/constant'
+import { successBody } from '@/common/api-response'
+import { HTTP_STATUS_CREATED, HTTP_STATUS_OK } from '@/common/constant'
 import {
   createProjectSchema,
   listProjectsQuerySchema,
@@ -12,8 +13,6 @@ import {
 import { parseOrThrow } from '@/common/validation'
 import type { ProjectService } from '@/modules/projects/services/project-service'
 import type { ProjectControllerDeps } from '@/modules/projects/types'
-
-const HTTP_STATUS_OK = 200
 
 function getProjectId(req: Request): string {
   const { id } = req.params
@@ -50,7 +49,10 @@ export class ProjectController {
       offset,
       scope: query.scope ?? DEFAULT_PROJECT_LIST_SCOPE,
     })
-    const body: ProjectListResponse = { items, total, limit, offset }
+    const body: ProjectListResponse = successBody({
+      list: items,
+      page: toPageMeta(total, offset, limit),
+    })
     res.status(HTTP_STATUS_OK).json(body)
   }
 
@@ -61,14 +63,14 @@ export class ProjectController {
       { requestId: String(req.id), projectId: project.id, objectCount: project.objectCount },
       'project.created',
     )
-    res.status(HTTP_STATUS_CREATED).json(project)
+    res.status(HTTP_STATUS_CREATED).json(successBody(project))
   }
 
   /** 读取单个项目：自己的项目或他人公开的项目；写入类端点仍只允许所有者。 */
   readonly findById: RequestHandler = (req, res) => {
     res
       .status(HTTP_STATUS_OK)
-      .json(this.service.findViewableById(getProjectId(req), getUserId(req)))
+      .json(successBody(this.service.findViewableById(getProjectId(req), getUserId(req))))
   }
 
   readonly update: RequestHandler = (req, res) => {
@@ -78,7 +80,7 @@ export class ProjectController {
       { requestId: String(req.id), projectId: project.id, objectCount: project.objectCount },
       'project.updated',
     )
-    res.status(HTTP_STATUS_OK).json(project)
+    res.status(HTTP_STATUS_OK).json(successBody(project))
   }
 
   readonly duplicate: RequestHandler = (req, res) => {
@@ -93,13 +95,13 @@ export class ProjectController {
       },
       'project.duplicated',
     )
-    res.status(HTTP_STATUS_CREATED).json(project)
+    res.status(HTTP_STATUS_CREATED).json(successBody(project))
   }
 
   readonly remove: RequestHandler = (req, res) => {
     const id = getProjectId(req)
     this.service.remove(id, getUserId(req))
     this.logger.info({ requestId: String(req.id), projectId: id }, 'project.deleted')
-    res.status(HTTP_STATUS_NO_CONTENT).end()
+    res.status(HTTP_STATUS_OK).json(successBody(null))
   }
 }

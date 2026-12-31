@@ -100,7 +100,7 @@ export async function createAuthenticatedAgent(
 ): Promise<{ agent: ReturnType<typeof request.agent>; csrfToken: string }> {
   const agent = request.agent(app)
   const csrfResponse = await agent.get(`${API_PREFIX}/auth/csrf`).expect(200)
-  const csrfToken = (csrfResponse.body as { csrfToken: string }).csrfToken
+  const csrfToken = (csrfResponse.body as { data: { csrfToken: string } }).data.csrfToken
   const registration = await agent
     .post(`${API_PREFIX}/auth/register`)
     .set(AUTH_CSRF_HEADER_NAME, csrfToken)
@@ -109,6 +109,6 @@ export async function createAuthenticatedAgent(
 
   return {
     agent,
-    csrfToken: (registration.body as { csrfToken: string }).csrfToken,
+    csrfToken: (registration.body as { data: { csrfToken: string } }).data.csrfToken,
   }
 }

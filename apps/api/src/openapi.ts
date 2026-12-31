@@ -31,11 +31,15 @@ const projectResponseSchema = projectSummarySchema.extend({
   camera: cameraSchema.nullable(),
 })
 
+const pageMetaSchema = z.strictObject({
+  totalPage: z.number().int().nonnegative(),
+  curPage: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+})
+
 const projectListResponseSchema = z.strictObject({
-  items: z.array(projectSummarySchema),
-  total: z.number().int().nonnegative(),
-  limit: z.number().int().positive(),
-  offset: z.number().int().nonnegative(),
+  list: z.array(projectSummarySchema),
+  page: pageMetaSchema,
 })
 
 const authUserSchema = z.strictObject({
@@ -63,37 +67,47 @@ const generationTaskResponseSchema = z.strictObject({
   sourceAssetIds: z.array(uuidSchema),
 })
 const errorResponseSchema = z.strictObject({
-  error: z.strictObject({
-    code: z.enum([
-      'VALIDATION_ERROR',
-      'NOT_FOUND',
-      'PAYLOAD_TOO_LARGE',
-      'MALFORMED_JSON',
-      'INTERNAL_ERROR',
-      'UNAUTHORIZED',
-      'CONFLICT',
-      'CSRF_INVALID',
-      'RATE_LIMITED',
-    ]),
-    message: z.string(),
+  data: z.strictObject({
     details: z.array(z.strictObject({ path: z.string(), message: z.string() })).optional(),
     requestId: z.string().optional(),
   }),
+  msg: z.string(),
+  code: z.number().int(),
 })
 
 const schemaRef = (name: string) => ({ $ref: `#/components/schemas/${name}` })
+/** 成功响应统一外壳：data + msg + code。 */
+const envelopeSchema = (dataSchema: unknown) => ({
+  type: 'object',
+  required: ['data', 'msg', 'code'],
+  properties: {
+    data: dataSchema,
+    msg: { type: 'string' },
+    code: { type: 'integer' },
+  },
+})
 const jsonResponse = (description: string, schemaName: string) => ({
   description,
-  content: { 'application/json': { schema: schemaRef(schemaName) } },
+  content: { 'application/json': { schema: envelopeSchema(schemaRef(schemaName)) } },
+})
+/** 无业务数据的成功响应（如删除）仍返回外壳，data 为 null。 */
+const emptyResponse = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: envelopeSchema({ type: 'null' }) } },
+})
+/** 失败响应完整外壳，data 承载字段明细与请求 ID。 */
+const errorResponse = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: schemaRef('ApiErrorBody') } },
 })
 const errorResponses = {
-  '400': jsonResponse('请求参数或文件格式校验失败', 'ApiErrorBody'),
-  '401': jsonResponse('未登录或会话已失效', 'ApiErrorBody'),
-  '403': jsonResponse('CSRF 校验失败', 'ApiErrorBody'),
-  '404': jsonResponse('资源不存在或无权访问', 'ApiErrorBody'),
-  '413': jsonResponse('请求体或文件超过大小限制', 'ApiErrorBody'),
-  '429': jsonResponse('认证请求频率超限', 'ApiErrorBody'),
-  '500': jsonResponse('服务器内部错误', 'ApiErrorBody'),
+  '400': errorResponse('请求参数或文件格式校验失败'),
+  '401': errorResponse('未登录或会话已失效'),
+  '403': errorResponse('CSRF 校验失败'),
+  '404': errorResponse('资源不存在或无权访问'),
+  '413': errorResponse('请求体或文件超过大小限制'),
+  '429': errorResponse('认证请求频率超限'),
+  '500': errorResponse('服务器内部错误'),
 }
 const sessionAndCsrf = [{ sessionCookie: [], csrfToken: [] }]
 const sessionOnly = [{ sessionCookie: [] }]
@@ -161,7 +175,7 @@ export const API_OPENAPI_DOCUMENT = {
           '201': jsonResponse('账户创建成功', 'AuthSessionResponse'),
           '400': errorResponses['400'],
           '403': errorResponses['403'],
-          '409': jsonResponse('邮箱已注册', 'ApiErrorBody'),
+          '409': errorResponse('邮箱已注册'),
           '429': errorResponses['429'],
         },
       },
@@ -189,7 +203,7 @@ export const API_OPENAPI_DOCUMENT = {
         summary: '销毁当前服务端会话',
         security: sessionAndCsrf,
         responses: {
-          '204': { description: '会话已销毁' },
+          '200': emptyResponse('会话已销毁'),
           '403': errorResponses['403'],
         },
       },
@@ -287,7 +301,7 @@ export const API_OPENAPI_DOCUMENT = {
         summary: '删除项目及其资源',
         security: sessionAndCsrf,
         responses: {
-          '204': { description: '项目已删除' },
+          '200': emptyResponse('项目已删除'),
           '401': errorResponses['401'],
           '403': errorResponses['403'],
           '404': errorResponses['404'],

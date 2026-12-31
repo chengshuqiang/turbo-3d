@@ -1,3 +1,4 @@
+import type { ApiResponse } from '@3d-studio/shared'
 import { EVENT_CATEGORIES, QUERY_PAGE_LIMIT } from '@/constants'
 import type {
   ErrorPayload,
@@ -57,11 +58,12 @@ async function requestJson(config: MonitorClientConfig, endpoint: URL): Promise<
     const payload = await readErrorPayload(response)
     throw new MonitorRequestError(
       response.status,
-      payload.error?.code ?? 'UNKNOWN',
-      payload.error?.message ?? `查询失败（HTTP ${response.status}）`,
+      String(payload.code ?? 'UNKNOWN'),
+      payload.msg ?? `查询失败（HTTP ${response.status}）`,
     )
   }
-  return (await response.json()) as unknown
+  const body = (await response.json()) as ApiResponse<unknown>
+  return body.data
 }
 
 export async function queryEvents(

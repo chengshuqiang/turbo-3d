@@ -3,12 +3,8 @@ import type { Request, RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import type { AuthSessionResponse, CsrfTokenResponse } from '@3d-studio/shared'
 import { ApiError } from '@/common/api-error'
-import {
-  AUTH_SESSION_COOKIE_NAME,
-  HTTP_STATUS_CREATED,
-  HTTP_STATUS_NO_CONTENT,
-  HTTP_STATUS_OK,
-} from '@/common/constant'
+import { successBody } from '@/common/api-response'
+import { AUTH_SESSION_COOKIE_NAME, HTTP_STATUS_CREATED, HTTP_STATUS_OK } from '@/common/constant'
 import { parseOrThrow } from '@/common/validation'
 import { authCredentialsSchema } from '@/modules/auth/dto/auth-dto'
 import type { AuthService } from '@/modules/auth/services/auth-service'
@@ -80,7 +76,7 @@ export class AuthController {
       await saveSession(req)
     }
     const body: CsrfTokenResponse = { csrfToken: req.session.csrfToken }
-    res.status(HTTP_STATUS_OK).json(body)
+    res.status(HTTP_STATUS_OK).json(successBody(body))
   }
 
   readonly register: RequestHandler = async (req, res) => {
@@ -89,7 +85,7 @@ export class AuthController {
     await this.startAuthenticatedSession(req, user.id)
     this.securityLogger.info({ requestId: req.id }, 'auth.registration.succeeded')
     const body: AuthSessionResponse = { user, csrfToken: getUserCsrfToken(req) }
-    res.status(HTTP_STATUS_CREATED).json(body)
+    res.status(HTTP_STATUS_CREATED).json(successBody(body))
   }
 
   readonly login: RequestHandler = async (req, res) => {
@@ -98,7 +94,7 @@ export class AuthController {
     await this.startAuthenticatedSession(req, user.id)
     this.securityLogger.info({ requestId: req.id }, 'auth.login.succeeded')
     const body: AuthSessionResponse = { user, csrfToken: getUserCsrfToken(req) }
-    res.status(HTTP_STATUS_OK).json(body)
+    res.status(HTTP_STATUS_OK).json(successBody(body))
   }
 
   readonly me: RequestHandler = async (req, res) => {
@@ -108,7 +104,7 @@ export class AuthController {
       await saveSession(req)
     }
     const body: AuthSessionResponse = { user, csrfToken: getUserCsrfToken(req) }
-    res.status(HTTP_STATUS_OK).json(body)
+    res.status(HTTP_STATUS_OK).json(successBody(body))
   }
 
   readonly logout: RequestHandler = async (req, res) => {
@@ -120,7 +116,7 @@ export class AuthController {
       secure: this.secureCookies,
       path: '/',
     })
-    res.status(HTTP_STATUS_NO_CONTENT).end()
+    res.status(HTTP_STATUS_OK).json(successBody(null))
   }
 
   private async startAuthenticatedSession(req: Request, userId: string): Promise<void> {

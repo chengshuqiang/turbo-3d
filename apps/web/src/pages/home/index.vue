@@ -11,13 +11,11 @@ import {
   GALLERY_EMPTY_DESCRIPTION,
   GALLERY_EMPTY_TITLE,
   GALLERY_TITLE,
-  GALLERY_TOTAL_PREFIX,
-  GALLERY_TOTAL_SUFFIX,
 } from '@/pages/home/constant'
 
 const {
   projects,
-  total,
+  totalPage,
   page,
   pageSize,
   isLoading,
@@ -92,8 +90,6 @@ function handleRemove(project: ProjectSummary): void {
         </div>
       </section>
 
-      <p class="home__count">{{ GALLERY_TOTAL_PREFIX }} {{ total }} {{ GALLERY_TOTAL_SUFFIX }}</p>
-
       <el-alert
         v-if="error"
         class="home__error"
@@ -132,13 +128,13 @@ function handleRemove(project: ProjectSummary): void {
         </div>
       </div>
 
-      <div v-if="total > pageSize" class="home__pagination">
+      <div v-if="totalPage > 1" class="home__pagination">
         <el-pagination
           :current-page="page"
           :page-size="pageSize"
           :page-sizes="[...PAGE_SIZE_OPTIONS]"
-          :total="total"
-          layout="total, sizes, prev, pager, next"
+          :total="totalPage * pageSize"
+          layout="sizes, prev, pager, next"
           background
           @current-change="(next: number) => changePage(next, pageSize)"
           @size-change="(size: number) => changePage(1, size)"
@@ -188,11 +184,6 @@ function handleRemove(project: ProjectSummary): void {
   display: flex;
   gap: var(--app-space-xs);
   flex: 0 0 auto;
-}
-
-.home__count {
-  color: var(--app-text-secondary);
-  font-size: var(--app-font-xs);
 }
 
 .home__error {

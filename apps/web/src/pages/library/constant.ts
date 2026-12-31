@@ -5,7 +5,7 @@
 /** 页面标题与统计。 */
 export const LIBRARY_TITLE = '资源库'
 export const LIBRARY_TOTAL_PREFIX = '共'
-export const LIBRARY_TOTAL_SUFFIX = '个公开场景'
+export const LIBRARY_TOTAL_SUFFIX = '页'
 
 /** 空状态。 */
 export const LIBRARY_EMPTY_TITLE = '还没有公开的场景'

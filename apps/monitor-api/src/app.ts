@@ -70,7 +70,7 @@ export function createApp(options: AppOptions): MonitorApp {
   app.use((request, response) => {
     response
       .status(404)
-      .json(errorBody(requestIds.get(request), 'NOT_FOUND', `Route not found: ${request.method}`))
+      .json(errorBody(requestIds.get(request), `Route not found: ${request.method}`, 404))
   })
 
   app.use(errorHandler({ requestIds, record }))

@@ -3,7 +3,7 @@ import type {
   CreateGenerationTaskInput,
   GenerationTaskResponse,
   Project,
-  ProjectListResponse,
+  ProjectListData,
   SceneAssetResponse,
   UpdateProjectInput,
 } from '@3d-studio/shared'
@@ -53,8 +53,8 @@ export async function fetchProjectGenerationTask(
 }
 
 /** 分页查询项目列表（按更新时间倒序）。 */
-export async function fetchProjectList(query: ProjectListQuery): Promise<ProjectListResponse> {
-  const { data } = await httpClient.get<ProjectListResponse>(PROJECTS_PATH, {
+export async function fetchProjectList(query: ProjectListQuery): Promise<ProjectListData> {
+  const { data } = await httpClient.get<ProjectListData>(PROJECTS_PATH, {
     params: { limit: query.limit, offset: query.offset, scope: query.scope },
   })
   return data
@@ -81,7 +81,7 @@ export async function updateProject(
   return data
 }
 
-/** 删除项目。成功时后端返回 204，无响应体。 */
+/** 删除项目。成功时 data 为 null。 */
 export async function deleteProject(projectId: string): Promise<void> {
   await httpClient.delete(`${PROJECTS_PATH}/${projectId}`)
 }

@@ -34,6 +34,21 @@ describe('normalizeBaseUrl', () => {
       expect(response.config.headers.get(AUTH_CSRF_HEADER_NAME)).toBe('csrf-in-memory')
     })
 
+    it('解包统一响应外壳，调用方直接拿到业务数据', async () => {
+      const adapter: AxiosAdapter = async (config) => ({
+        config,
+        data: { data: { ok: true }, msg: '操作成功', code: 200 },
+        headers: new AxiosHeaders(),
+        status: 200,
+        statusText: 'OK',
+      })
+      httpClient.defaults.adapter = adapter
+
+      const response = await httpClient.get('/test')
+
+      expect(response.data).toEqual({ ok: true })
+    })
+
     it('does not attach a CSRF header to safe reads', async () => {
       const adapter: AxiosAdapter = async (config) => ({
         config,

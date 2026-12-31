@@ -176,13 +176,39 @@ export interface Project extends ProjectSummary {
   camera: CameraState | null
 }
 
-/** 分页列表响应。 */
-export interface ProjectListResponse {
-  items: ProjectSummary[]
-  total: number
-  limit: number
-  offset: number
+/**
+ * 统一响应外壳：成功与失败共用同一结构。
+ *
+ * data 承载业务数据；失败时承载错误上下文（字段明细与请求 ID）。
+ * msg 是可直接展示的提示文案，code 是业务状态码。
+ */
+export interface ApiResponse<T> {
+  data: T
+  msg: string
+  code: number
 }
+
+/** 分页元信息。 */
+export interface ApiPageMeta {
+  totalPage: number
+  curPage: number
+  pageSize: number
+}
+
+/** 分页数据体：当前页列表 + 分页信息。 */
+export interface ApiPageData<T> {
+  list: T[]
+  page: ApiPageMeta
+}
+
+/** 分页响应外壳。 */
+export type ApiPageResponse<T> = ApiResponse<ApiPageData<T>>
+
+/** 分页项目列表的业务数据体（前端解包后直接使用）。 */
+export type ProjectListData = ApiPageData<ProjectSummary>
+
+/** 分页项目列表响应。 */
+export type ProjectListResponse = ApiPageResponse<ProjectSummary>
 
 /** 创建项目入参。所有字段由后端校验并填充默认值。 */
 export interface CreateProjectInput {
@@ -204,33 +230,20 @@ export interface UpdateProjectInput {
   visibility?: ProjectVisibility
 }
 
-/** 统一的错误码，前端可据此做差异化提示。 */
-export type ApiErrorCode =
-  | 'VALIDATION_ERROR'
-  | 'NOT_FOUND'
-  | 'PAYLOAD_TOO_LARGE'
-  | 'MALFORMED_JSON'
-  | 'INTERNAL_ERROR'
-  | 'UNAUTHORIZED'
-  | 'CONFLICT'
-  | 'CSRF_INVALID'
-  | 'RATE_LIMITED'
-
 /** 字段级校验错误明细。 */
 export interface ApiErrorDetail {
   path: string
   message: string
 }
 
-/** 所有非 2xx 响应的统一结构。 */
-export interface ApiErrorBody {
-  error: {
-    code: ApiErrorCode
-    message: string
-    details?: ApiErrorDetail[]
-    requestId?: string
-  }
+/** 失败响应在 data 中承载的上下文。 */
+export interface ApiErrorData {
+  details?: ApiErrorDetail[]
+  requestId?: string
 }
+
+/** 所有非 2xx 响应的统一结构：code 为 HTTP 状态码，msg 为可读提示。 */
+export type ApiErrorBody = ApiResponse<ApiErrorData>
 
 /** 健康检查响应。 */
 export interface HealthResponse {

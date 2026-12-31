@@ -9,6 +9,11 @@ import type { TestContext } from './helpers/create-test-context.ts'
 
 const PROJECTS_URL = `${API_PREFIX}/projects`
 
+/** 从统一响应外壳中取出业务数据。 */
+function dataOf<T>(response: { body: unknown }): T {
+  return (response.body as { data: T }).data
+}
+
 function createValidGlb(nodeCount = 0): Buffer {
   const json = Buffer.from(
     JSON.stringify({
@@ -80,7 +85,7 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '模型项目' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const glb = createValidGlb()
 
     const upload = await owner.agent
@@ -89,7 +94,7 @@ describe('project file assets API', () => {
       .set('Content-Type', 'model/gltf-binary')
       .send(glb)
       .expect(201)
-    const asset = upload.body as { id: string; format: string; size: number }
+    const asset = dataOf<{ id: string; format: string; size: number }>(upload)
     expect(asset.format).toBe('glb')
     expect(asset.size).toBe(glb.length)
 
@@ -128,14 +133,14 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '带模型的项目' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const upload = await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/assets`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .set('Content-Type', 'model/gltf-binary')
       .send(createValidGlb())
       .expect(201)
-    const asset = upload.body as { id: string }
+    const asset = dataOf<{ id: string }>(upload)
     await owner.agent
       .put(`${PROJECTS_URL}/${project.id}`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
@@ -162,7 +167,7 @@ describe('project file assets API', () => {
       .post(`${PROJECTS_URL}/${project.id}/duplicate`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .expect(201)
-    const copy = copied.body as Project
+    const copy = dataOf<Project>(copied)
 
     await owner.agent.get(`${PROJECTS_URL}/${copy.id}/assets/${asset.id}`).expect(200)
 
@@ -170,7 +175,7 @@ describe('project file assets API', () => {
     await owner.agent
       .delete(`${PROJECTS_URL}/${project.id}`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
-      .expect(204)
+      .expect(200)
     await owner.agent.get(`${PROJECTS_URL}/${copy.id}/assets/${asset.id}`).expect(200)
   })
 
@@ -180,7 +185,7 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '损坏文件测试' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/assets`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
@@ -228,7 +233,7 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '资源清理测试' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/assets`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
@@ -241,7 +246,7 @@ describe('project file assets API', () => {
     await owner.agent
       .delete(`${PROJECTS_URL}/${project.id}`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
-      .expect(204)
+      .expect(200)
     expect(fs.existsSync(projectAssets)).toBe(false)
   })
 
@@ -251,14 +256,14 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '生成任务测试' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const image = await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/assets`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .set('Content-Type', 'image/png')
       .send(createValidPng())
       .expect(201)
-    const assetId = (image.body as { id: string }).id
+    const assetId = dataOf<{ id: string }>(image).id
     const response = await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/generations`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
@@ -268,14 +273,18 @@ describe('project file assets API', () => {
         topAssetId: assetId,
       })
       .expect(201)
-    expect(response.body.status).toBe('failed')
-    expect(response.body.message).toContain('尚未配置真实')
-    expect(response.body.sourceAssetIds).toEqual([assetId, assetId, assetId])
-    const taskId = response.body.id as string
+    expect(dataOf<{ status: string }>(response).status).toBe('failed')
+    expect(dataOf<{ message: string }>(response).message).toContain('尚未配置真实')
+    expect(dataOf<{ sourceAssetIds: string[] }>(response).sourceAssetIds).toEqual([
+      assetId,
+      assetId,
+      assetId,
+    ])
+    const taskId = dataOf<{ id: string }>(response).id
     const task = await owner.agent
       .get(`${PROJECTS_URL}/${project.id}/generations/${taskId}`)
       .expect(200)
-    expect(task.body.status).toBe('failed')
+    expect(dataOf<{ status: string }>(task).status).toBe('failed')
   })
 
   it('serves public project assets to other users but keeps uploads owner-only', async () => {
@@ -284,14 +293,14 @@ describe('project file assets API', () => {
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .send({ name: '公开模型' })
       .expect(201)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const upload = await owner.agent
       .post(`${PROJECTS_URL}/${project.id}/assets`)
       .set(AUTH_CSRF_HEADER_NAME, owner.csrfToken)
       .set('Content-Type', 'model/gltf-binary')
       .send(createValidGlb())
       .expect(201)
-    const asset = upload.body as { id: string }
+    const asset = dataOf<{ id: string }>(upload)
 
     const viewer = await createAuthenticatedAgent(context.app, 'asset-viewer@example.test')
     await viewer.agent.get(`${PROJECTS_URL}/${project.id}/assets/${asset.id}`).expect(404)

@@ -65,7 +65,7 @@ const library = useProjectLibrary({
 
 const {
   projects,
-  total,
+  totalPage,
   page,
   pageSize,
   isLoadingList,
@@ -253,7 +253,7 @@ useUnsavedChangesGuard(isDirty)
     <ProjectLibraryDrawer
       v-model="isLibraryOpen"
       :projects="projects"
-      :total="total"
+      :total-page="totalPage"
       :page="page"
       :page-size="pageSize"
       :loading="isLoadingList"

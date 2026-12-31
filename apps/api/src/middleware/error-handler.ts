@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import type { Logger } from 'pino'
 import { ZodError } from 'zod'
-import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
+import type { ApiErrorBody, ApiErrorDetail } from '@3d-studio/shared'
 import { ApiError } from '@/common/api-error'
 import { toErrorDetails } from '@/common/validation'
 import type { BodyParserError } from '@/middleware/types'
@@ -19,25 +19,25 @@ function isBodyParserError(error: unknown): error is BodyParserError {
   return error instanceof Error && typeof (error as BodyParserError).type === 'string'
 }
 
-/** 组装统一错误响应体，可选字段按需附加。 */
+/** 组装统一失败响应：msg 放可读提示，data 承载字段明细与请求 ID，code 用 HTTP 状态码。 */
 function buildErrorBody(
-  code: ApiErrorCode,
+  status: number,
   message: string,
   requestId: string | undefined,
   details?: ApiErrorDetail[],
 ): ApiErrorBody {
-  const error: ApiErrorBody['error'] = { code, message }
+  const data: ApiErrorBody['data'] = {}
   if (details && details.length > 0) {
-    error.details = details
+    data.details = details
   }
   if (requestId) {
-    error.requestId = requestId
+    data.requestId = requestId
   }
-  return { error }
+  return { data, msg: message, code: status }
 }
 
 /**
- * 统一错误处理：把各类异常转换为 `ApiErrorBody`。
+ * 统一错误处理：把各类异常转换为统一响应外壳。
  * 5xx 记录完整堆栈；4xx 只记录摘要，且始终不打印请求体与请求头，避免敏感数据落盘。
  */
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
@@ -56,34 +56,43 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     }
 
     if (error instanceof ApiError) {
-      log.warn({ code: error.code, status: error.status }, 'request.failed')
-      write(error.status, buildErrorBody(error.code, error.message, requestId, error.details))
+      log.warn({ status: error.status }, 'request.failed')
+      write(error.status, buildErrorBody(error.status, error.message, requestId, error.details))
       return
     }
 
     if (error instanceof ZodError) {
-      log.warn({ code: 'VALIDATION_ERROR' }, 'request.failed')
+      log.warn({ status: HTTP_STATUS_VALIDATION_ERROR }, 'request.failed')
       write(
         HTTP_STATUS_VALIDATION_ERROR,
-        buildErrorBody('VALIDATION_ERROR', '请求参数校验失败', requestId, toErrorDetails(error)),
+        buildErrorBody(
+          HTTP_STATUS_VALIDATION_ERROR,
+          '请求参数校验失败',
+          requestId,
+          toErrorDetails(error),
+        ),
       )
       return
     }
 
     if (isBodyParserError(error)) {
       if (error.type === BODY_PARSER_TOO_LARGE) {
-        log.warn({ code: 'PAYLOAD_TOO_LARGE' }, 'request.failed')
+        log.warn({ status: HTTP_STATUS_PAYLOAD_TOO_LARGE }, 'request.failed')
         write(
           HTTP_STATUS_PAYLOAD_TOO_LARGE,
-          buildErrorBody('PAYLOAD_TOO_LARGE', '请求体过大，请精简项目内容后重试', requestId),
+          buildErrorBody(
+            HTTP_STATUS_PAYLOAD_TOO_LARGE,
+            '请求体过大，请精简项目内容后重试',
+            requestId,
+          ),
         )
         return
       }
       if (error.type === BODY_PARSER_MALFORMED_JSON) {
-        log.warn({ code: 'MALFORMED_JSON' }, 'request.failed')
+        log.warn({ status: HTTP_STATUS_VALIDATION_ERROR }, 'request.failed')
         write(
           HTTP_STATUS_VALIDATION_ERROR,
-          buildErrorBody('MALFORMED_JSON', '请求体不是合法的 JSON', requestId),
+          buildErrorBody(HTTP_STATUS_VALIDATION_ERROR, '请求体不是合法的 JSON', requestId),
         )
         return
       }
@@ -92,7 +101,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     log.error({ err: error }, 'request.failed.unhandled')
     write(
       HTTP_STATUS_INTERNAL_ERROR,
-      buildErrorBody('INTERNAL_ERROR', '服务器内部错误，请稍后重试', requestId),
+      buildErrorBody(HTTP_STATUS_INTERNAL_ERROR, '服务器内部错误，请稍后重试', requestId),
     )
   }
 }
@@ -103,6 +112,8 @@ export function createNotFoundHandler(): RequestHandler {
     const requestId = typeof req.id === 'string' ? req.id : undefined
     res
       .status(HTTP_STATUS_NOT_FOUND)
-      .json(buildErrorBody('NOT_FOUND', `接口不存在：${req.method} ${req.path}`, requestId))
+      .json(
+        buildErrorBody(HTTP_STATUS_NOT_FOUND, `接口不存在：${req.method} ${req.path}`, requestId),
+      )
   }
 }

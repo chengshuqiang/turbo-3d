@@ -20,7 +20,6 @@ export type {
 export type {
   AccessLogOptions,
   AppOptions,
-  ErrorBody,
   ErrorHandlerOptions,
   EventRouterOptions,
   LogRecorder,

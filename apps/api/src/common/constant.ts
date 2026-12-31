@@ -58,7 +58,6 @@ export const EXIT_CODE_OK = 0
 export const EXIT_CODE_FAILURE = 1
 export const HTTP_STATUS_OK = 200
 export const HTTP_STATUS_CREATED = 201
-export const HTTP_STATUS_NO_CONTENT = 204
 
 /** 路由片段，与 shared 的 API_PREFIX 拼接成最终路径。 */
 export const HEALTH_ROUTE = '/health'

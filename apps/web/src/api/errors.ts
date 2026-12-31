@@ -1,18 +1,22 @@
 import type { AxiosError } from 'axios'
-import type { ApiErrorBody, ApiErrorCode, ApiErrorDetail } from '@3d-studio/shared'
+import type { ApiErrorBody, ApiErrorDetail } from '@3d-studio/shared'
 import { MESSAGE_DEFAULT_ERROR } from '@/constant'
 import { NETWORK_ERROR_CODE, TIMEOUT_AXIOS_CODE, TIMEOUT_ERROR_CODE } from '@/api/constant'
 
-/** 归一化后的请求错误：无论网络异常、超时还是后端错误结构，都可用统一字段判断。 */
+/**
+ * 归一化后的请求错误：无论网络异常、超时还是后端错误结构，都可用统一字段判断。
+ *
+ * code 为业务状态码（与 HTTP 状态码一致）；无响应时用本地字符串常量区分超时与网络不可达。
+ */
 export class ApiRequestError extends Error {
-  readonly code: ApiErrorCode | typeof NETWORK_ERROR_CODE | typeof TIMEOUT_ERROR_CODE
+  readonly code: number | typeof NETWORK_ERROR_CODE | typeof TIMEOUT_ERROR_CODE
   readonly status: number | null
   readonly details: ApiErrorDetail[]
   readonly requestId: string | null
 
   constructor(params: {
     message: string
-    code: ApiErrorCode | typeof NETWORK_ERROR_CODE | typeof TIMEOUT_ERROR_CODE
+    code: number | typeof NETWORK_ERROR_CODE | typeof TIMEOUT_ERROR_CODE
     status?: number | null
     details?: ApiErrorDetail[]
     requestId?: string | null
@@ -30,11 +34,11 @@ export class ApiRequestError extends Error {
     if (response) {
       const body = response.data
       return new ApiRequestError({
-        message: body?.error?.message ?? MESSAGE_DEFAULT_ERROR,
-        code: body?.error?.code ?? 'INTERNAL_ERROR',
+        message: body?.msg ?? MESSAGE_DEFAULT_ERROR,
+        code: typeof body?.code === 'number' ? body.code : response.status,
         status: response.status,
-        details: body?.error?.details ?? [],
-        requestId: body?.error?.requestId ?? null,
+        details: body?.data?.details ?? [],
+        requestId: body?.data?.requestId ?? null,
       })
     }
 

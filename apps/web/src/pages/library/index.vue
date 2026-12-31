@@ -16,7 +16,7 @@ import {
 
 const {
   projects,
-  total,
+  totalPage,
   page,
   pageSize,
   isLoading,
@@ -52,7 +52,7 @@ function handleLogout(): void {
       <section class="library__intro">
         <h2 class="library__title">{{ LIBRARY_TITLE }}</h2>
         <span class="library__count">
-          {{ LIBRARY_TOTAL_PREFIX }} {{ total }} {{ LIBRARY_TOTAL_SUFFIX }}
+          {{ LIBRARY_TOTAL_PREFIX }} {{ totalPage }} {{ LIBRARY_TOTAL_SUFFIX }}
         </span>
       </section>
 
@@ -93,14 +93,14 @@ function handleLogout(): void {
       </div>
 
       <el-pagination
-        v-if="total > 0"
+        v-if="totalPage > 0"
         class="library__pagination"
         background
-        layout="total, sizes, prev, pager, next"
+        layout="sizes, prev, pager, next"
         :current-page="page"
         :page-size="pageSize"
         :page-sizes="PAGE_SIZE_OPTIONS"
-        :total="total"
+        :total="totalPage * pageSize"
         @current-change="handlePageChange"
         @size-change="handleSizeChange"
       />

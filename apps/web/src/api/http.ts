@@ -1,7 +1,7 @@
 import axios from 'axios'
-import type { AxiosError, AxiosInstance } from 'axios'
+import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios'
 import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
-import type { ApiErrorBody } from '@3d-studio/shared'
+import type { ApiErrorBody, ApiResponse } from '@3d-studio/shared'
 import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constant'
 import { ApiRequestError } from '@/api/errors'
 import { AUTH_PATH_PREFIX, AUTH_SESSION_EXPIRED_EVENT, SAFE_METHODS } from '@/api/constant'
@@ -43,8 +43,22 @@ httpClient.interceptors.request.use((config) => {
   return config
 })
 
+/** 统一外壳判定：业务数据、提示与状态码三个字段同时存在。 */
+function isApiEnvelope(body: unknown): body is ApiResponse<unknown> {
+  return (
+    typeof body === 'object' && body !== null && 'data' in body && 'msg' in body && 'code' in body
+  )
+}
+
 httpClient.interceptors.response.use(
-  (response) => response,
+  (response: AxiosResponse) => {
+    // 后端 JSON 响应统一为 { data, msg, code }，这里把业务数据解包给调用方；
+    // 二进制资源（arraybuffer）不是外壳结构，原样返回。
+    if (isApiEnvelope(response.data)) {
+      response.data = response.data.data
+    }
+    return response
+  },
   (error: AxiosError<ApiErrorBody>) => {
     if (
       error.response?.status === 401 &&

@@ -15,6 +15,21 @@ const response = (description: string, schema?: Record<string, unknown>) => ({
   ...(schema ? { content: { 'application/json': { schema } } } : {}),
 })
 
+/** 成功响应统一外壳：data + msg + code。 */
+const envelope = (dataSchema: Record<string, unknown>) => ({
+  type: 'object',
+  required: ['data', 'msg', 'code'],
+  properties: {
+    data: dataSchema,
+    msg: { type: 'string' },
+    code: { type: 'integer' },
+  },
+})
+
+/** 失败响应外壳，data 承载请求 ID 等上下文。 */
+const errorResponse = (description: string) =>
+  response(description, { $ref: '#/components/schemas/ApiErrorBody' })
+
 /** 聚合计数与聚合响应的 OpenAPI schema，与 `packages/shared` 的契约一一对应。 */
 const aggregateCountSchema = {
   type: 'object',
@@ -73,6 +88,20 @@ export function createOpenApiDocument() {
     MonitorEvent: componentSchema(MonitorEventSchema),
     EventBatch: componentSchema(EventBatchSchema),
     MonitorAggregateResult: aggregateResultSchema,
+    ApiErrorBody: {
+      type: 'object',
+      required: ['data', 'msg', 'code'],
+      properties: {
+        data: {
+          type: 'object',
+          properties: { requestId: { type: 'string' } },
+          additionalProperties: false,
+        },
+        msg: { type: 'string' },
+        code: { type: 'integer' },
+      },
+      additionalProperties: false,
+    },
   }
   return {
     openapi: '3.0.3',
@@ -92,7 +121,7 @@ export function createOpenApiDocument() {
               description: 'Service is healthy',
               content: {
                 'application/json': {
-                  schema: {
+                  schema: envelope({
                     type: 'object',
                     required: ['status', 'timestamp'],
                     properties: {
@@ -100,7 +129,7 @@ export function createOpenApiDocument() {
                       timestamp: { type: 'string', format: 'date-time' },
                     },
                     additionalProperties: false,
-                  },
+                  }),
                 },
               },
             },
@@ -120,15 +149,18 @@ export function createOpenApiDocument() {
             },
           },
           responses: {
-            '202': response('Events accepted', {
-              type: 'object',
-              required: ['accepted'],
-              properties: { accepted: { type: 'integer', minimum: 1 } },
-              additionalProperties: false,
-            }),
-            '400': response('Invalid, oversized, or privacy-sensitive input'),
-            '413': response('Request body exceeds the configured limit'),
-            '429': response('Ingestion request rate limit exceeded'),
+            '202': response(
+              'Events accepted',
+              envelope({
+                type: 'object',
+                required: ['accepted'],
+                properties: { accepted: { type: 'integer', minimum: 1 } },
+                additionalProperties: false,
+              }),
+            ),
+            '400': errorResponse('Invalid, oversized, or privacy-sensitive input'),
+            '413': errorResponse('Request body exceeds the configured limit'),
+            '429': errorResponse('Ingestion request rate limit exceeded'),
           },
         },
         get: {
@@ -183,17 +215,20 @@ export function createOpenApiDocument() {
             },
           ],
           responses: {
-            '200': response('Events returned newest first', {
-              type: 'object',
-              required: ['events', 'hasMore'],
-              properties: {
-                events: { type: 'array', items: { $ref: '#/components/schemas/MonitorEvent' } },
-                hasMore: { type: 'boolean' },
-              },
-              additionalProperties: false,
-            }),
-            '400': response('Invalid query or date range'),
-            '401': response('Query bearer token required or invalid'),
+            '200': response(
+              'Events returned newest first',
+              envelope({
+                type: 'object',
+                required: ['events', 'hasMore'],
+                properties: {
+                  events: { type: 'array', items: { $ref: '#/components/schemas/MonitorEvent' } },
+                  hasMore: { type: 'boolean' },
+                },
+                additionalProperties: false,
+              }),
+            ),
+            '400': errorResponse('Invalid query or date range'),
+            '401': errorResponse('Query bearer token required or invalid'),
           },
         },
       },
@@ -232,11 +267,12 @@ export function createOpenApiDocument() {
             },
           ],
           responses: {
-            '200': response('Aggregated totals, trend, and dimension distributions', {
-              $ref: '#/components/schemas/MonitorAggregateResult',
-            }),
-            '400': response('Invalid query or date range'),
-            '401': response('Query bearer token required or invalid'),
+            '200': response(
+              'Aggregated totals, trend, and dimension distributions',
+              envelope({ $ref: '#/components/schemas/MonitorAggregateResult' }),
+            ),
+            '400': errorResponse('Invalid query or date range'),
+            '401': errorResponse('Query bearer token required or invalid'),
           },
         },
       },

@@ -21,7 +21,7 @@ export function rateLimit(options: RateLimitOptions): RequestHandler {
       if (windows.size >= MAX_TRACKED_CLIENTS) {
         response
           .status(429)
-          .json(errorBody(options.requestIds.get(request), 'RATE_LIMITED', 'Too many requests'))
+          .json(errorBody(options.requestIds.get(request), 'Too many requests', 429))
         return
       }
       windows.set(client, { startedAt: now, requests: 1 })
@@ -33,7 +33,7 @@ export function rateLimit(options: RateLimitOptions): RequestHandler {
     if (current.requests > options.maxRequests) {
       response
         .status(429)
-        .json(errorBody(options.requestIds.get(request), 'RATE_LIMITED', 'Too many requests'))
+        .json(errorBody(options.requestIds.get(request), 'Too many requests', 429))
       return
     }
     next()

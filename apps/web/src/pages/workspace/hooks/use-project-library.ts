@@ -36,7 +36,7 @@ function showError(message: string): void {
  */
 export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibraryApi {
   const projects = ref<ProjectSummary[]>([])
-  const total = ref(0)
+  const totalPage = ref(0)
   const page = ref(FIRST_PAGE)
   const pageSize = ref(DEFAULT_PAGE_SIZE)
   const isLoadingList = ref(false)
@@ -58,18 +58,18 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
         offset,
         scope: DEFAULT_PROJECT_LIST_SCOPE,
       })
-      projects.value = response.items
-      total.value = response.total
+      projects.value = response.list
+      totalPage.value = response.page.totalPage
 
       // 删除最后一页的最后一项后，页码可能越界，自动回退到最后一页
-      if (response.items.length === 0 && response.total > 0 && page.value > FIRST_PAGE) {
-        page.value = Math.max(FIRST_PAGE, Math.ceil(response.total / pageSize.value))
+      if (response.list.length === 0 && response.page.totalPage > 0 && page.value > FIRST_PAGE) {
+        page.value = Math.max(FIRST_PAGE, response.page.totalPage)
         await refresh()
       }
     } catch (error) {
       listError.value = describeError(error)
       projects.value = []
-      total.value = 0
+      totalPage.value = 0
     } finally {
       isLoadingList.value = false
     }
@@ -158,7 +158,7 @@ export function useProjectLibrary(options: ProjectLibraryOptions): ProjectLibrar
 
   return {
     projects,
-    total,
+    totalPage,
     page,
     pageSize,
     isLoadingList,

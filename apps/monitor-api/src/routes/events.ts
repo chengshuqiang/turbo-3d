@@ -7,7 +7,7 @@ import { rateLimit } from '@/middleware/rate-limit'
 import { eventQuerySchema } from '@/schemas/event-query'
 import { EventBatchSchema, containsSensitiveContent, sanitizeEvent } from '@/schemas/monitor-event'
 import type { EventRouterOptions } from '@/types/http'
-import { clientAddress, errorBody } from '@/utils/http'
+import { clientAddress, errorBody, successBody } from '@/utils/http'
 
 /** 上报批次的应用标识：用于「IP + 应用」维度的限流键。 */
 function batchApp(request: Request): string {
@@ -52,25 +52,19 @@ export function createEventsRouter(options: EventRouterOptions): Router {
     if (!parsed.success) {
       response
         .status(400)
-        .json(errorBody(options.requestIds.get(request), 'VALIDATION_ERROR', 'Invalid event batch'))
+        .json(errorBody(options.requestIds.get(request), 'Invalid event batch', 400))
       return
     }
     if (parsed.data.events.some((event) => containsSensitiveContent(event))) {
       response
         .status(400)
-        .json(
-          errorBody(
-            options.requestIds.get(request),
-            'PRIVACY_FIELD_REJECTED',
-            'Sensitive fields are not accepted',
-          ),
-        )
+        .json(errorBody(options.requestIds.get(request), 'Sensitive fields are not accepted', 400))
       return
     }
     try {
       const events = parsed.data.events.map(sanitizeEvent)
       await options.storage.appendEvents(events)
-      response.status(202).json({ accepted: events.length })
+      response.status(202).json(successBody({ accepted: events.length }))
     } catch (error) {
       next(error)
     }
@@ -90,9 +84,7 @@ export function createEventsRouter(options: EventRouterOptions): Router {
       ) {
         response
           .status(400)
-          .json(
-            errorBody(options.requestIds.get(request), 'VALIDATION_ERROR', 'Invalid event query'),
-          )
+          .json(errorBody(options.requestIds.get(request), 'Invalid event query', 400))
         return
       }
       if (daySpan(parsed.data.from, parsed.data.to) > MAX_QUERY_DAYS) {
@@ -101,15 +93,15 @@ export function createEventsRouter(options: EventRouterOptions): Router {
           .json(
             errorBody(
               options.requestIds.get(request),
-              'VALIDATION_ERROR',
               'Date range exceeds the maximum query window',
+              400,
             ),
           )
         return
       }
       try {
         const result = await options.storage.queryEvents(parsed.data)
-        response.status(200).json(result)
+        response.status(200).json(successBody(result))
       } catch (error) {
         next(error)
       }

@@ -14,19 +14,19 @@ describe('ApiRequestError', () => {
         response: {
           status: 400,
           data: {
-            error: {
-              code: 'VALIDATION_ERROR',
-              message: '请求参数校验失败',
+            data: {
               details: [{ path: 'name', message: '项目名称不能为空' }],
               requestId: 'req-1',
             },
+            msg: '请求参数校验失败',
+            code: 400,
           },
         } as AxiosError<ApiErrorBody>['response'],
       }),
     )
 
     expect(error.status).toBe(400)
-    expect(error.code).toBe('VALIDATION_ERROR')
+    expect(error.code).toBe(400)
     expect(error.requestId).toBe('req-1')
     expect(describeError(error)).toContain('name')
   })

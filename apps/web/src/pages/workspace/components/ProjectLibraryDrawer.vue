@@ -8,7 +8,7 @@ import { PROJECT_LIBRARY_DRAWER_SIZE } from '@/pages/workspace/constant'
 defineProps<{
   modelValue: boolean
   projects: ProjectSummary[]
-  total: number
+  totalPage: number
   page: number
   pageSize: number
   loading: boolean
@@ -48,7 +48,7 @@ function handleTemplateCommand(command: string | number | object): void {
   >
     <div class="library">
       <div class="library__toolbar">
-        <span class="library__count">共 {{ total }} 个项目 · 数据保存在本机</span>
+        <span class="library__count">共 {{ totalPage }} 页 · 数据保存在本机</span>
         <div class="library__actions">
           <el-dropdown trigger="click" @command="handleTemplateCommand">
             <el-button :icon="Plus" size="small">
@@ -124,8 +124,8 @@ function handleTemplateCommand(command: string | number | object): void {
           :current-page="page"
           :page-size="pageSize"
           :page-sizes="[...PAGE_SIZE_OPTIONS]"
-          :total="total"
-          layout="total, sizes, prev, pager, next"
+          :total="totalPage * pageSize"
+          layout="sizes, prev, pager, next"
           background
           @current-change="(next: number) => emit('change-page', next, pageSize)"
           @size-change="(size: number) => emit('change-page', 1, size)"

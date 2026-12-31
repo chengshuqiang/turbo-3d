@@ -6,7 +6,7 @@ import { bearerAuth } from '@/middleware/bearer-auth'
 import { rateLimit } from '@/middleware/rate-limit'
 import { aggregateQuerySchema } from '@/schemas/aggregate-query'
 import type { QueryRouterOptions } from '@/types/http'
-import { errorBody } from '@/utils/http'
+import { errorBody, successBody } from '@/utils/http'
 
 /** `/api/v1/aggregate`：只读聚合查询，趋势与多维分布的计算下沉到服务端。 */
 export function createAggregateRouter(options: QueryRouterOptions): Router {
@@ -33,13 +33,7 @@ export function createAggregateRouter(options: QueryRouterOptions): Router {
       ) {
         response
           .status(400)
-          .json(
-            errorBody(
-              options.requestIds.get(request),
-              'VALIDATION_ERROR',
-              'Invalid aggregate query',
-            ),
-          )
+          .json(errorBody(options.requestIds.get(request), 'Invalid aggregate query', 400))
         return
       }
       if (daySpan(parsed.data.from, parsed.data.to) > MAX_QUERY_DAYS) {
@@ -48,15 +42,15 @@ export function createAggregateRouter(options: QueryRouterOptions): Router {
           .json(
             errorBody(
               options.requestIds.get(request),
-              'VALIDATION_ERROR',
               'Date range exceeds the maximum query window',
+              400,
             ),
           )
         return
       }
       try {
         const result = await options.storage.aggregateEvents(parsed.data)
-        response.status(200).json(result)
+        response.status(200).json(successBody(result))
       } catch (error) {
         next(error)
       }

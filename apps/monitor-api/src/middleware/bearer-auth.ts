@@ -12,13 +12,7 @@ export function bearerAuth(token: string, requestIds: RequestIdStore): RequestHa
       response
         .status(401)
         .setHeader('WWW-Authenticate', 'Bearer')
-        .json(
-          errorBody(
-            requestIds.get(request),
-            'QUERY_AUTH_REQUIRED',
-            'Query bearer token required or invalid',
-          ),
-        )
+        .json(errorBody(requestIds.get(request), 'Query bearer token required or invalid', 401))
       return
     }
     next()

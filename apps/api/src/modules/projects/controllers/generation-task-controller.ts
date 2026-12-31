@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express'
 import { ApiError } from '@/common/api-error'
+import { successBody } from '@/common/api-response'
 import { parseOrThrow } from '@/common/validation'
 import { createGenerationTaskSchema } from '@/modules/projects/dto/generation-dto'
 import type { GenerationTaskService } from '@/modules/projects/services/generation-task-service'
@@ -28,12 +29,18 @@ export class GenerationTaskController {
 
   readonly create: RequestHandler = (req, res) => {
     const input = parseOrThrow(createGenerationTaskSchema, req.body, '三视图生成任务参数不合法')
-    res.status(201).json(this.service.create(getParam(req, 'id'), getUserId(req), input))
+    res
+      .status(201)
+      .json(successBody(this.service.create(getParam(req, 'id'), getUserId(req), input)))
   }
 
   readonly find: RequestHandler = (req, res) => {
     res
       .status(200)
-      .json(this.service.find(getParam(req, 'id'), getUserId(req), getParam(req, 'taskId')))
+      .json(
+        successBody(
+          this.service.find(getParam(req, 'id'), getUserId(req), getParam(req, 'taskId')),
+        ),
+      )
   }
 }

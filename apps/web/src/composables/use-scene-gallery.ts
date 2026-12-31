@@ -28,7 +28,7 @@ export function useSceneGallery(scope: ProjectListScope): SceneGalleryApi {
   const { confirmDiscardChanges } = useUnsavedChangesConfirm()
 
   const projects = ref<ProjectSummary[]>([])
-  const total = ref(0)
+  const totalPage = ref(0)
   const page = ref(GALLERY_FIRST_PAGE)
   const pageSize = ref(DEFAULT_PAGE_SIZE)
   const isLoading = ref(false)
@@ -47,18 +47,22 @@ export function useSceneGallery(scope: ProjectListScope): SceneGalleryApi {
         offset,
         scope,
       })
-      projects.value = response.items
-      total.value = response.total
+      projects.value = response.list
+      totalPage.value = response.page.totalPage
 
       // 删除最后一页的最后一项后页码可能越界，自动回退到最后一页。
-      if (response.items.length === 0 && response.total > 0 && page.value > GALLERY_FIRST_PAGE) {
-        page.value = Math.max(GALLERY_FIRST_PAGE, Math.ceil(response.total / pageSize.value))
+      if (
+        response.list.length === 0 &&
+        response.page.totalPage > 0 &&
+        page.value > GALLERY_FIRST_PAGE
+      ) {
+        page.value = Math.max(GALLERY_FIRST_PAGE, response.page.totalPage)
         await refresh()
       }
     } catch (refreshError) {
       error.value = describeError(refreshError)
       projects.value = []
-      total.value = 0
+      totalPage.value = 0
     } finally {
       isLoading.value = false
     }
@@ -118,7 +122,7 @@ export function useSceneGallery(scope: ProjectListScope): SceneGalleryApi {
 
   return {
     projects,
-    total,
+    totalPage,
     page,
     pageSize,
     isLoading,

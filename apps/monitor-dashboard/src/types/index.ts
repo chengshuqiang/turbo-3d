@@ -123,9 +123,11 @@ export interface MonitorSnapshot {
   errorRowsBySource: Record<MonitorSource, ErrorRow[]>
 }
 
-/** monitor-api 的错误响应体，仅取读取提示所需字段。 */
+/** monitor-api 的统一响应外壳，仅取读取提示所需字段。 */
 export interface ErrorPayload {
-  error?: { code?: string; message?: string }
+  data?: { requestId?: string }
+  msg?: string
+  code?: number
 }
 
 /** 数据流钩子的返回值。 */

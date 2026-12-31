@@ -177,7 +177,7 @@ export interface ProjectLibraryOptions {
 /** 项目库钩子返回的状态与方法。 */
 export interface ProjectLibraryApi {
   projects: Ref<ProjectSummary[]>
-  total: Ref<number>
+  totalPage: Ref<number>
   page: Ref<number>
   pageSize: Ref<number>
   isLoadingList: Ref<boolean>
@@ -208,7 +208,7 @@ export type ThemeMode = 'light' | 'dark'
 /** 场景列表公共能力：分页、加载与打开场景，首页与资源库共用。 */
 export interface SceneGalleryApi {
   projects: Ref<ProjectSummary[]>
-  total: Ref<number>
+  totalPage: Ref<number>
   page: Ref<number>
   pageSize: Ref<number>
   isLoading: Ref<boolean>

@@ -58,7 +58,7 @@ describe('useAuthStore', () => {
     authApi.fetchCurrentSession.mockRejectedValue(
       new ApiRequestError({
         message: '请先登录',
-        code: 'UNAUTHORIZED',
+        code: 401,
         status: 401,
       }),
     )
@@ -76,7 +76,7 @@ describe('useAuthStore', () => {
     authApi.login.mockRejectedValue(
       new ApiRequestError({
         message: '邮箱或密码错误',
-        code: 'UNAUTHORIZED',
+        code: 401,
         status: 401,
       }),
     )

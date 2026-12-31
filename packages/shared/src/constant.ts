@@ -1,4 +1,5 @@
 import type {
+  ApiPageMeta,
   GeometryParameterDefinition,
   GeometryParameterKey,
   PrimitiveType,
@@ -9,6 +10,10 @@ import type {
 
 /** API 版本前缀，前后端共用，避免任一侧硬编码。 */
 export const API_PREFIX = '/api/v1'
+
+/** 统一响应外壳的业务状态码与默认成功提示。 */
+export const API_SUCCESS_CODE = 200
+export const API_SUCCESS_MESSAGE = '操作成功'
 /** 会话接口与前端请求拦截器共用的 CSRF header 名称。 */
 export const AUTH_CSRF_HEADER_NAME = 'x-csrf-token'
 
@@ -24,6 +29,15 @@ export const DEFAULT_PROJECT_LIST_SCOPE: ProjectListScope = 'own'
 export const DEFAULT_PAGE_SIZE = 20
 export const PAGE_SIZE_OPTIONS = [20, 50, 100, 200] as const
 export const MAX_PAGE_SIZE = 200
+
+/** 由偏移量推导分页元信息，保证前后端分页口径一致。 */
+export function toPageMeta(total: number, offset: number, pageSize: number): ApiPageMeta {
+  return {
+    totalPage: Math.ceil(total / pageSize),
+    curPage: Math.floor(offset / pageSize) + 1,
+    pageSize,
+  }
+}
 
 /** 字段长度与数值边界，供 zod 校验与前端输入框约束共用。 */
 export const PROJECT_NAME_MAX_LENGTH = 80

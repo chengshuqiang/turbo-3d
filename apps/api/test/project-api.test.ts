@@ -6,7 +6,7 @@ import { API_PREFIX, AUTH_CSRF_HEADER_NAME } from '@3d-studio/shared'
 import type {
   ApiErrorBody,
   Project,
-  ProjectListResponse,
+  ProjectListData,
   SceneGroup,
   SceneObject,
 } from '@3d-studio/shared'
@@ -16,7 +16,6 @@ import type { TestContext } from './helpers/create-test-context.ts'
 const PROJECTS_URL = `${API_PREFIX}/projects`
 const HTTP_STATUS_OK = 200
 const HTTP_STATUS_CREATED = 201
-const HTTP_STATUS_NO_CONTENT = 204
 const HTTP_STATUS_BAD_REQUEST = 400
 const HTTP_STATUS_NOT_FOUND = 404
 const HTTP_STATUS_PAYLOAD_TOO_LARGE = 413
@@ -53,6 +52,11 @@ function buildGroup(overrides: Partial<SceneGroup> = {}): SceneGroup {
 
 type TestAgent = ReturnType<typeof request.agent>
 
+/** 从统一响应外壳中取出业务数据。 */
+function dataOf<T>(response: { body: unknown }): T {
+  return (response.body as { data: T }).data
+}
+
 function createProjectRequest(agent: TestAgent, csrfToken: string) {
   return {
     get: (path: string) => agent.get(path),
@@ -83,7 +87,7 @@ describe('projects API', () => {
       .send({ name: '我的场景', description: '第一个项目', objects })
       .expect(HTTP_STATUS_CREATED)
 
-    const project = response.body as Project
+    const project = dataOf<Project>(response)
     expect(project.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(project.name).toBe('我的场景')
     expect(project.objectCount).toBe(1)
@@ -98,7 +102,7 @@ describe('projects API', () => {
       .send({ name: '空项目' })
       .expect(HTTP_STATUS_CREATED)
 
-    const project = response.body as Project
+    const project = dataOf<Project>(response)
     expect(project.description).toBe('')
     expect(project.objects).toEqual([])
     expect(project.objectCount).toBe(0)
@@ -106,14 +110,14 @@ describe('projects API', () => {
 
   it('首次读取列表时创建默认汽车项目且不会重复创建', async () => {
     const first = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
-    const firstBody = first.body as ProjectListResponse
-    expect(firstBody.total).toBe(1)
-    expect(firstBody.items[0]?.name).toBe('我的汽车')
+    const firstBody = dataOf<ProjectListData>(first)
+    expect(firstBody.page.totalPage).toBe(1)
+    expect(firstBody.list[0]?.name).toBe('我的汽车')
 
     const detail = await client
-      .get(`${PROJECTS_URL}/${firstBody.items[0]?.id}`)
+      .get(`${PROJECTS_URL}/${firstBody.list[0]?.id}`)
       .expect(HTTP_STATUS_OK)
-    const project = detail.body as Project
+    const project = dataOf<Project>(detail)
     const names = project.objects.map((object) => object.name)
     expect(names).toEqual(
       expect.arrayContaining([
@@ -139,7 +143,7 @@ describe('projects API', () => {
     expect(project.objects.every((object) => object.groupId === project.groups[0]?.id)).toBe(true)
 
     const second = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
-    expect((second.body as ProjectListResponse).total).toBe(1)
+    expect(dataOf<ProjectListData>(second).page.totalPage).toBe(1)
   })
 
   it('保存组并让成员对象引用组，读取与更新后仍然保留', async () => {
@@ -153,7 +157,7 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '分组场景', objects, groups: [group] })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
 
     expect(project.groups).toEqual([group])
     expect(project.objects[0]?.groupId).toBe(group.id)
@@ -163,11 +167,11 @@ describe('projects API', () => {
       .put(`${PROJECTS_URL}/${project.id}`)
       .send({ groups: [{ ...group, name: '改名后的组' }] })
       .expect(HTTP_STATUS_OK)
-    expect((updated.body as Project).groups[0]?.name).toBe('改名后的组')
+    expect(dataOf<Project>(updated).groups[0]?.name).toBe('改名后的组')
 
     const fetched = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
-    expect((fetched.body as Project).groups[0]?.name).toBe('改名后的组')
-    expect((fetched.body as Project).objects[0]?.groupId).toBe(group.id)
+    expect(dataOf<Project>(fetched).groups[0]?.name).toBe('改名后的组')
+    expect(dataOf<Project>(fetched).objects[0]?.groupId).toBe(group.id)
   })
 
   it('对象引用不存在的组时拒绝保存', async () => {
@@ -177,8 +181,8 @@ describe('projects API', () => {
       .expect(HTTP_STATUS_BAD_REQUEST)
 
     const body = response.body as ApiErrorBody
-    expect(body.error.code).toBe('VALIDATION_ERROR')
-    expect(body.error.message).toContain('引用了不存在的组')
+    expect(body.code).toBe(HTTP_STATUS_BAD_REQUEST)
+    expect(body.msg).toContain('引用了不存在的组')
   })
 
   it('组重复 ID 被拒绝', async () => {
@@ -188,7 +192,7 @@ describe('projects API', () => {
       .send({ name: '重复组', objects: [], groups: [group, { ...group }] })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.message).toContain('组 ID 不能重复')
+    expect((response.body as ApiErrorBody).msg).toContain('组 ID 不能重复')
   })
 
   it('嵌套组保存后保留父组关系', async () => {
@@ -200,7 +204,7 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '嵌套组', objects: [object], groups: [parent, child] })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
 
     expect(project.groups.find((group) => group.id === child.id)?.parentGroupId).toBe(parent.id)
     expect(project.groups.find((group) => group.id === parent.id)?.parentGroupId).toBeUndefined()
@@ -213,7 +217,7 @@ describe('projects API', () => {
       .send({ name: '自引用组', objects: [], groups: [{ ...group, parentGroupId: group.id }] })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.message).toContain('不能作为自己的父组')
+    expect((response.body as ApiErrorBody).msg).toContain('不能作为自己的父组')
   })
 
   it('父子关系成环时拒绝保存', async () => {
@@ -228,7 +232,7 @@ describe('projects API', () => {
       })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.message).toContain('循环引用')
+    expect((response.body as ApiErrorBody).msg).toContain('循环引用')
   })
 
   it('父组不存在时拒绝保存', async () => {
@@ -238,7 +242,7 @@ describe('projects API', () => {
       .send({ name: '悬空父组', objects: [], groups: [group] })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.message).toContain('引用了不存在的父组')
+    expect((response.body as ApiErrorBody).msg).toContain('引用了不存在的父组')
   })
 
   it('复制项目时生成独立副本且不影响原项目', async () => {
@@ -247,12 +251,12 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '原始项目', description: '可复制', objects })
       .expect(HTTP_STATUS_CREATED)
-    const original = created.body as Project
+    const original = dataOf<Project>(created)
 
     const copied = await client
       .post(`${PROJECTS_URL}/${original.id}/duplicate`)
       .expect(HTTP_STATUS_CREATED)
-    const copy = copied.body as Project
+    const copy = dataOf<Project>(copied)
 
     expect(copy.id).not.toBe(original.id)
     expect(copy.name).toBe('原始项目 副本')
@@ -260,10 +264,10 @@ describe('projects API', () => {
     expect(copy.objects).toEqual(original.objects)
 
     const list = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
-    expect((list.body as ProjectListResponse).total).toBe(2)
+    expect(dataOf<ProjectListData>(list).list).toHaveLength(2)
 
     const originalAfter = await client.get(`${PROJECTS_URL}/${original.id}`).expect(HTTP_STATUS_OK)
-    expect((originalAfter.body as Project).name).toBe('原始项目')
+    expect(dataOf<Project>(originalAfter).name).toBe('原始项目')
 
     const other = await createAuthenticatedAgent(context.app, 'duplicate-other@example.test')
     await other.agent
@@ -278,9 +282,9 @@ describe('projects API', () => {
 
     const response = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
 
-    const body = response.body as ProjectListResponse
-    expect(body.total).toBe(1)
-    expect(body.items[0]?.name).toBe('我的汽车')
+    const body = dataOf<ProjectListData>(response)
+    expect(body.page.totalPage).toBe(1)
+    expect(body.list[0]?.name).toBe('我的汽车')
     expect(fs.existsSync(projectsDirectory)).toBe(true)
   })
 
@@ -293,12 +297,12 @@ describe('projects API', () => {
       .query({ limit: 20, offset: 0 })
       .expect(HTTP_STATUS_OK)
 
-    const body = response.body as ProjectListResponse
-    expect(body.total).toBe(2)
-    expect(body.limit).toBe(20)
-    expect(body.offset).toBe(0)
-    expect(body.items).toHaveLength(2)
-    expect(body.items[0]?.name).toBe('项目 B')
+    const body = dataOf<ProjectListData>(response)
+    expect(body.page.totalPage).toBe(1)
+    expect(body.page.pageSize).toBe(20)
+    expect(body.page.curPage).toBe(1)
+    expect(body.list).toHaveLength(2)
+    expect(body.list[0]?.name).toBe('项目 B')
   })
 
   it('limit 超出允许范围时返回校验错误', async () => {
@@ -308,8 +312,8 @@ describe('projects API', () => {
       .expect(HTTP_STATUS_BAD_REQUEST)
 
     const body = response.body as ApiErrorBody
-    expect(body.error.code).toBe('VALIDATION_ERROR')
-    expect(body.error.details?.[0]?.path).toBe('limit')
+    expect(body.code).toBe(HTTP_STATUS_BAD_REQUEST)
+    expect(body.data.details?.[0]?.path).toBe('limit')
   })
 
   it('按 ID 读取项目', async () => {
@@ -318,9 +322,9 @@ describe('projects API', () => {
       .send({ name: '读取测试', objects: [buildObject({ type: 'sphere' })] })
       .expect(HTTP_STATUS_CREATED)
 
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
-    expect((response.body as Project).objects[0]?.type).toBe('sphere')
+    expect(dataOf<Project>(response).objects[0]?.type).toBe('sphere')
   })
 
   it('以可编辑 JSON 文件保存场景，并读取编辑器中的更新', async () => {
@@ -328,7 +332,7 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: 'JSON 场景', objects: [buildObject()] })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const projectPath = path.join(context.dataDir, 'projects', `${project.id}.json`)
     const savedFile = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as {
       formatVersion: number
@@ -345,7 +349,7 @@ describe('projects API', () => {
       'utf8',
     )
     const response = await client.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
-    expect((response.body as Project).name).toBe('由编辑器修改')
+    expect(dataOf<Project>(response).name).toBe('由编辑器修改')
   })
 
   it('读取并更新旧项目时保留 isDefault 元数据', async () => {
@@ -353,7 +357,7 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '旧字段兼容测试' })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     const projectPath = path.join(context.dataDir, 'projects', `${project.id}.json`)
     const savedFile = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as Record<string, unknown>
     fs.writeFileSync(
@@ -380,7 +384,7 @@ describe('projects API', () => {
       .send({ name: '原名', description: '原描述', objects: [buildObject()] })
       .expect(HTTP_STATUS_CREATED)
 
-    const id = (created.body as Project).id
+    const id = dataOf<Project>(created).id
     const renamed = buildObject({ name: '改名后的球', type: 'cylinder' })
 
     const response = await client
@@ -388,7 +392,7 @@ describe('projects API', () => {
       .send({ name: '新名字', objects: [renamed] })
       .expect(HTTP_STATUS_OK)
 
-    const project = response.body as Project
+    const project = dataOf<Project>(response)
     expect(project.name).toBe('新名字')
     expect(project.description).toBe('原描述')
     expect(project.objects).toHaveLength(1)
@@ -401,11 +405,11 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '待删除' })
       .expect(HTTP_STATUS_CREATED)
-    const id = (created.body as Project).id
+    const id = dataOf<Project>(created).id
 
-    await client.delete(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_NO_CONTENT)
+    await client.delete(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_OK)
     const response = await client.get(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_NOT_FOUND)
-    expect((response.body as ApiErrorBody).error.code).toBe('NOT_FOUND')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_NOT_FOUND)
   })
 
   it('重复删除返回 404', async () => {
@@ -419,8 +423,8 @@ describe('projects API', () => {
       .expect(HTTP_STATUS_BAD_REQUEST)
 
     const body = response.body as ApiErrorBody
-    expect(body.error.code).toBe('VALIDATION_ERROR')
-    expect(body.error.details?.some((detail) => detail.path === 'name')).toBe(true)
+    expect(body.code).toBe(HTTP_STATUS_BAD_REQUEST)
+    expect(body.data.details?.some((detail) => detail.path === 'name')).toBe(true)
   })
 
   it('对象颜色格式非法时被拒绝', async () => {
@@ -430,7 +434,7 @@ describe('projects API', () => {
       .expect(HTTP_STATUS_BAD_REQUEST)
 
     const body = response.body as ApiErrorBody
-    expect(body.error.details?.some((detail) => detail.path.endsWith('color'))).toBe(true)
+    expect(body.data.details?.some((detail) => detail.path.endsWith('color'))).toBe(true)
   })
 
   it('对象类型非法时被拒绝', async () => {
@@ -440,7 +444,7 @@ describe('projects API', () => {
       .send({ name: '类型测试', objects: [invalidObject] })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('VALIDATION_ERROR')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_BAD_REQUEST)
   })
 
   it('保存新增网格类型的可编辑几何参数', async () => {
@@ -454,7 +458,7 @@ describe('projects API', () => {
       .send({ name: '参数化模型', objects: [object] })
       .expect(HTTP_STATUS_CREATED)
 
-    const savedObject = (response.body as Project).objects[0]
+    const savedObject = dataOf<Project>(response).objects[0]
     expect(savedObject?.type).toBe('torusKnot')
     expect(savedObject?.geometry).toEqual(object.geometry)
   })
@@ -469,7 +473,7 @@ describe('projects API', () => {
       .send({ name: '错误参数', objects: [unsupportedParameter] })
       .expect(HTTP_STATUS_BAD_REQUEST)
     expect(
-      (unsupportedResponse.body as ApiErrorBody).error.details?.some((detail) =>
+      (unsupportedResponse.body as ApiErrorBody).data.details?.some((detail) =>
         detail.path.endsWith('geometry.radius'),
       ),
     ).toBe(true)
@@ -498,12 +502,12 @@ describe('projects API', () => {
       .send('{"name": ')
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('MALFORMED_JSON')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_BAD_REQUEST)
   })
 
   it('未知路由返回统一 404 结构', async () => {
     const response = await client.get(`${API_PREFIX}/unknown`).expect(HTTP_STATUS_NOT_FOUND)
-    expect((response.body as ApiErrorBody).error.code).toBe('NOT_FOUND')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_NOT_FOUND)
   })
 
   it('错误响应携带请求 ID', async () => {
@@ -512,7 +516,7 @@ describe('projects API', () => {
       .set('x-request-id', 'test-request-id-0001')
       .expect(HTTP_STATUS_NOT_FOUND)
 
-    expect((response.body as ApiErrorBody).error.requestId).toBe('test-request-id-0001')
+    expect((response.body as ApiErrorBody).data.requestId).toBe('test-request-id-0001')
   })
 
   it('更新不存在的项目返回 404', async () => {
@@ -521,7 +525,7 @@ describe('projects API', () => {
       .send({ name: '不存在' })
       .expect(HTTP_STATUS_NOT_FOUND)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('NOT_FOUND')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_NOT_FOUND)
   })
 
   it('相机状态随项目持久化', async () => {
@@ -534,11 +538,11 @@ describe('projects API', () => {
       .send({ name: '相机测试', camera })
       .expect(HTTP_STATUS_CREATED)
 
-    const id = (created.body as Project).id
-    expect((created.body as Project).camera).toEqual(camera)
+    const id = dataOf<Project>(created).id
+    expect(dataOf<Project>(created).camera).toEqual(camera)
 
     const fetched = await client.get(`${PROJECTS_URL}/${id}`).expect(HTTP_STATUS_OK)
-    expect((fetched.body as Project).camera).toEqual(camera)
+    expect(dataOf<Project>(fetched).camera).toEqual(camera)
   })
 
   it('未知查询参数被拒绝', async () => {
@@ -547,7 +551,7 @@ describe('projects API', () => {
       .query({ unexpected: 'value' })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('VALIDATION_ERROR')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_BAD_REQUEST)
   })
 
   it('请求体超过上限时返回 413', async () => {
@@ -557,7 +561,7 @@ describe('projects API', () => {
       .send({ name: oversizedName })
       .expect(HTTP_STATUS_PAYLOAD_TOO_LARGE)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('PAYLOAD_TOO_LARGE')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_PAYLOAD_TOO_LARGE)
   })
 
   it('新建项目默认私有，列表项标注可见性与归属', async () => {
@@ -565,12 +569,12 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '私有场景' })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
     expect(project.visibility).toBe('private')
     expect(project.ownedByMe).toBe(true)
 
     const list = await client.get(PROJECTS_URL).expect(HTTP_STATUS_OK)
-    const item = (list.body as ProjectListResponse).items.find((entry) => entry.id === project.id)
+    const item = dataOf<ProjectListData>(list).list.find((entry) => entry.id === project.id)
     expect(item?.visibility).toBe('private')
     expect(item?.ownedByMe).toBe(true)
   })
@@ -580,33 +584,31 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '公开场景', objects: [buildObject()] })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
 
     const published = await client
       .put(`${PROJECTS_URL}/${project.id}`)
       .send({ visibility: 'public' })
       .expect(HTTP_STATUS_OK)
-    expect((published.body as Project).visibility).toBe('public')
+    expect(dataOf<Project>(published).visibility).toBe('public')
 
     const other = await createAuthenticatedAgent(context.app, 'viewer@example.test')
 
     const viewable = await other.agent.get(`${PROJECTS_URL}/${project.id}`).expect(HTTP_STATUS_OK)
-    expect((viewable.body as Project).visibility).toBe('public')
-    expect((viewable.body as Project).ownedByMe).toBe(false)
+    expect(dataOf<Project>(viewable).visibility).toBe('public')
+    expect(dataOf<Project>(viewable).ownedByMe).toBe(false)
 
     const ownList = await other.agent
       .get(PROJECTS_URL)
       .query({ scope: 'own' })
       .expect(HTTP_STATUS_OK)
-    expect((ownList.body as ProjectListResponse).items.some((item) => item.id === project.id)).toBe(
-      false,
-    )
+    expect(dataOf<ProjectListData>(ownList).list.some((item) => item.id === project.id)).toBe(false)
 
     const sharedList = await other.agent
       .get(PROJECTS_URL)
       .query({ scope: 'visible' })
       .expect(HTTP_STATUS_OK)
-    const sharedItem = (sharedList.body as ProjectListResponse).items.find(
+    const sharedItem = dataOf<ProjectListData>(sharedList).list.find(
       (item) => item.id === project.id,
     )
     expect(sharedItem?.ownedByMe).toBe(false)
@@ -629,7 +631,7 @@ describe('projects API', () => {
       .post(PROJECTS_URL)
       .send({ name: '私有场景' })
       .expect(HTTP_STATUS_CREATED)
-    const project = created.body as Project
+    const project = dataOf<Project>(created)
 
     const other = await createAuthenticatedAgent(context.app, 'stranger@example.test')
 
@@ -639,9 +641,9 @@ describe('projects API', () => {
       .get(PROJECTS_URL)
       .query({ scope: 'visible' })
       .expect(HTTP_STATUS_OK)
-    expect(
-      (sharedList.body as ProjectListResponse).items.some((item) => item.id === project.id),
-    ).toBe(false)
+    expect(dataOf<ProjectListData>(sharedList).list.some((item) => item.id === project.id)).toBe(
+      false,
+    )
   })
 
   it('非法 scope 参数被拒绝', async () => {
@@ -650,6 +652,6 @@ describe('projects API', () => {
       .query({ scope: 'all' })
       .expect(HTTP_STATUS_BAD_REQUEST)
 
-    expect((response.body as ApiErrorBody).error.code).toBe('VALIDATION_ERROR')
+    expect((response.body as ApiErrorBody).code).toBe(HTTP_STATUS_BAD_REQUEST)
   })
 })

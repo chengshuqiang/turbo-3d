@@ -25,14 +25,6 @@ export interface RateWindow {
   requests: number
 }
 
-export interface ErrorBody {
-  error: {
-    code: string
-    message: string
-    requestId?: string
-  }
-}
-
 /** 请求 ID 存储：避免把内部信息挂到 Express Request 上。 */
 export interface RequestIdStore {
   set(request: Request, requestId: string): void

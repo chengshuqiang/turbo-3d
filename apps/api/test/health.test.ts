@@ -20,7 +20,7 @@ describe('health endpoint', () => {
 
   it('返回 ok 且本地 JSON 存储可用', async () => {
     const response = await request(context.app).get(HEALTH_URL).expect(200)
-    const body = response.body as HealthResponse
+    const body = (response.body as { data: HealthResponse }).data
     expect(body.status).toBe('ok')
     expect(body.storage).toBe('ok')
     expect(typeof body.uptimeSeconds).toBe('number')
