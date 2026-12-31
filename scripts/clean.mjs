@@ -44,11 +44,7 @@ function listChildDirectories(parent) {
 /** 收集所有 workspace 目录：apps/backend/*、apps/frontend/*、packages/*，以及根目录。 */
 function collectWorkspaceDirectories() {
   const appGroups = listChildDirectories(join(REPO_ROOT, 'apps')).flatMap(listChildDirectories)
-  return [
-    REPO_ROOT,
-    ...appGroups,
-    ...listChildDirectories(join(REPO_ROOT, 'packages')),
-  ]
+  return [REPO_ROOT, ...appGroups, ...listChildDirectories(join(REPO_ROOT, 'packages'))]
 }
 
 function isInsideRepo(path) {

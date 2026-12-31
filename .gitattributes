@@ -1,0 +1,14 @@
+# 统一换行：仓库内文本文件一律以 LF 存储与检出，避免 Windows 下
+# core.autocrlf / Prettier endOfLine 来回改写造成 git status 抖动。
+* text=auto eol=lf
+
+# 二进制资源不做换行转换
+*.glb binary
+*.gltf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
