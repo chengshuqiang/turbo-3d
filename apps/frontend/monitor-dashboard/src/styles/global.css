@@ -249,6 +249,19 @@ body {
   gap: var(--monitor-gap);
 }
 
+/* 查询成功但没有事件：用一张面板承载统一空态，避免整屏重复的“暂无数据”。 */
+.dashboard-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--monitor-space-40) * 8);
+  padding: var(--monitor-space-40) var(--monitor-space-16);
+  border: var(--monitor-hairline) solid var(--monitor-border);
+  border-radius: var(--monitor-radius-panel);
+  background: var(--monitor-surface);
+  box-shadow: var(--monitor-shadow-panel);
+}
+
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -351,6 +364,12 @@ body {
   scrollbar-color: auto;
 }
 
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .chart-canvas {
   width: 100%;
 }
@@ -423,21 +442,33 @@ body {
   color: var(--monitor-brand);
 }
 
-/* 账号区：邮箱过长时省略，按钮与主题切换保持同一行。 */
-.topbar-account {
+/* 账号区：点击邮箱展开账号菜单，退出登录收在菜单里。 */
+.topbar-account-trigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--monitor-space-8);
+  gap: var(--monitor-space-6);
   min-width: 0;
   font-size: var(--monitor-font-sm);
-  color: var(--monitor-text-secondary);
 }
 
 .topbar-account__email {
   overflow: hidden;
-  max-width: 200px;
+  max-width: calc(var(--monitor-space-40) * 5);
+  color: var(--monitor-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topbar-account-trigger:hover .topbar-account__email,
+.topbar-account-trigger:focus-visible .topbar-account__email {
+  color: var(--monitor-text-strong);
+}
+
+.topbar-account__caret {
+  flex: none;
+  width: var(--monitor-space-12);
+  height: var(--monitor-space-12);
+  color: var(--monitor-text-muted);
 }
 
 .stack-empty {

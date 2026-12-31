@@ -251,6 +251,11 @@ export interface ChartCanvasProps {
   height?: number
 }
 
+/** 图表空态组件 props。 */
+export interface ChartEmptyProps {
+  description: string
+}
+
 /** 趋势图组件 props。 */
 export interface TrendChartProps {
   points: TrendPoint[]

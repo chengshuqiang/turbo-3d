@@ -147,6 +147,10 @@ GHCR packages are private by default: either make the packages public or run
   seeding only runs when the account has zero projects.
 - **Monitor events absent**: verify `VITE_MONITOR_ENABLED`, the monitor base URL,
   the CORS allowlist, and the monitor service health endpoint.
+- **`Query bearer token required or invalid` on monitor queries**: the monitor API
+  has no JWT verification configured. Set `MONITOR_JWT_JWKS_URL` (plus issuer and
+  audience) and restart it; a static `MONITOR_QUERY_TOKEN` alone only accepts the
+  static token, not browser Access Tokens.
 - **Log files not created**: confirm `LOG_TO_FILE=true` /
   `MONITOR_LOG_DIR`, and that the process can write to the configured directory.
 

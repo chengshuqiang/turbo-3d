@@ -1,4 +1,4 @@
-import { Alert, Button, Modal } from 'antd'
+import { Alert, Button, Empty, Modal } from 'antd'
 import { AppHeader } from '@/components/AppHeader'
 import { ChartPanel } from '@/components/ChartPanel'
 import { ComparePanel } from '@/components/ComparePanel'
@@ -51,6 +51,8 @@ export function DashboardScreen({ email, onSignOut, signOutLoading }: DashboardS
 
   const panelsLoading = status === 'loading'
   const aggregateLoading = aggregateStatus === 'loading'
+  /** 查询成功但区间内没有任何事件：整页展示统一空态，不再铺满空图表。 */
+  const hasNoData = status === 'success' && snapshot?.totalEvents === 0
 
   return (
     <div className="dashboard">
@@ -92,7 +94,11 @@ export function DashboardScreen({ email, onSignOut, signOutLoading }: DashboardS
         ) : null}
 
         <main className="dashboard-body">
-          {view === 'overview' ? (
+          {view === 'overview' && hasNoData ? (
+            <div className="dashboard-empty">
+              <Empty description="暂无数据" />
+            </div>
+          ) : view === 'overview' ? (
             <>
               {snapshot ? <MetricOverview summary={snapshot.summary} /> : null}
               <div className="panel-grid">

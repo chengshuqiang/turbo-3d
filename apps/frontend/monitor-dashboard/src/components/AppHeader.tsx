@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { Button, DatePicker, Input, Menu, Select, Switch } from 'antd'
+import { Button, DatePicker, Dropdown, Input, Menu, Select, Switch } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import {
+  ACCOUNT_MENU_LOGOUT_KEY,
   DASHBOARD_SUBTITLE,
   DASHBOARD_TITLE,
   DASHBOARD_VIEW_ITEMS,
@@ -15,6 +16,22 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import type { AppHeaderProps, DashboardView, DateRange } from '@/types'
 
 const { RangePicker } = DatePicker
+
+/** 账号下拉箭头：随主题文字色变化，不引入图标依赖。 */
+function ChevronDownIcon() {
+  return (
+    <svg className="topbar-account__caret" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path
+        d="M4 6.5l4 4 4-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 export function AppHeader({
   view,
@@ -111,14 +128,29 @@ export function AppHeader({
           </Button>
           <Button onClick={onOpenSettings}>配置</Button>
           <ThemeToggle />
-          <span className="topbar-account">
-            <span className="topbar-account__email" title={email}>
-              {email}
-            </span>
-            <Button onClick={onSignOut} loading={signOutLoading}>
-              {LOGOUT_LABEL}
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  key: ACCOUNT_MENU_LOGOUT_KEY,
+                  label: LOGOUT_LABEL,
+                  danger: true,
+                  disabled: signOutLoading,
+                },
+              ],
+              onClick: ({ key }) => {
+                if (key === ACCOUNT_MENU_LOGOUT_KEY) onSignOut()
+              },
+            }}
+          >
+            <Button type="text" className="topbar-account-trigger">
+              <span className="topbar-account__email" title={email}>
+                {email}
+              </span>
+              <ChevronDownIcon />
             </Button>
-          </span>
+          </Dropdown>
         </div>
       </div>
     </header>

@@ -155,6 +155,8 @@ export const MESSAGE_AUTH_UNREACHABLE = '无法连接认证服务，请确认 au
 export const LOGIN_SUBMIT_LABEL = '登录'
 export const LOGIN_REGISTER_HINT = '还没有账号？请先在建模工作区完成注册'
 export const LOGOUT_LABEL = '退出登录'
+/** 账号下拉菜单项 key：退出登录。 */
+export const ACCOUNT_MENU_LOGOUT_KEY = 'logout'
 export const SETTINGS_MODAL_TITLE = '监控服务配置'
 export const MESSAGE_SESSION_EXPIRED = '登录已过期，请重新登录'
 
